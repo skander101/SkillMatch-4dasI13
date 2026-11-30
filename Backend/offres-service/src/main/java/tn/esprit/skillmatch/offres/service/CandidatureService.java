@@ -16,8 +16,6 @@ import tn.esprit.skillmatch.offres.security.IdentiteService.Identite;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
-import java.util.Comparator;
-import java.util.Locale;
 
 
 // ========== SERVICE MÉTIER DES CANDIDATURES ==========
@@ -74,8 +72,8 @@ public class CandidatureService {
     // Indique que cette opération consulte les données sans les modifier.
     @Transactional(readOnly = true)
 
-    // Retourne les candidatures autorisées avec recherche et tri.
-    public List<CandidatureResponse> lister(String token, String search, String sort) {
+    // Retourne les candidatures autorisées selon les droits.
+    public List<CandidatureResponse> lister(String token) {
 
         // Récupère l'identité et le rôle de l'utilisateur connecté.
         Identite u = identites.courante(token);
@@ -93,8 +91,8 @@ public class CandidatureService {
             default -> candidatures.findByUserId(u.id());
         };
 
-        // Effectue la recherche et le tri sur la liste autorisée.
-        return rechercherEtTrier(liste, search, sort);
+        // Retourne les candidatures autorisées.
+        return liste.stream().map(CandidatureResponse::depuis).toList();
     }
 
 
@@ -353,38 +351,6 @@ public class CandidatureService {
                 // Refuse un commentaire absent ou de longueur incorrecte.
                 throw erreur(400, "Le commentaire est obligatoire : 5 à 10000 caractères");
         }
-    }
-
-
-    // ========== 8. RECHERCHER ET TRIER ==========
-
-    // Filtre et trie les candidatures à afficher.
-    private List<CandidatureResponse> rechercherEtTrier(List<Candidature> liste, String search, String sort) {
-
-        // Nettoie le mot de recherche et ignore les majuscules.
-        String mot = search.trim().toLowerCase(Locale.ROOT);
-
-        // Choisit l'ordre de tri demandé.
-        Comparator<Candidature> ordre = switch (sort) {
-
-            // Trie les candidatures de la plus ancienne à la plus récente.
-            case "dateCandidature" -> Comparator.comparing(Candidature::getDateCandidature);
-
-            // Trie les candidatures de la plus récente à la plus ancienne.
-            case "dateCandidatureDesc" -> Comparator.comparing(Candidature::getDateCandidature).reversed();
-
-            // Refuse une valeur de tri inconnue.
-            default -> throw erreur(400, "Tri : dateCandidature ou dateCandidatureDesc");
-        };
-
-        // Commence à parcourir la liste des candidatures.
-        return liste.stream()
-
-            // Garde les candidatures dont la lettre correspond à la recherche.
-            .filter(c -> mot.isEmpty() || (c.getLettre() != null && c.getLettre().toLowerCase(Locale.ROOT).contains(mot)))
-
-            // Trie les résultats et les convertit en réponses JSON.
-            .sorted(ordre).map(CandidatureResponse::depuis).toList();
     }
 
 

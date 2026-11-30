@@ -16,6 +16,48 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 | `/skillmatch/utilisateurs/**` | `commun-service` |
 | `/skillmatch/offres/**` | `lb://offres-service` via Eureka |
 | `/skillmatch/candidatures/**` | `lb://offres-service` via Eureka |
+| `/offres/v3/api-docs` | `lb://offres-service/v3/api-docs` via Eureka et `SetPath` |
+
+## Swagger unifié (Offres et candidatures)
+
+Springdoc 2.6.0 est utilisé avec Spring Boot 3.3.5 : starter WebMVC dans
+Offres, starter WebFlux dans Gateway. Toute la configuration applicative
+reste dans les fichiers `application.yml`.
+
+Après démarrage des dépendances et des services :
+
+- Swagger unifié : http://localhost:8080/swagger-ui.html
+- Documentation Offres via Gateway : http://localhost:8080/offres/v3/api-docs
+- Swagger direct Offres : http://localhost:8081/swagger-ui.html
+- Documentation directe : http://localhost:8081/v3/api-docs
+
+La route de documentation utilise toujours Eureka (`lb://offres-service`),
+même si `OFFRES_SERVICE_URL` force une adresse pour les routes métier.
+Vérifier que l'instance `OFFRES-SERVICE` est enregistrée dans Eureka.
+
+Sélectionner **Offres**, puis **Authorize** et coller uniquement le JWT
+(sans le préfixe `Bearer`, ajouté automatiquement). Utiliser un token valide
+obtenu par le mécanisme d'authentification existant. Les contrôles JWT et de
+rôle restent exécutés dans Offres ; l'accès à la documentation est public.
+
+Avec **Try it out**, appeler par exemple `GET /skillmatch/offres` :
+la **Request URL** doit commencer par `http://localhost:8080/skillmatch/`.
+Le serveur OpenAPI relatif `/` conserve l'origine de Swagger UI et fonctionne
+aussi en accès direct sur 8081. Aucun appel interorigine vers 8081 n'est nécessaire
+depuis le Swagger unifié ; la configuration CORS existante est conservée.
+Sans JWT, les endpoints métier doivent conserver leur refus d'authentification.
+
+Pour intégrer un autre microservice ultérieurement, ajouter sa route de
+documentation avec `SetPath`, puis une entrée dans `springdoc.swagger-ui.urls`.
+Seul Offres est actuellement déclaré dans cette liste.
+
+Validation de l'ajout Swagger : `mvn -B -o test` réussi dans les deux modules
+(95 tests Offres, 9 tests Gateway). `OpenApiTest` charge Springdoc et les vrais
+contrôleurs avec les services métier simulés : JSON OpenAPI, chemins, schéma
+Bearer, serveur relatif et ressources Swagger UI. `GatewayRoutesTest` vérifie
+le transport HTTP et `SetPath` avec une découverte locale de test à la place
+d'Eureka. Ces tests ne remplacent pas le parcours navigateur avec un JWT réel,
+MySQL et les services déployés.
 
 ## Configuration
 

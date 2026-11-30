@@ -47,7 +47,7 @@ export class CandidatureForm implements OnInit {
     }
     if (this.role !== 'ADMIN' || c) return;
     this.chargement.set(true);
-    forkJoin({ offres: this.apiOffres.lister('', 'titre'), users: this.utilisateurs.list() }).subscribe({
+    forkJoin({ offres: this.apiOffres.lister(), users: this.utilisateurs.list() }).subscribe({
       next: ({ offres, users }) => {
         const maintenant = new Date();
         const aujourdHui = new Date(maintenant.getTime() - maintenant.getTimezoneOffset() * 60000).toISOString().slice(0, 10);

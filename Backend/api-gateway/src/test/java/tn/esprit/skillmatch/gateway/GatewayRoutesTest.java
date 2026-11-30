@@ -2,6 +2,7 @@ package tn.esprit.skillmatch.gateway; // Test HTTP du routage réel de la Gatewa
 
 import com.sun.net.httpserver.HttpServer; // Serveurs de destination simulés.
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,12 +25,31 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
     static void configurer(DynamicPropertyRegistry properties) {
         properties.add("OFFRES_SERVICE_URL", () -> "http://127.0.0.1:" + offres.getAddress().getPort());
         properties.add("COMMUN_SERVICE_URL", () -> "http://127.0.0.1:" + commun.getAddress().getPort());
+        properties.add("spring.cloud.discovery.client.simple.instances.offres-service[0].uri",
+                () -> "http://127.0.0.1:" + offres.getAddress().getPort());
     }
 
     @AfterAll
     static void fermer() { // Ne laisse aucun serveur de test actif.
         offres.stop(0);
         commun.stop(0);
+    }
+
+    @Test
+    void exposeSwaggerEtReecritLaRouteDeDocumentation() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        String origine = "http://127.0.0.1:" + port;
+        HttpResponse<String> docs = client.send(HttpRequest.newBuilder(
+                URI.create(origine + "/offres/v3/api-docs")).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, docs.statusCode());
+        assertEquals("offres|GET|/v3/api-docs|null|", docs.body());
+        HttpResponse<String> ui = client.send(HttpRequest.newBuilder(
+                URI.create(origine + "/swagger-ui.html")).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, ui.statusCode());
+        HttpResponse<String> config = client.send(HttpRequest.newBuilder(
+                URI.create(origine + "/v3/api-docs/swagger-config")).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, config.statusCode());
+        org.junit.jupiter.api.Assertions.assertTrue(config.body().contains("/offres/v3/api-docs"));
     }
 
     @ParameterizedTest

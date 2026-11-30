@@ -70,7 +70,7 @@ export class Offres implements OnDestroy {
     if (!this.auth.isLoggedIn()) return;
     // Attend aussi les candidatures : aucun bouton Postuler n'apparaît avant cette vérification.
     this.chargement = forkJoin({
-      offres: this.api.lister(this.recherche.trim(), this.tri, this.recruteur()),
+      offres: this.api.lister(this.recruteur()),
       candidatures: this.auth.currentUser()?.role === 'CANDIDAT' ? this.candidatures.lister() : of([])
     }).subscribe({
       next: ({ offres, candidatures }) => {

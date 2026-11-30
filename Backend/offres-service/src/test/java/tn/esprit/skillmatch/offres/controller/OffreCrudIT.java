@@ -40,7 +40,7 @@ class OffreCrudIT { // Un seul scénario, facile à suivre.
         assertEquals("Entreprise de test", service.consulter(id, token).getNomEntreprise());
         assertEquals("Angular", service.consulter(id, token).getTitre()); // Vérifie le nouveau titre.
         assertEquals(OffreStatut.PUBLIEE, service.consulter(id, token).getStatut()); // Vérifie la publication.
-        assertEquals(List.of(offre), service.lister(token, "angular", "titre")); // Vérifie aussi la recherche simple.
+        assertEquals(List.of(offre), service.lister(token)); // Vérifie la liste accessible.
         service.supprimer(id, token); // DELETE : supprime l'offre sans candidature.
         assertFalse(offres.existsById(id)); // Vérifie la suppression dans MySQL.
     } // Fin du scénario.

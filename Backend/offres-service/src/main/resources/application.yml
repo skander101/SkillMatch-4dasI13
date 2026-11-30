@@ -44,6 +44,10 @@ spring:
       hibernate:
         format_sql: true
 
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
 eureka:
   client:
     service-url:

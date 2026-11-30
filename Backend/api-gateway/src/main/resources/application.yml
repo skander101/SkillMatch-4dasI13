@@ -11,15 +11,23 @@ spring:
         add-to-simple-url-handler-mapping: true
         cors-configurations:
           '[/**]':
-            allowedOriginPatterns: "*"
+            allowedOriginPatterns:
+              - "*"
             allowedMethods:
               - GET
               - POST
               - PUT
               - DELETE
               - OPTIONS
-            allowedHeaders: "*"
+            allowedHeaders:
+              - "*"
       routes:
+        - id: OFFRES-SWAGGER
+          uri: lb://offres-service
+          predicates:
+            - Path=/offres/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
         - id: commun-auth
           uri: ${COMMUN_SERVICE_URL:http://localhost:8087}
           predicates:
@@ -36,6 +44,15 @@ spring:
           uri: ${OFFRES_SERVICE_URL:lb://offres-service}
           predicates:
             - Path=/skillmatch/candidatures/**
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+    # Ajouter ici les documentations des futurs microservices.
+    urls:
+      - name: Offres
+        url: /offres/v3/api-docs
 
 eureka:
   client:

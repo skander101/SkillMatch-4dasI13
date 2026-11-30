@@ -17,7 +17,6 @@ import tn.esprit.skillmatch.offres.security.IdentiteService.Identite;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.Locale;
@@ -136,20 +135,20 @@ public class OffreService {
     // Indique que cette méthode consulte seulement les données.
     @Transactional(readOnly = true)
 
-    // Récupère les offres accessibles selon le rôle.
-    public List<Offre> lister(String authorization, String search, String sort) {
+    // Récupère les offres accessibles selon le rôle puisque dans recruteur peut faire crud et statut exmple bruillon
+    public List<Offre> lister(String authorization) {
 
         // Vérifie l'identité de l'utilisateur connecté.
         Identite utilisateur = identites.courante(authorization);
 
         // ADMIN peut voir toutes les offres.
-        if ("ADMIN".equals(utilisateur.role())) return rechercherEtTrier(offres.findAll(), search, sort);
+        if ("ADMIN".equals(utilisateur.role())) return offres.findAll();
 
         // RECRUTEUR peut voir ses propres offres.
-        if ("RECRUTEUR".equals(utilisateur.role())) return rechercherEtTrier(offres.findByRecruteurId(utilisateur.id()), search, sort);
+        if ("RECRUTEUR".equals(utilisateur.role())) return offres.findByRecruteurId(utilisateur.id());
 
         // CANDIDAT peut voir les offres publiées et non expirées.
-        return rechercherEtTrier(offres.findByStatutAndDateExpirationGreaterThanEqual(OffreStatut.PUBLIEE, LocalDate.now()), search, sort);
+        return offres.findByStatutAndDateExpirationGreaterThanEqual(OffreStatut.PUBLIEE, LocalDate.now());
     }
 
 
@@ -159,13 +158,13 @@ public class OffreService {
     @Transactional(readOnly = true)
 
     // Récupère les offres appartenant au recruteur connecté.
-    public List<Offre> mesOffres(String authorization, String search, String sort) {
+    public List<Offre> mesOffres(String authorization) {
 
         // Vérifie que l'utilisateur est ADMIN ou RECRUTEUR.
         Identite utilisateur = exigerGestionnaire(authorization);
 
-        // Récupère les offres du propriétaire avec recherche et tri.
-        return rechercherEtTrier(offres.findByRecruteurId(utilisateur.id()), search, sort);
+        // Récupère les offres du propriétaire selon les droits.
+        return offres.findByRecruteurId(utilisateur.id());
     }
 
 
@@ -419,49 +418,5 @@ public class OffreService {
 
         // Enregistre l'identifiant du test technique.
         offre.setTestRequisId(demande.testRequisId());
-    }
-
-
-    // ========== 14. RECHERCHER ET TRIER LES OFFRES ==========
-
-    // Recherche et trie les offres à afficher.
-    private List<Offre> rechercherEtTrier(List<Offre> liste, String search, String sort) {
-
-        // Nettoie le mot recherché et ignore les majuscules.
-        String mot = search.trim().toLowerCase(Locale.ROOT);
-
-        // Choisit l'ordre de tri demandé.
-        Comparator<Offre> ordre = switch (sort) {
-
-            // Trie les titres de A à Z.
-            case "titre" -> Comparator.comparing(Offre::getTitre, String.CASE_INSENSITIVE_ORDER);
-
-            // Trie les titres de Z à A.
-            case "titreDesc" -> Comparator.comparing(Offre::getTitre, String.CASE_INSENSITIVE_ORDER).reversed();
-
-            // Trie les salaires du plus petit au plus grand.
-            case "salaire" -> Comparator.comparing(Offre::getSalaire, Comparator.nullsLast(Comparator.naturalOrder()));
-
-            // Trie les salaires du plus grand au plus petit.
-            case "salaireDesc" -> Comparator.comparing(Offre::getSalaire, Comparator.nullsLast(Comparator.reverseOrder()));
-
-            // Trie les offres par date d'expiration croissante.
-            case "dateExpiration" -> Comparator.comparing(Offre::getDateExpiration);
-
-            // Trie les offres par date d'expiration décroissante.
-            case "dateExpirationDesc" -> Comparator.comparing(Offre::getDateExpiration).reversed();
-
-            // Refuse les valeurs de tri inconnues.
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tri : titre, salaire ou dateExpiration, avec Desc pour décroissant");
-        };
-
-        // Parcourt les offres accessibles.
-        return liste.stream()
-
-            // Garde les offres dont le titre contient le mot recherché.
-            .filter(offre -> offre.getTitre().toLowerCase(Locale.ROOT).contains(mot))
-
-            // Trie et retourne la liste des offres.
-            .sorted(ordre).toList();
     }
 }

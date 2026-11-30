@@ -40,7 +40,7 @@ export class Candidatures implements OnDestroy {
     this.liste.set([]); this.erreur.set('');
     this.loading.set(this.auth.isLoggedIn());
     if (!this.auth.isLoggedIn()) return;
-    this.requete = this.api.lister(this.search.trim(), this.sort).subscribe({
+    this.requete = this.api.lister().subscribe({
       next: liste => { this.liste.set(liste); this.loading.set(false); },
       error: erreur => { this.erreur.set(erreur.error?.message || 'Impossible de charger les candidatures. Reconnectez-vous ou réessayez.'); this.loading.set(false); }
     });

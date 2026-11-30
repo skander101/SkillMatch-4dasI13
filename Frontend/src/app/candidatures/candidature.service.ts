@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Candidature, CandidatureCreation, CandidatureUpdate } from './candidature.model';
@@ -8,9 +8,8 @@ export class CandidatureService {
   private readonly http = inject(HttpClient); // Le JWT est ajouté par l'intercepteur existant.
   private readonly url = environment.apiUrl + '/skillmatch/candidatures';
 
-  lister(search = '', sort = 'dateCandidatureDesc') {
-    const params = new HttpParams().set('search', search).set('sort', sort);
-    return this.http.get<Candidature[]>(this.url, { params });
+  lister() {
+    return this.http.get<Candidature[]>(this.url);
   }
 
   creer(demande: CandidatureCreation) {
