@@ -1,0 +1,43 @@
+<div class="overlay" (click)="!enCours && annuler.emit()">
+  <section class="modal offre-form" role="dialog" aria-modal="true" aria-labelledby="candidature-titre" (click)="$event.stopPropagation()">
+    <button class="close" aria-label="Fermer le formulaire de candidature" [disabled]="enCours" (click)="annuler.emit()">×</button>
+    <span class="section-overline">{{ role === 'RECRUTEUR' ? 'ESPACE RECRUTEUR' : 'CANDIDATURE' }}</span>
+    <h2 id="candidature-titre">{{ candidature ? 'Modifier la candidature' : 'Déposer une candidature' }}</h2>
+    @if (chargement()) { <p role="status">Chargement des choix…</p> }
+    @if (erreurChoix()) { <p class="auth-error" role="alert">{{ erreurChoix() }}</p> }
+    <p>Les champs marqués * sont obligatoires.</p>
+    <form #form="ngForm" class="offre-champs" (ngSubmit)="enregistrer(form.valid === true)">
+      @if (!candidature && role === 'ADMIN') {
+        <label>Offre ouverte *<select name="offre" #offre="ngModel" [(ngModel)]="offreId" required><option [ngValue]="null">Choisir une offre</option>@for (o of offres(); track o.id) { <option [ngValue]="o.id">{{ o.titre }}</option> }</select>
+          @if (offre.invalid && (offre.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez une offre ouverte.</small> }
+        </label>
+        <label>Candidat *<select name="candidat" #candidat="ngModel" [(ngModel)]="userId" required><option [ngValue]="null">Choisir un candidat</option>@for (u of candidats(); track u.id) { <option [ngValue]="u.id">{{ u.nom }} — {{ u.email }}</option> }</select>
+          @if (candidat.invalid && (candidat.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez un candidat.</small> }
+        </label>
+      }
+      @if (role !== 'RECRUTEUR') {
+        <label class="large">Lettre de motivation *<textarea name="lettre" #motivation="ngModel" [(ngModel)]="lettre" required saisieValide="texte" minlength="20" maxlength="10000" rows="5"></textarea>
+          @if (motivation.invalid && (motivation.touched || form.submitted)) { <small class="champ-erreur" role="alert">Lettre obligatoire : 20 à 10000 caractères, hors espaces autour.</small> }
+        </label>
+      }
+      @if (candidature && role !== 'CANDIDAT') {
+        <label>Statut *<select name="statut" #etat="ngModel" [(ngModel)]="statut" required>@if (!statuts.includes(candidature.statut)) { <option [value]="candidature.statut" disabled>{{ candidature.statut }}</option> }@for (s of statuts; track s) { <option [value]="s">{{ s }}</option> }</select>
+          @if (etat.invalid && (etat.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez un statut autorisé.</small> }
+        </label>
+        <label>Date d'entretien *<input name="entretien" #date="ngModel" type="datetime-local" [(ngModel)]="entretien" saisieValide="date" required [min]="aujourdHui + 'T00:00'" [attr.aria-invalid]="(date.invalid || !!erreurEntretien()) && (date.touched || form.submitted)">
+          @if ((date.invalid || erreurEntretien()) && (date.touched || form.submitted)) { <small class="champ-erreur" role="alert">{{ erreurEntretien() || 'Saisissez une date et une heure valides.' }}</small> }
+          <small>Date obligatoire : aujourd’hui ou une date future.</small>
+        </label>
+        <label>Note recruteur *<input name="note" #evaluation="ngModel" type="number" [(ngModel)]="note" saisieValide="entier" required min="0" max="2147483647" step="1">
+          @if (evaluation.invalid && (evaluation.touched || form.submitted)) { <small class="champ-erreur" role="alert">La note est obligatoire et doit être un entier positif ou nul (maximum 2147483647).</small> }
+        </label>
+        <label class="large">Commentaire recruteur *<textarea name="commentaire" #avis="ngModel" [(ngModel)]="commentaire" required saisieValide="texte" minlength="5" maxlength="10000" rows="3"></textarea>
+          @if (avis.invalid && (avis.touched || form.submitted)) { <small class="champ-erreur" role="alert">Commentaire obligatoire : 5 à 10000 caractères.</small> }
+        </label>
+      }
+      @if (erreur) { <p class="auth-error large" role="alert">{{ erreur }}</p> }
+      @if (form.submitted && (form.invalid || erreurEntretien())) { <p class="champ-erreur large" role="alert">Corrigez les champs signalés avant d'enregistrer.</p> }
+      <div class="offre-actions large"><button type="button" class="btn btn-outline" [disabled]="enCours" (click)="annuler.emit()">Annuler</button><button class="btn btn-solid" type="submit" [disabled]="enCours || chargement() || !!erreurChoix()">{{ enCours ? 'Enregistrement…' : 'Enregistrer' }}</button></div>
+    </form>
+  </section>
+</div>

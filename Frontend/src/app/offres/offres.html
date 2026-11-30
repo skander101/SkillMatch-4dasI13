@@ -1,0 +1,88 @@
+<section class="jobs-section" id="offres">
+  <div class="wrap">
+    <div class="section-heading offres-entete">
+      <div><span class="section-overline">{{ auth.isAdmin() ? 'ADMINISTRATION' : recruteur() ? 'VOTRE ESPACE RECRUTEMENT' : 'VOTRE PROCHAINE OPPORTUNITÉ' }}</span>
+        <h2>{{ auth.isAdmin() ? 'Toutes les offres' : recruteur() ? 'Mes offres' : "Offres d’emploi" }}</h2>
+        <p>{{ gestion() ? 'Créez, publiez et gérez les offres accessibles à votre compte.' : 'Découvrez les opportunités proposées sur SkillMatch.' }}</p>
+      </div>
+      @if (auth.isLoggedIn()) {
+        <div class="offre-actions">
+          <button class="btn btn-outline" (click)="charger()" [disabled]="loading() || operation()">↻ Actualiser</button>
+          @if (gestion()) { <button class="btn btn-solid" (click)="ouvrirFormulaire()" [disabled]="operation()">＋ Nouvelle offre</button> }
+        </div>
+      }
+    </div>
+    @if (auth.isLoggedIn()) {
+      <form class="offre-actions recherche-admin" (ngSubmit)="charger()"><label class="recherche-champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input aria-label="Rechercher une offre par titre" name="search" [(ngModel)]="recherche" placeholder="Rechercher dans le titre des offres…"></label><select aria-label="Trier les offres" name="sort" [(ngModel)]="tri" (change)="charger()"><option value="salaire">Salaire croissant</option><option value="salaireDesc">Salaire décroissant</option><option value="dateExpiration">Expiration la plus proche</option><option value="dateExpirationDesc">Expiration la plus lointaine</option></select><button class="btn btn-solid" type="submit" [disabled]="operation()">Rechercher</button></form>
+      <p class="aide-recherche">Recherche par titre · Tri par salaire ou date d’expiration.</p>
+    }
+
+    @if (message()) { <p class="offre-succes" role="status">{{ message() }}</p> }
+    @if (erreur()) {
+      <div class="auth-error" role="alert">{{ erreur() }}
+        @if (codeErreur() === 401) { <button class="text-link" (click)="connexion.emit()">Se reconnecter</button> }
+      </div>
+    }
+    @if (!auth.isLoggedIn()) {
+      <div class="no-results connexion-offres"><span class="job-icon">↗</span><b>Votre prochaine rencontre professionnelle commence ici.</b><span>Connectez-vous pour découvrir les offres ou gérer vos recrutements.</span><button class="btn btn-solid" (click)="connexion.emit()">Se connecter</button></div>
+    } @else if (loading()) {
+      <p class="offre-attente" role="status">Chargement des offres…</p>
+    } @else {
+      <p class="offre-compteur">{{ offres().length }} opportunité(s)</p>
+      <div class="job-grid">
+        @for (offre of offres(); track offre.id) {
+          <article class="job-card offre-card" [class.inactive]="indisponible(offre) || dejaPostule().has(offre.id)">
+            <div class="job-head"><span class="job-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v14H3zM8 7V3h8v4M3 12h18M10 12v3h4v-3"/></svg></span>
+              <span class="offre-badge" [attr.data-statut]="offre.statut">{{ offre.statut }}</span>
+            </div>
+            <h3>{{ offre.titre }}</h3>
+            <p class="carte-entreprise">{{ offre.nomEntreprise || 'Entreprise non renseignée' }}</p>
+            <p class="offre-meta carte-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ offre.localisation || 'Localisation non précisée' }}</span><span class="separateur">·</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v14H3zM8 7V3h8v4M3 12h18M10 12v3h4v-3"/></svg>{{ offre.contrat }}</span></p>
+            <div class="job-tags">@for (competence of offre.competences; track $index) { <span>{{ competence }}</span> }</div>
+            <div class="offre-reperes"><b><span class="repere-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v9c0 4 12 4 12 0V7M3 12c0 4 12 4 12 0M17 4c5 0 6 4 1 6M18 10v7c4 0 4-3 4-3V7"/></svg></span>{{ offre.salaire === null ? 'Salaire à discuter' : (offre.salaire | number:'1.0-2') + ' DT / mois' }}</b><span><span class="repere-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5M17 3v5M3 11h18M7 15h2M12 15h2M7 18h2"/></svg></span>Jusqu’au {{ offre.dateExpiration | date:'dd/MM/yyyy' }}</span></div>
+            <button class="see-job" (click)="selection.set(offre)">Voir l’offre →</button>
+            @if (auth.currentUser()?.role === 'CANDIDAT') {
+              @if (dejaPostule().has(offre.id)) { <p class="deja-postule"><span aria-hidden="true">✓</span> Déjà postulé</p> }
+              @else if (!indisponible(offre)) { <button class="btn btn-solid" (click)="ouvrirCandidature(offre)" [disabled]="operation()">Postuler <span aria-hidden="true">↗</span></button> }
+            }
+            @if (gestion()) {
+              <div class="offre-actions gestion">
+                <button class="action-lien" (click)="ouvrirFormulaire(offre)" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/></svg>Modifier</button>
+                @if (offre.statut === 'BROUILLON') { <button class="action-lien" (click)="changerStatut(offre, 'PUBLIEE')" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 18-7-7 18-4-7-7-4ZM10 14 21 3"/></svg>Publier</button> }
+                @if (offre.statut === 'PUBLIEE') { <button class="action-lien" title="Conserver l'offre et ses candidatures, arrêter les nouveaux dépôts" (click)="changerStatut(offre, 'FERMEE')" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v14H3zM8 7V3h8v4M3 12h18M10 12v3h4v-3"/></svg>Fermer</button> }
+                <button class="action-lien danger" (click)="suppression.set(offre)" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>Supprimer</button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <div class="no-results aucune-offre"><b>Aucune offre trouvée.</b><span>{{ recruteur() ? 'Créez votre première offre ou changez votre recherche.' : 'Essayez un autre titre ou revenez prochainement.' }}</span></div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+@if (selection(); as offre) {
+  <div class="overlay" (click)="selection.set(null)"><section class="modal offre-detail" role="dialog" aria-modal="true" aria-labelledby="detail-titre" (click)="$event.stopPropagation()">
+    <button class="close" aria-label="Fermer les détails" (click)="selection.set(null)">×</button>
+    <span class="section-overline">{{ offre.contrat }} · {{ offre.statut }}</span><h2 id="detail-titre">{{ offre.titre }}</h2>
+    <p class="modal-company">{{ offre.nomEntreprise || 'Entreprise non renseignée' }} · {{ offre.localisation || 'Localisation non précisée' }}</p>
+    <p class="description-complete">{{ offre.description || 'Aucune description complémentaire.' }}</p>
+    <div class="job-tags">@for (competence of offre.competences; track $index) { <span>{{ competence }}</span> }</div>
+    <p><b>Salaire :</b> {{ offre.salaire === null ? 'À discuter' : (offre.salaire | number:'1.0-2') + ' DT / mois' }}</p>
+    <p><b>Date d’expiration :</b> {{ offre.dateExpiration | date:'dd/MM/yyyy' }}</p>
+    @if (auth.currentUser()?.role === 'CANDIDAT' && !dejaPostule().has(offre.id) && !indisponible(offre)) { <button class="btn btn-solid modal-cta" (click)="ouvrirCandidature(offre)" [disabled]="operation()">Postuler</button> }
+    @if (dejaPostule().has(offre.id)) { <p class="deja-postule">✓ Vous avez déjà postulé à cette offre.</p> }
+    <button class="btn btn-solid modal-cta" (click)="selection.set(null)">Fermer</button>
+  </section></div>
+}
+@if (formulaireOuvert()) {
+  <app-offre-form [admin]="auth.isAdmin()" [offre]="edition()" [enCours]="operation()" [erreur]="erreurFormulaire()" (valider)="enregistrer($event)" (annuler)="fermerFormulaire()" />
+}
+@if (postulation(); as offre) { <app-candidature-form [offreId]="offre.id" [enCours]="operation()" [erreur]="erreurPostulation()" (valider)="postuler($event)" (annuler)="fermer()" /> }
+@if (suppression(); as offre) {
+  <div class="overlay"><section class="modal confirmation" role="dialog" aria-modal="true" aria-labelledby="suppression-titre">
+    <span class="section-overline">CONFIRMATION</span><h2 id="suppression-titre">Supprimer cette offre ?</h2><p>« {{ offre.titre }} » sera supprimée si elle ne possède aucune candidature.</p>
+    <div class="offre-actions"><button class="btn btn-outline" (click)="suppression.set(null)" [disabled]="operation()">Annuler</button><button class="btn btn-solid bouton-danger" (click)="supprimer()" [disabled]="operation()">{{ operation() ? 'Suppression…' : 'Supprimer' }}</button></div>
+  </section></div>
+}

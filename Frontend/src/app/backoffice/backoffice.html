@@ -38,16 +38,18 @@
         }
       </nav>
     </div>
-    <div class="side-foot"><b>●</b> Angular 21 · 6 microservices<br>Environnement de démonstration<button type="button" (click)="exit.emit()">← Retour au site</button></div>
+    <div class="side-foot"><b>●</b> Espace administration<br>{{ currentUser()?.nom }}<button type="button" (click)="deconnexion.emit()">Déconnexion ↗</button></div>
   </aside>
   @if (sidebarOpen()) { <div class="backdrop" (click)="toggleSidebar()"></div> }
 
   <div class="bo-main">
     <main class="bo-content">
       @switch (activeSection()) {
+        @case ('offres') { <app-offres /> }
+        @case ('candidatures') { <app-candidatures /> }
         @case ('dashboard') {
           <div class="page-head">
-            <div><span class="eyebrow">VUE D'ENSEMBLE</span><h1>Tableau de bord</h1><p>Bonjour {{ currentUser()?.nom ?? 'Admin' }}, voici l'activité de SkillMatch aujourd'hui.</p></div>
+            <div><span class="eyebrow">VUE D'ENSEMBLE</span><h1>Tableau de bord</h1><p>Bonjour {{ currentUser()?.nom ?? 'Admin' }}. Cet aperçu reste une démonstration ; les données réelles sont dans les rubriques Offres et Candidatures.</p></div>
             <div class="head-actions"><button type="button" class="bo-btn ghost" (click)="showMessage('Export CSV généré (démonstration).')">↓ Exporter</button><button type="button" class="bo-btn" (click)="selectSection('offres')">＋ Nouvelle offre</button></div>
           </div>
           <div class="kpis">

@@ -1,24 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './user/auth.service';
 import { Role } from './user/user.model';
 import { BackOffice } from './backoffice/backoffice';
+import { Offres } from './offres/offres'; // Liste connectée à l’API existante.
+import { Candidatures } from './candidatures/candidatures';
 
-type Domain = 'Développement' | 'Data' | 'Ressources humaines' | 'Design' | 'Marketing';
-type Contract = 'CDI' | 'CDD' | 'Stage' | 'Freelance';
-interface Job {
-  id: number;
-  title: string;
-  company: string;
-  location: string;
-  contract: Contract;
-  domain: Domain;
-  salary: string;
-  tags: string[];
-  icon: string;
-  blurb: string;
-}
 interface NavService {
   id: string;
   label: string;
@@ -29,31 +17,18 @@ interface NavService {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackOffice],
+  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
 export class App {
-  // Données fictives de démonstration : remplacer par votre microservice Offres & Candidatures.
-  readonly jobs: Job[] = [
-    { id: 1, title: 'Développeur Full Stack', company: 'TechNova', location: 'Tunis', contract: 'CDI', domain: 'Développement', salary: '2 800 – 3 800 DT', tags: ['Angular', 'Spring Boot', 'Java'], icon: 'code', blurb: 'Participez au développement de solutions web modernes en équipe.' },
-    { id: 2, title: 'Data Analyst', company: 'DataPlus', location: 'Sfax', contract: 'CDD', domain: 'Data', salary: '2 000 – 3 000 DT', tags: ['SQL', 'Power BI', 'Python'], icon: 'chart', blurb: 'Transformez des données en décisions et créez des tableaux de bord.' },
-    { id: 3, title: 'Responsable RH', company: 'Talent RH', location: 'Tunis', contract: 'CDI', domain: 'Ressources humaines', salary: 'Selon profil', tags: ['Recrutement', 'Gestion RH', 'Communication'], icon: 'team', blurb: 'Accompagnez les recrutements et valorisez les talents de demain.' },
-    { id: 4, title: 'Développeur Java Backend', company: 'CodeSphere', location: 'Sousse', contract: 'Stage', domain: 'Développement', salary: 'Stage rémunéré', tags: ['Java', 'Spring Boot', 'API REST'], icon: 'code', blurb: 'Concevez des API et découvrez une architecture microservices.' },
-    { id: 5, title: 'UX/UI Designer', company: 'PixelLab', location: 'Tunis', contract: 'Freelance', domain: 'Design', salary: 'Selon mission', tags: ['Figma', 'UX Research', 'Design'], icon: 'design', blurb: 'Imaginez des interfaces accessibles et intuitives.' },
-    { id: 6, title: 'Chargé de marketing digital', company: 'Grow&Co', location: 'Ariana', contract: 'CDD', domain: 'Marketing', salary: 'Selon profil', tags: ['SEO', 'Réseaux sociaux', 'Analytics'], icon: 'chart', blurb: 'Développez la visibilité digitale de marques innovantes.' }
-  ];
   readonly navServices: NavService[] = [
     {
       id: 'offres',
       label: 'Offres',
       full: 'Offres & Candidatures',
       items: [
-        'Rechercher une offre',
-        'Offres recommandées',
-        'Déposer une candidature',
-        'Suivre mes candidatures',
-        'Planifier un entretien'
+        'Voir les offres', 'Voir les candidatures'
       ]
     },
     {
@@ -125,35 +100,43 @@ export class App {
   ];
   private navMessageTimer?: number;
   readonly searchTerm = signal('');
-  readonly domain = signal('');
-  readonly location = signal('');
-  readonly showAll = signal(false);
-  readonly favorites = signal<number[]>([]);
-  readonly selectedJob = signal<Job | null>(null);
+  readonly rechercheOffres = signal(''); // Recherche envoyée lorsque l'utilisateur valide.
+  readonly offreSort = signal('dateExpiration');
+  readonly candidaturesVersion = signal(0); // Recharge le suivi après un dépôt réussi.
   readonly authMode = signal<'connexion' | 'inscription' | null>(null);
   readonly infoMessage = signal('');
   private readonly auth = inject(AuthService);
   readonly currentUser = this.auth.currentUser;
   readonly isLoggedIn = this.auth.isLoggedIn;
   readonly isAdmin = this.auth.isAdmin;
-  readonly backOfficeOpen = signal(this.auth.isAdmin());
+  readonly page = signal(this.auth.isLoggedIn() ? (location.hash === '#candidatures' ? 'candidatures' : 'offres') : 'accueil');
   readonly authEmail = signal('');
   readonly authPassword = signal('');
   readonly authName = signal('');
   readonly authRole = signal<Role>('CANDIDAT');
   readonly authError = signal('');
   readonly authLoading = signal(false);
-  readonly filteredJobs = computed(() => {
-    const q = this.searchTerm().trim().toLowerCase();
-    const d = this.domain();
-    const loc = this.location();
-    const matching = this.jobs.filter((job) => {
-      const keywordMatch = !q || [job.title,job.company,...job.tags].some((part) => part.toLowerCase().includes(q));
-      return keywordMatch && (!d || job.domain === d) && (!loc || job.location === loc);
-    });
-    return this.showAll() || q || d || loc ? matching : matching.slice(0, 3);
-  });
-  readonly count = computed(() => this.jobs.filter(job => !this.domain() || job.domain === this.domain()).length);
+
+  naviguer(page: string): void { // Une seule vue affichée ; le fragment permet Retour/Actualiser.
+    this.page.set(page);
+    location.hash = page;
+    this.closeNav(); this.mobileNavOpen.set(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  @HostListener('window:hashchange')
+  lirePage(): void {
+    const page = location.hash.slice(1);
+    if (page === 'offres' || page === 'candidatures' || page === 'accueil') {
+      this.page.set(this.isLoggedIn() && page === 'accueil' ? 'offres' : page);
+    }
+  }
+
+  libelleMenu(usage: string): string {
+    if (usage === 'Voir les offres') return this.currentUser()?.role === 'RECRUTEUR' ? 'Mes offres' : 'Découvrir les offres';
+    if (usage === 'Voir les candidatures') return this.currentUser()?.role === 'RECRUTEUR' ? 'Candidatures reçues' : 'Mes candidatures';
+    return usage;
+  }
   toggleNav(id: string): void { this.openNav.update((current) => current === id ? null : id); }
   closeNav(): void { this.openNav.set(null); }
   toggleMobileNav(): void { this.mobileNavOpen.update((open) => !open);this.openNav.set(null); }
@@ -169,9 +152,13 @@ export class App {
   }
   onNavAction(serviceId: string, label: string): void {
     this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);
+    if (serviceId === 'offres') {
+      if (!this.isLoggedIn()) this.openAuth('connexion');
+      else this.naviguer(label === 'Voir les offres' ? 'offres' : 'candidatures');
+      return;
+    }
     const service = this.navServices.find((item) => item.id === serviceId);
     this.showMessage(`${service?.full ?? serviceId} · ${label} — à brancher sur l'API Spring Boot.`);
-    if (serviceId === 'offres') { document.getElementById('offres')?.scrollIntoView({ behavior: 'smooth' }); }
   }
   private showMessage(text: string): void {
     this.navMessage.set(text);
@@ -179,17 +166,12 @@ export class App {
     this.navMessageTimer = window.setTimeout(() => this.navMessage.set(''), 5000);
   }
   onSearch(): void {
-    this.showAll.set(true);
-    document.getElementById('offres')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.rechercheOffres.set(this.searchTerm().trim());
+    if (!this.isLoggedIn()) this.openAuth('connexion');
+    else this.naviguer('offres');
   }
-  resetSearch(): void { this.searchTerm.set('');this.domain.set('');this.location.set('');this.showAll.set(false); }
-  showAllJobs(): void { this.resetSearch();this.showAll.set(true);document.getElementById('offres')?.scrollIntoView({behavior:'smooth'}); }
-  toggleFavorite(jobId: number): void {
-    this.favorites.update((ids) => ids.includes(jobId) ? ids.filter(id => id !== jobId) : [...ids, jobId]);
-  }
-  openJob(job: Job): void { this.selectedJob.set(job);this.authMode.set(null);this.infoMessage.set(''); }
+
   closeModal(): void {
-    this.selectedJob.set(null);
     this.authMode.set(null);
     this.infoMessage.set('');
     this.authError.set('');
@@ -198,14 +180,13 @@ export class App {
 
   openAuth(mode: 'connexion' | 'inscription'): void {
     this.authMode.set(mode);
-    this.selectedJob.set(null);
     this.infoMessage.set('');
     this.authError.set('');
     this.authLoading.set(false);
   }
 
   setRole(value: string): void {
-    this.authRole.set(value as Role);
+    this.authRole.set(value === 'RECRUTEUR' ? 'RECRUTEUR' : 'CANDIDAT');
   }
 
   submitAuth(mode: 'connexion' | 'inscription'): void {
@@ -224,7 +205,7 @@ export class App {
       next: () => {
         this.authLoading.set(false);
         this.closeModal();
-        if (this.isAdmin()) { this.backOfficeOpen.set(true); }
+        this.naviguer('offres');
         this.showMessage(`Bienvenue ${this.currentUser()?.nom ?? ''} — rôle ${this.currentUser()?.role ?? ''}`);
       },
       error: (error) => {
@@ -236,23 +217,8 @@ export class App {
 
   logout(): void {
     this.auth.logout();
-    this.backOfficeOpen.set(false);
+    this.naviguer('accueil');
     this.showMessage('Vous êtes déconnecté.');
   }
 
-  openBackOffice(): void { this.backOfficeOpen.set(true); }
-
-  closeBackOffice(): void { this.backOfficeOpen.set(false); }
-
-  apply(): void {
-    if (!this.isLoggedIn()) {
-      this.selectedJob.set(null);
-      this.openAuth('connexion');
-      this.infoMessage.set('Connectez-vous pour déposer votre candidature.');
-      return;
-    }
-    const title = this.selectedJob()?.title ?? '';
-    this.closeModal();
-    this.showMessage(`Candidature prête pour « ${title} » — à brancher sur POST /skillmatch/candidatures/add.`);
-  }
 }

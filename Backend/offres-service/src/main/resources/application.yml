@@ -1,0 +1,91 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: offres-service
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8889}"
+  cloud:
+    config:
+      request-connect-timeout: 2000
+      request-read-timeout: 3000
+  jackson:
+    deserialization:
+      accept-float-as-int: false # Refuse CV, identifiants et notes décimaux au lieu de les tronquer.
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5673}
+    username: ${RABBITMQ_USER:skillmatch}
+    password: ${RABBITMQ_PASSWORD:skillmatch-local}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+      retry:
+        enabled: true
+        max-attempts: 3
+        initial-interval: 500ms
+        max-interval: 2s
+
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:offres_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: ${EUREKA_REGISTER:true}
+    fetch-registry: ${EUREKA_FETCH:true}
+  instance:
+    prefer-ip-address: true # Annonce une adresse IP utilisable par la Gateway.
+
+# Clé locale obligatoire, identique à celle de commun-service ; aucun secret dans Git.
+jwt:
+  secret: ${JWT_SECRET}
+
+# Adresse du service existant qui retourne l'utilisateur réel.
+commun-service:
+  url: ${COMMUN_SERVICE_URL:http://localhost:8087}
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Supervision du microservice SkillMatch
+  configuration:
+    origine: local # Secours si Config Server est arrêté.
+
+management:
+  endpoint:
+    health:
+      show-components: always
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  info:
+    env:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

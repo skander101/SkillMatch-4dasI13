@@ -2,6 +2,8 @@
 
 Ce dossier contient tous les microservices Spring Boot du projet.
 
+La supervision des services est décrite dans [Observabilité avec Actuator](OBSERVABILITE.md).
+
 Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` parent : cela évite les conflits entre les branches des six membres et permet de démarrer, compiler et déployer chaque service séparément.
 
 ## Conventions
@@ -30,7 +32,7 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 | `commun-service` | 8087 | `commun_db` | `Utilisateur` | Auth JWT | — | — |
 | `api-gateway` | 8080 | — | — | Route `/skillmatch/auth/**` vers `commun-service` | — | — |
 | `discovery-service` | 8761 | — | — | — | — | — |
-| `config-service` | 8888 | — | — | — | — | — |
+| `config-service` | 8889 | — | — | — | — | — |
 
 ## Détail par microservice
 
@@ -103,6 +105,13 @@ Endpoints implémentés :
 - Route `/skillmatch/auth/**` vers `commun-service` sur `http://localhost:8087`.
 - CORS autorisé en développement ; à restreindre en production.
 
+### Eureka
+
+`discovery-service` est maintenant disponible sur 8761. Offres et la Gateway
+s'y inscrivent ; les routes Offres/Candidatures utilisent `lb://offres-service`.
+Le service commun conserve ses routes HTTP directes. Voir le
+[guide de lancement Eureka](discovery-service/README.md).
+
 ## Créer un microservice
 
 Utiliser le template fourni :
@@ -137,6 +146,11 @@ Spring Boot ne charge pas automatiquement `.env` : exporter les variables (`set 
 
 Les événements sont nommés de manière métier et publiés via RabbitMQ.
 
+Offres publie désormais `OfferPublished`, `ApplicationSubmitted` et `StatusChanged`
+après commit MySQL. L'exchange est `skillmatch.events` et les messages sont en JSON.
+Voir le [guide RabbitMQ d'Offres](offres-service/RABBITMQ.md). Les consommateurs
+Alertes/Notifications restent à développer dans les services concernés.
+
 - `OfferPublished` : une offre est publiée.
 - `ApplicationSubmitted` : une candidature est déposée.
 - `StatusChanged` : le statut d'une candidature change.
@@ -146,3 +160,9 @@ Les événements sont nommés de manière métier et publiés via RabbitMQ.
 - `MessageSent` : un message est envoyé.
 
 Prévu mais non implémenté : le service commun consommera `StatusChanged`, `AlertMatched`, `TestPassed` et `MessageSent` pour générer les notifications.
+
+## Configuration centralisée disponible
+
+Le module [config-service](config-service/README.md), sur 8889, fournit la configuration
+publique d’Offres et Candidatures. Seul offres-service est client dans cette étape ;
+les services des autres membres ne sont pas modifiés.

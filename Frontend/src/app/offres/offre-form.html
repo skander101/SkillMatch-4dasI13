@@ -1,0 +1,59 @@
+<div class="overlay" (click)="annuler.emit()">
+  <section class="modal offre-form" role="dialog" aria-modal="true" aria-labelledby="form-titre" (click)="$event.stopPropagation()">
+    <button type="button" class="close" aria-label="Fermer le formulaire" [disabled]="enCours" (click)="annuler.emit()">×</button>
+    <span class="section-overline">{{ admin ? 'ADMINISTRATION' : 'ESPACE RECRUTEUR' }}</span>
+    <h2 id="form-titre">{{ offre ? 'Modifier une offre' : 'Créer une offre' }}</h2>
+    <p>{{ offre ? 'Actualisez les informations de votre offre.' : 'Enregistrez un brouillon, puis publiez-le depuis vos offres.' }}</p>
+
+    <p>Les champs marqués * sont obligatoires.</p>
+    <form #form="ngForm" (ngSubmit)="enregistrer(form.valid === true)" class="offre-champs">
+      @if (chargement()) { <p class="large" role="status">Chargement des choix…</p> }
+      @if (erreurChoix()) { <p class="auth-error large" role="alert">{{ erreurChoix() }}</p> }
+      @if (admin && !offre) {
+        <label class="large">Recruteur *<select name="recruteur" #recruteur="ngModel" [(ngModel)]="formulaire.recruteurId" required><option [ngValue]="null">Choisir un recruteur</option>@for (u of recruteurs(); track u.id) { <option [ngValue]="u.id">{{ u.nom }} — {{ u.email }}</option> }</select>
+          @if (recruteur.invalid && (recruteur.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez un recruteur.</small> }
+        </label>
+      }
+      <label class="large">Titre *<input name="titre" #titre="ngModel" [(ngModel)]="formulaire.titre" required saisieValide="texte" minlength="3" maxlength="255" placeholder="Ex. Développeur Java" autofocus>
+        @if (titre.invalid && (titre.touched || form.submitted)) { <small class="champ-erreur" role="alert">Titre obligatoire : 3 à 255 caractères, hors espaces autour.</small> }
+      </label>
+      <label class="large">Description *<textarea name="description" #description="ngModel" [(ngModel)]="formulaire.description" rows="4" required saisieValide="texte" minlength="20" maxlength="10000" placeholder="Présentez le poste, les missions et votre équipe."></textarea>
+        @if (description.invalid && (description.touched || form.submitted)) { <small class="champ-erreur" role="alert">Description obligatoire : 20 à 10000 caractères.</small> }
+      </label>
+      <label class="large">Compétences *<input name="competences" #competence="ngModel" [(ngModel)]="competences" required saisieValide="competences" placeholder="Java, Spring Boot, SQL"><small>Séparez les compétences par des virgules (255 caractères maximum par compétence).</small>
+        @if (competence.invalid && (competence.touched || form.submitted)) { <small class="champ-erreur" role="alert">Saisissez au moins une compétence, de 1 à 255 caractères chacune.</small> }
+      </label>
+      <label>Localisation *<input name="localisation" #localisation="ngModel" [(ngModel)]="formulaire.localisation" required saisieValide="texte" maxlength="255" placeholder="Ex. Tunis">
+        @if (localisation.invalid && (localisation.touched || form.submitted)) { <small class="champ-erreur" role="alert">Localisation obligatoire : 255 caractères maximum.</small> }
+      </label>
+      <label>Contrat *<select name="contrat" #contrat="ngModel" [(ngModel)]="formulaire.contrat" required><option>CDI</option><option>CDD</option><option value="STAGE">Stage</option><option value="FREELANCE">Freelance</option></select>
+        @if (contrat.invalid && (contrat.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez un contrat.</small> }
+      </label>
+      <label>Salaire mensuel (DT) *<input name="salaire" #salaire="ngModel" type="number" [(ngModel)]="formulaire.salaire" saisieValide="decimal" required min="0" step="0.01" placeholder="Ex. 1500">
+        @if (salaire.invalid && (salaire.touched || form.submitted)) { <small class="champ-erreur" role="alert">Le salaire est obligatoire et doit être positif ou nul.</small> }
+      </label>
+      <label>Date d'expiration *<input name="dateExpiration" #expiration="ngModel" type="date" [(ngModel)]="formulaire.dateExpiration" saisieValide="date" required [min]="aujourdHui" [attr.aria-invalid]="(expiration.invalid || !!erreurDate()) && (expiration.touched || form.submitted)">
+        @if ((expiration.invalid || erreurDate()) && (expiration.touched || form.submitted)) { <small class="champ-erreur" role="alert">{{ erreurDate() || 'Saisissez une date valide.' }}</small> }
+      </label>
+      @if (offre) {
+        <label class="large">Statut *<select name="statut" #etat="ngModel" [(ngModel)]="formulaire.statut" required>@if (formulaire.statut === 'EXPIREE') { <option value="EXPIREE" disabled>EXPIREE</option> }@for (statut of statuts; track statut) { <option [value]="statut">{{ statut }}</option> }</select>
+          @if (etat.invalid && (etat.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez un statut.</small> }
+        </label>
+      }
+      <div class="large catalogue-note">Tests de démonstration : choisissez un test si nécessaire.</div>
+      <label>Nom de l’entreprise *<input name="nomEntreprise" #entreprise="ngModel" [(ngModel)]="formulaire.nomEntreprise" required saisieValide="texte" minlength="2" maxlength="255" placeholder="Ex. votre entreprise">
+        @if (entreprise.invalid && (entreprise.touched || form.submitted)) { <small class="champ-erreur" role="alert">Nom obligatoire : 2 à 255 caractères, hors espaces autour.</small> }
+      </label>
+      <label>Test requis<select name="testRequisId" [(ngModel)]="formulaire.testRequisId">
+        <option [ngValue]="null">Aucun test</option>
+        @for (t of tests(); track t.id) { <option [ngValue]="t.id">{{ t.nom }}</option> }
+      </select><small>Facultatif : aucun questionnaire n'est exécuté dans cette démonstration.</small></label>
+      @if (erreur) { <p class="auth-error large" role="alert">{{ erreur }}</p> }
+      @if (form.submitted && form.invalid) { <p class="champ-erreur large" role="alert">Vérifiez les champs obligatoires et les nombres saisis. Les références doivent être des entiers positifs.</p> }
+      <div class="offre-actions large">
+        <button type="button" class="btn btn-outline" [disabled]="enCours" (click)="annuler.emit()">Annuler</button>
+        <button type="submit" class="btn btn-solid" [disabled]="enCours || chargement() || !!erreurChoix()">{{ enCours ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  </section>
+</div>
