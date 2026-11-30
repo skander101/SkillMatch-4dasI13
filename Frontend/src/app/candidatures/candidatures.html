@@ -19,7 +19,7 @@
           @if (c.commentaireRecruteur) { <p class="description-complete">{{ c.commentaireRecruteur }}</p> }
           <div class="offre-actions gestion">
             @if (modifiable(c)) { <button class="action-lien" (click)="ouvrir(c)" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/></svg>{{ auth.currentUser()?.role === 'RECRUTEUR' ? 'Traiter' : 'Modifier' }}</button> }
-            @if (auth.isAdmin() || (auth.currentUser()?.role === 'CANDIDAT' && c.statut === 'RECUE')) { <button class="action-lien danger" (click)="suppression.set(c)" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>{{ auth.isAdmin() ? 'Supprimer' : 'Retirer' }}</button> }
+            @if (auth.isAdmin() || (auth.currentUser()?.role === 'CANDIDAT' && c.statut === 'RECUE')) { <button class="action-lien danger" (click)="suppression.set(c)" [disabled]="operation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>Supprimer</button> }
           </div>
         </article>
       } @empty { <div class="no-results aucune-offre"><b>Aucune candidature trouvée.</b><span>{{ auth.currentUser()?.role === 'CANDIDAT' ? 'Choisissez une offre ouverte pour postuler, ou changez votre recherche.' : 'Actualisez la liste ou changez votre recherche.' }}</span></div> }
@@ -28,5 +28,5 @@
 </div></section>
 @if (formulaire()) { <app-candidature-form [candidature]="edition()" [enCours]="operation()" [erreur]="erreurFormulaire()" (valider)="enregistrer($event)" (annuler)="fermer()" /> }
 @if (suppression(); as c) {
-  <div class="overlay"><section class="modal confirmation" role="dialog" aria-modal="true" aria-labelledby="retrait-titre"><span class="section-overline">CONFIRMATION</span><h2 id="retrait-titre">{{ auth.isAdmin() ? 'Supprimer cette candidature ?' : 'Retirer cette candidature ?' }}</h2><p>{{ auth.isAdmin() ? 'La candidature #' + c.id + ' sera définitivement supprimée.' : 'Votre candidature restera visible avec le statut RETIREE. Vous ne pourrez pas postuler à nouveau à cette offre.' }}</p><div class="offre-actions"><button class="btn btn-outline" (click)="fermer()" [disabled]="operation()">Annuler</button><button class="btn btn-solid bouton-danger" (click)="supprimer()" [disabled]="operation()">{{ operation() ? 'Patientez…' : 'Confirmer' }}</button></div></section></div>
+  <div class="overlay"><section class="modal confirmation" role="dialog" aria-modal="true" aria-labelledby="retrait-titre"><span class="section-overline">CONFIRMATION</span><h2 id="retrait-titre">Supprimer cette candidature ?</h2><p>Cette candidature sera définitivement supprimée.</p><div class="offre-actions"><button class="btn btn-outline" (click)="fermer()" [disabled]="operation()">Annuler</button><button class="btn btn-solid bouton-danger" (click)="supprimer()" [disabled]="operation()">{{ operation() ? 'Patientez…' : 'Confirmer' }}</button></div></section></div>
 }

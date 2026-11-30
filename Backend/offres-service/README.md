@@ -340,14 +340,15 @@ Un contrôleur et un service, avec cinq routes :
 | GET | `/skillmatch/candidatures/{id}` | Détail avec le même contrôle d'accès |
 | POST | `/skillmatch/candidatures` | Candidat ou ADMIN, offre publiée non expirée |
 | PUT | `/skillmatch/candidatures/{id}` | Modification selon le rôle |
-| DELETE | `/skillmatch/candidatures/{id}` | Retrait candidat ou suppression physique ADMIN |
+| DELETE | `/skillmatch/candidatures/{id}` | Suppression physique : candidat propriétaire au statut RECUE ou ADMIN |
 
 Création : `{"offreId":1,"lettre":"Ma lettre de motivation pour ce poste."}`.
 Le candidat vient du JWT via le service commun. Pour ADMIN, ajouter `userId` :
 son existence et son rôle CANDIDAT sont vérifiés côté serveur.
 
 Le candidat peut modifier `lettre` et `cvId` seulement au statut `RECUE`.
-Son DELETE passe au statut `RETIREE`, sans effacer l'historique. Le recruteur
+Son DELETE supprime définitivement sa candidature au statut `RECUE` ; un GET
+sur cet identifiant retourne ensuite `404`. Le recruteur
 ne peut ni créer ni supprimer : il traite uniquement les candidatures de ses
 offres (`PRESELECTIONNEE`, `ENTRETIEN_PLANIFIE`, `ACCEPTEE`, `REFUSEE`),
 avec une note, un commentaire et une date d'entretien obligatoires. La date

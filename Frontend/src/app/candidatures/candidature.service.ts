@@ -20,7 +20,7 @@ export class CandidatureService {
     return this.http.put<Candidature>(this.url + '/' + id, demande);
   }
 
-  supprimer(id: number) { // Retrait pour CANDIDAT, suppression définitive pour ADMIN.
+  supprimer(id: number) { // Suppression définitive selon les droits.
     return this.http.delete<void>(this.url + '/' + id);
   }
 }

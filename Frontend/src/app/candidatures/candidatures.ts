@@ -66,7 +66,7 @@ export class Candidatures implements OnDestroy {
     if (!c || this.operation()) return;
     this.operation.set(true);
     this.api.supprimer(c.id).subscribe({
-      next: () => { this.operation.set(false); this.suppression.set(null); this.message.set(this.auth.isAdmin() ? 'Candidature supprimée.' : 'Candidature retirée.'); this.charger(); },
+      next: () => { this.operation.set(false); this.suppression.set(null); this.message.set('Candidature supprimée.'); this.charger(); },
       error: erreur => { this.operation.set(false); this.suppression.set(null); this.erreur.set(erreur.error?.message || 'Opération impossible. Réessayez.'); }
     });
   }

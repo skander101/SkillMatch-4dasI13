@@ -130,7 +130,7 @@ class CandidatureServiceTest {
     }
 
     @Test
-    void signaleLeChangementDeStatutEtLeRetraitMaisPasUnStatutInchange() {
+    void signaleLeChangementDeStatutMaisPasUnStatutInchange() {
         connecter("RECRUTEUR", 2L);
         when(candidatures.findById(5L)).thenReturn(Optional.of(candidature));
         when(candidatures.save(candidature)).thenReturn(candidature);
@@ -145,8 +145,22 @@ class CandidatureServiceTest {
         connecter("CANDIDAT", 1L);
         candidature.setStatut(CandidatureStatut.RECUE);
         service.supprimer(5L, token);
-        verify(evenements).publishEvent(capture.capture());
-        assertEquals("RETIREE", ((EvenementOffres.StatutChange) capture.getValue().donnees()).nouveauStatut());
+        verify(candidatures).delete(candidature);
+        verifyNoInteractions(evenements);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CANDIDAT", "ADMIN"})
+    void supprimeDefinitivementSelonLesDroits(String role) {
+        connecter(role, 1L);
+        if (role.equals("ADMIN")) candidature.setStatut(CandidatureStatut.ACCEPTEE);
+        when(candidatures.findById(5L)).thenReturn(Optional.of(candidature));
+        service.supprimer(5L, token);
+        verify(candidatures).delete(candidature);
+        verify(candidatures, never()).save(any());
+        verifyNoInteractions(evenements);
+        when(candidatures.findById(5L)).thenReturn(Optional.empty());
+        erreur(404, () -> service.consulter(5L, token));
     }
 
     private void connecter(String role, Long id) { when(identites.courante(token)).thenReturn(new Identite(id, "Test", "test@example.invalid", role)); } // Identité de test.

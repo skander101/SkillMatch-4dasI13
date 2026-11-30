@@ -31,7 +31,7 @@ class CandidatureCrudIT {
     @MockBean IdentiteService identites; // Pas de vrai JWT ni de compte créé.
 
     @Test
-    void creerLireModifierRetirerPuisSupprimer() throws Exception {
+    void creerLireModifierPuisSupprimer() throws Exception {
         Offre offre = new Offre(); // Offre de test ouverte.
         offre.setTitre("Test candidature"); offre.setContrat(ContratType.CDI);
         offre.setRecruteurId(1L); offre.setStatut(OffreStatut.PUBLIEE);
@@ -51,9 +51,7 @@ class CandidatureCrudIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.cvId").isEmpty());
         mvc.perform(post("/skillmatch/candidatures").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict()); // Doublon.
         mvc.perform(delete("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNoContent());
-        assertEquals(CandidatureStatut.RETIREE, candidatures.findById(id).orElseThrow().getStatut()); // Retrait logique.
-        when(identites.courante("Bearer test")).thenReturn(new Identite(1L, "Admin", "admin@example.invalid", "ADMIN"));
-        mvc.perform(delete("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNoContent()); // Suppression ADMIN.
+        mvc.perform(get("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNotFound());
         assertFalse(candidatures.existsById(id)); // L'offre reste conservée.
         assertTrue(offres.existsById(offre.getId()));
     }

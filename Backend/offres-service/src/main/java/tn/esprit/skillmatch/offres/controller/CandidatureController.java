@@ -88,7 +88,6 @@ public class CandidatureController {
 
     // Reçoit et valide les informations d'une nouvelle candidature.
     public CandidatureResponse creer(@Valid @RequestBody CandidatureRequest demande, @Parameter(hidden = true) @RequestHeader(value = "Authorization", required = false) String token) {
-d Fr
         // Appelle le service pour créer et retourner la candidature.
         return service.creer(demande, token);
     }
@@ -119,7 +118,7 @@ d Fr
     // Retourne le code HTTP 204 si l'opération réussit.
     @ResponseStatus(HttpStatus.NO_CONTENT)
 
-    // Demande le retrait ou la suppression d'une candidature.
+    // Demande la suppression définitive d'une candidature.
     public void supprimer(@PathVariable Long id, @Parameter(hidden = true) @RequestHeader(value = "Authorization", required = false) String token) {
 
         // Appelle le service pour effectuer l'opération autorisée.

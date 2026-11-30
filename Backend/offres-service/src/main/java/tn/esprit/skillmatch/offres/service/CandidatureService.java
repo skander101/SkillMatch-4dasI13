@@ -220,9 +220,9 @@ public class CandidatureService {
     }
 
 
-    // ========== 5. SUPPRIMER OU RETIRER UNE CANDIDATURE ==========
+    // ========== 5. SUPPRIMER UNE CANDIDATURE ==========
 
-    // Supprime ou retire une candidature selon le rôle.
+    // Supprime définitivement une candidature selon les droits.
     public void supprimer(Long id, String token) {
 
         // Récupère l'identité et le rôle de l'utilisateur connecté.
@@ -234,26 +234,13 @@ public class CandidatureService {
         // Interdit la suppression aux recruteurs.
         if ("RECRUTEUR".equals(u.role())) throw erreur(403, "Le recruteur ne peut pas supprimer une candidature");
 
-        // ADMIN supprime définitivement la candidature.
-        if ("ADMIN".equals(u.role())) candidatures.delete(c);
+        // Le candidat peut supprimer uniquement une candidature encore RECUE.
+        if ("CANDIDAT".equals(u.role()) && c.getStatut() != CandidatureStatut.RECUE)
+            throw erreur(409, "Seule une candidature RECUE peut être supprimée");
 
-            // Sinon, applique le retrait de candidature.
-        else {
-
-            // Autorise le retrait uniquement si la candidature est RECUE.
-            if (c.getStatut() != CandidatureStatut.RECUE) throw erreur(409, "Seule une candidature RECUE peut être retirée");
-
-            // Passe la candidature au statut RETIREE.
-            c.changerStatut(CandidatureStatut.RETIREE);
-
-            // Enregistre le retrait dans MySQL.
-            candidatures.save(c);
-
-            // Signale le changement de statut aux autres services.
-            evenements.publishEvent(EvenementOffres.statutChange(c, CandidatureStatut.RECUE));
-        }
+        // Suppression définitive pour le candidat propriétaire ou ADMIN.
+        candidatures.delete(c);
     }
-
 
     // ========== 6. VÉRIFIER L'ACCÈS À UNE CANDIDATURE ==========
 
