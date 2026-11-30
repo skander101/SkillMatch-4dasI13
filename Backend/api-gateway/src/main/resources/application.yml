@@ -52,6 +52,10 @@ spring:
           uri: ${PROFILS_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/skillmatch/cvs/**
+        - id: tests-service
+          uri: ${TESTS_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/tests,/api/tests/**,/api/results/me,/api/results/check
 
 springdoc:
   swagger-ui:

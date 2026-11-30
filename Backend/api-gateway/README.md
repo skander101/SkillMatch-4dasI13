@@ -6,6 +6,7 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 
 - Point d'entrée HTTP du frontend : `http://localhost:8080`.
 - Route les appels d'authentification vers `commun-service` sur `http://localhost:8087`.
+- Route le catalogue, les soumissions et les résultats vers `tests-service` sur `http://localhost:8084`.
 - Autorise les requêtes CORS en développement ; à restreindre en production.
 
 ## Routes actuelles
@@ -16,6 +17,9 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 | `/skillmatch/utilisateurs/**` | `commun-service` |
 | `/skillmatch/offres/**` | `lb://offres-service` via Eureka |
 | `/skillmatch/candidatures/**` | `lb://offres-service` via Eureka |
+| `/skillmatch/profiles/**` | `profils-service` |
+| `/skillmatch/cvs/**` | `profils-service` |
+| `/api/tests`, `/api/tests/**`, `/api/results/me`, `/api/results/check` | `tests-service` |
 | `/offres/v3/api-docs` | `lb://offres-service/v3/api-docs` via Eureka et `SetPath` |
 
 ## Swagger unifié (Offres et candidatures)
@@ -70,6 +74,8 @@ Variables possibles :
 - `SERVER_PORT`
 - `COMMUN_SERVICE_URL`
 - `OFFRES_SERVICE_URL` (par défaut `lb://offres-service`, découvert via Eureka)
+- `PROFILS_SERVICE_URL` (par défaut `http://localhost:8082`)
+- `TESTS_SERVICE_URL` (par défaut `http://localhost:8084`)
 - `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
 
 ## Démarrage
@@ -105,6 +111,8 @@ Les ports officiels restent 8080 et 8081. La Gateway n'utilise pas RabbitMQ ;
 Offres publie ses événements selon [ce guide](../offres-service/RABBITMQ.md).
 Config Server reste inactif.
 Voir [le guide Eureka](../discovery-service/README.md).
+
+Le service commun valide les JWT via `/skillmatch/auth/me`. Le service Tests utilise ce point d’accès pour identifier l’utilisateur puis vérifie les rôles requis pour chaque opération.
 
 Test : `mvn test`. `GatewayRoutesTest` démarre deux petits serveurs simulés
 pour vérifier les deux nouvelles routes et les routes communes existantes,

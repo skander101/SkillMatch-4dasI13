@@ -266,6 +266,14 @@ Toutes ces requêtes passent par l'API Gateway et portent l'en-tête `Authorizat
 Pour essayer le panneau, utiliser un compte ADMIN provisionné dans la base
 avec un mot de passe BCrypt. L'inscription publique ne permet plus de créer ADMIN.
 
+## Tests & Compétences
+
+Démarrer `commun-service`, `tests-service` et l’[API Gateway](../Backend/api-gateway/README.md) avant de lancer Angular. La configuration et les prérequis du service sont détaillés dans le [README de `tests-service`](../Backend/tests-service/README.md).
+
+- Avec un compte `CANDIDAT`, ouvrir « Tests & Compétences » pour consulter le catalogue, passer un test et retrouver ses résultats et tentatives.
+- Avec un compte `RECRUTEUR`, ouvrir « Vérifier une réussite » pour rechercher un résultat réussi pour un candidat et un test.
+- Avec un compte `ADMIN`, ouvrir le back office pour créer, modifier ou supprimer des tests et consulter leurs résultats. Un test avec des tentatives est verrouillé par le service.
+
 ## Configuration de l'API
 
 L'URL de l'API Gateway est définie dans `src/environments/environment.development.ts` :
@@ -284,7 +292,7 @@ En développement, l'API Gateway autorise toutes les origines (`allowedOriginPat
 - Recherche par titre, tri, liste et détails des offres : connectés à l'API.
 - CRUD des offres recruteur : connecté à l'API.
 - Authentification et inscription : connectées à l'API.
-- Profils, tests, alertes, entreprises et messagerie : à brancher progressivement sur les microservices.
+- Profils, alertes, entreprises et messagerie : à brancher progressivement sur les microservices.
 
 Les offres affichées proviennent de MySQL via la Gateway ; les anciennes cartes fictives ont été retirées.
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './user/auth.service';
 import { Role } from './user/user.model';
@@ -8,6 +8,7 @@ import { Offres } from './offres/offres';
 import { Candidatures } from './candidatures/candidatures';
 import { ProfilPage } from './profil/profil';
 import { CvPage } from './cv/cv';
+import { FrontofficeTests, FrontofficeTestsView } from './tests/frontoffice-tests';
 
 interface NavService {
   id: string;
@@ -19,7 +20,7 @@ interface NavService {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage],
+  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -59,12 +60,7 @@ export class App {
       id: 'tests',
       label: 'Tests',
       full: 'Tests & Compétences',
-      items: [
-        'Passer un test technique',
-        'Correction automatique',
-        'Mes résultats',
-        'Tentatives restantes'
-      ]
+      items: ['Tests disponibles']
     },
     {
       id: 'alertes',
@@ -115,6 +111,14 @@ export class App {
   readonly profileOpen = signal(false);
   readonly cvOpen = signal(false);
   readonly page = signal(this.auth.isLoggedIn() ? (location.hash === '#candidatures' ? 'candidatures' : 'offres') : 'accueil');
+  readonly testsView = signal<FrontofficeTestsView | null>(null);
+  private readonly testsFrontoffice = viewChild(FrontofficeTests);
+  readonly testsNavigation = computed(() => {
+    const role = this.currentUser()?.role;
+    if (role === 'CANDIDAT') return ['Tests disponibles', 'Mes résultats'];
+    if (role === 'RECRUTEUR' || role === 'ADMIN') return ['Tests disponibles', 'Vérifier une réussite'];
+    return ['Tests disponibles'];
+  });
   readonly authEmail = signal('');
   readonly authPassword = signal('');
   readonly authName = signal('');
@@ -157,6 +161,12 @@ export class App {
   }
   onNavAction(serviceId: string, label: string): void {
     this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);
+    if (serviceId === 'tests') {
+      const vue = label === 'Mes résultats' ? 'resultats'
+        : label === 'Vérifier une réussite' ? 'verification' : 'catalogue';
+      this.openTests(vue);
+      return;
+    }
     if (serviceId === 'offres') {
       if (!this.isLoggedIn()) this.openAuth('connexion');
       else this.naviguer(label === 'Voir les offres' ? 'offres' : 'candidatures');
@@ -169,6 +179,16 @@ export class App {
     }
     const service = this.navServices.find((item) => item.id === serviceId);
     this.showMessage(`${service?.full ?? serviceId} · ${label} — à brancher sur l'API Spring Boot.`);
+  }
+  openTests(vue: FrontofficeTestsView): void {
+    this.navMessage.set('');
+    if (vue === 'catalogue') this.testsFrontoffice()?.fermerDetail();
+    this.testsView.set(vue);
+    window.scrollTo(0, 0);
+  }
+  openHome(): void {
+    this.testsView.set(null);
+    window.scrollTo(0, 0);
   }
   private showMessage(text: string): void {
     this.navMessage.set(text);
@@ -231,6 +251,7 @@ export class App {
     this.backOfficeOpen.set(false);
     this.profileOpen.set(false);
     this.cvOpen.set(false);
+    this.testsView.set(null);
     this.naviguer('accueil');
     this.showMessage('Vous êtes déconnecté.');
   }
