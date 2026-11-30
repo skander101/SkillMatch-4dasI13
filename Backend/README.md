@@ -17,6 +17,7 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 - Les listes sans champs propres sont stockées en colonne JSON ou TEXT
 - Les appels synchrones utilisent REST
 - Les événements asynchrones utilisent RabbitMQ
+- La documentation des API est exposée avec springdoc-openapi et Swagger UI
 - Les ports et les noms de bases sont fixés dans le tableau ci-dessous
 
 ## Contrats des microservices
@@ -25,14 +26,16 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 |---|---:|---|---|---|---|---|
 | `offres-service` | 8081 | `offres_db` | `Offre`, `Candidature` | Profils, Tests | `OfferPublished`, `StatusChanged`, `ApplicationSubmitted` | — |
 | `profils-service` | 8082 | `profils_db` | `Profil`, `CV` | — | `ProfileUpdated` | `TestPassed` |
-| `entreprises-service` | 8083 | `entreprises_db` | `Entreprise`, `AvisEntreprise` | — | — | — |
+| `entreprises-service` | 8083 | `entreprises_db` | `Entreprise`, `AvisEntreprise` | Utilisateurs (`/skillmatch/auth/me`) | `AvisModere` | `ProfileUpdated` |
 | `tests-service` | 8084 | `tests_db` | `TestTechnique`, `ResultatTest` | — | `TestPassed` | — |
 | `alertes-service` | 8085 | `alertes_db` | `AlerteEmploi`, `OffreSauvegardee` | — | `AlertMatched` | `OfferPublished` |
 | `messagerie-service` | 8086 | `messagerie_db` | `Conversation`, `Message` | — | `MessageSent` | — |
 | `commun-service` | 8087 | `commun_db` | `Utilisateur` | Auth JWT | — | — |
-| `api-gateway` | 8080 | — | — | Route `/skillmatch/auth/**` vers `commun-service` | — | — |
+| `api-gateway` | 8080 | — | — | Routes auth/utilisateurs vers `commun-service` et entreprises/avis vers `entreprises-service` | — | — |
 | `discovery-service` | 8761 | — | — | — | — | — |
 | `config-service` | 8889 | — | — | — | — | — |
+
+> Le tableau décrit le contrat cible. État courant sur `skander_entreprise+avis` : `entreprises-service` implémente le CRUD `Entreprise`, la publication d'avis avec unicité, la modération avec recalcul de moyenne, la sécurité JWT par rôle et les événements RabbitMQ `AvisModere` / `ProfileUpdated`.
 
 ## Détail par microservice
 
@@ -53,10 +56,23 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 
 ### Entreprises & Avis
 
-- Entités : `Entreprise`, `AvisEntreprise`
-- Un utilisateur ne peut publier qu'un seul avis par entreprise.
-- Les avis possèdent un statut de modération.
-- La moyenne des notes est calculée par le service.
+Implémentation actuelle (commits 1 à 5 sur `skander_entreprise+avis`) :
+
+- Entités implémentées : `Entreprise` (`id`, `nom`, `secteur`, `ville`, `description`, `noteMoyenne`) et `AvisEntreprise` (`id`, `entreprise`, `utilisateurId`, `nomUtilisateur`, `note`, `commentaire`, `statut`, `dateCreation`).
+- CRUD disponible via la gateway sur `http://localhost:8080/skillmatch/entreprises` : `POST`, `GET`, `GET /{id}`, `PUT /{id}` et `DELETE /{id}`.
+- Avis disponibles sur `POST /skillmatch/entreprises/{id}/avis` et `GET /skillmatch/entreprises/{id}/avis`.
+- Note comprise entre 1 et 5, statut initial `EN_ATTENTE`, unicité par paire entreprise/utilisateur et réponse `409` sur doublon.
+- Modération disponible sur `PUT /skillmatch/avis/{id}/moderation` avec `APPROUVE` ou `REJETE`, et suppression sur `DELETE /skillmatch/avis/{id}`.
+- `noteMoyenne` est recalculée à partir des seuls avis approuvés après chaque modération ou suppression, arrondie à deux décimales.
+- Les `GET /skillmatch/entreprises/**` sont publics ; la création/modification/suppression d'entreprise et la modération/suppression d'avis exigent `ADMIN` ; la publication d'avis exige `CANDIDAT` ou `RECRUTEUR`.
+- Le JWT est validé par `entreprises-service` via `GET /skillmatch/auth/me` sur `commun-service` : `401` sans token valide, `403` avec un rôle incorrect, `503` si `commun-service` est indisponible.
+- Un `AvisModere` est publié après changement effectif de statut lors de la modération, sur l'exchange topic `skillmatch.events` avec la clé de routage `AvisModere`.
+- Le consommateur `ProfileUpdated` met à jour le `nomUtilisateur` stocké dans les avis ; sa file `skillmatch.entreprises.ProfileUpdated` et son listener sont désactivés par défaut et activables avec `RABBITMQ_LISTENER_ENABLED=true`.
+- Documentation Swagger UI : `http://localhost:8083/swagger-ui.html` ; spécification JSON : `http://localhost:8083/v3/api-docs`.
+- Erreurs JSON au format `{"status":404,"message":"Entreprise introuvable"}`.
+- Détails complets : [`entreprises-service/README.md`](entreprises-service/README.md).
+
+Intégration frontend : le back office `ADMIN` gère les utilisateurs, le CRUD des entreprises et la modération des avis ; le site public affiche l'annuaire et les avis `APPROUVE`, et permet à un `CANDIDAT` ou `RECRUTEUR` connecté de publier un avis. Ces deux flux passent par les routes décrites ci-dessus via la gateway. Voir [`Frontend/README.md`](../Frontend/README.md) et le scénario de vérification complet ci-dessous.
 
 ### Tests & Compétences
 
@@ -102,7 +118,9 @@ Endpoints implémentés :
 ### API Gateway
 
 - Point d'entrée public du frontend : `http://localhost:8080`.
-- Route `/skillmatch/auth/**` vers `commun-service` sur `http://localhost:8087`.
+- Routes `/skillmatch/auth/**` et `/skillmatch/utilisateurs/**` vers `commun-service` sur `http://localhost:8087`.
+- Routes `/skillmatch/entreprises/**` et `/skillmatch/avis/**` vers `entreprises-service` sur `http://localhost:8083`.
+- La gateway transmet l'en-tête `Authorization` ; les microservices valident le JWT et les rôles.
 - CORS autorisé en développement ; à restreindre en production.
 
 ### Eureka
@@ -111,6 +129,54 @@ Endpoints implémentés :
 s'y inscrivent ; les routes Offres/Candidatures utilisent `lb://offres-service`.
 Le service commun conserve ses routes HTTP directes. Voir le
 [guide de lancement Eureka](discovery-service/README.md).
+
+## Scénario de vérification complet (curl)
+
+Le scénario couvre la connexion ADMIN, l'inscription/connexion candidat, la création d'entreprise, la publication d'avis, la modération et la moyenne recalculée. Il suppose `commun-service` (8087), `entreprises-service` (8083) et la gateway démarrés, avec MySQL accessible. Le compte ADMIN doit être provisionné dans la base avec un mot de passe BCrypt ; l'inscription publique ne permet pas de créer un ADMIN. Les emails candidats sont uniques grâce à un suffixe temporel.
+
+```bash
+GATEWAY="${GATEWAY:-http://localhost:8080}"
+ADMIN_EMAIL="${ADMIN_EMAIL:?Renseigner le compte ADMIN provisionné}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:?Renseigner le mot de passe ADMIN}"
+SUFFIX="$(date +%s)"
+CANDIDAT_EMAIL="candidat.verif.${SUFFIX}@example.com"
+
+curl -sS -o /tmp/admin-login.json -w 'login ADMIN: %{http_code}\n' -X POST "$GATEWAY/skillmatch/auth/login" \
+  -H 'Content-Type: application/json' -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}"
+ADMIN_TOKEN=$(python3 -c 'import json; print(json.load(open("/tmp/admin-login.json"))["token"])')
+
+curl -sS -o /tmp/candidat-register.json -w 'register CANDIDAT: %{http_code}\n' -X POST "$GATEWAY/skillmatch/auth/register" \
+  -H 'Content-Type: application/json' \
+  -d "{\"nom\":\"Candidat Verification\",\"email\":\"$CANDIDAT_EMAIL\",\"password\":\"123456\",\"role\":\"CANDIDAT\"}"
+curl -sS -o /tmp/candidat-login.json -w 'login CANDIDAT: %{http_code}\n' -X POST "$GATEWAY/skillmatch/auth/login" \
+  -H 'Content-Type: application/json' -d "{\"email\":\"$CANDIDAT_EMAIL\",\"password\":\"123456\"}"
+CANDIDAT_TOKEN=$(python3 -c 'import json; print(json.load(open("/tmp/candidat-login.json"))["token"])')
+
+curl -sS -o /tmp/entreprise.json -w 'create entreprise: %{http_code}\n' -X POST "$GATEWAY/skillmatch/entreprises" \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -d '{"nom":"Annuaire Verification","secteur":"Informatique","ville":"Tunis","description":"Entreprise de test curl"}'
+ID_ENTREPRISE=$(python3 -c 'import json; print(json.load(open("/tmp/entreprise.json"))["id"])')
+
+curl -sS -o /tmp/entreprises.json -w 'list entreprises (public): %{http_code}\n' "$GATEWAY/skillmatch/entreprises"
+curl -sS -o /tmp/avis.json -w 'publish avis: %{http_code}\n' -X POST "$GATEWAY/skillmatch/entreprises/$ID_ENTREPRISE/avis" \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $CANDIDAT_TOKEN" \
+  -d '{"note":4,"commentaire":"Bonne equipe et entretien clair"}'
+ID_AVIS=$(python3 -c 'import json; print(json.load(open("/tmp/avis.json"))["id"])')
+
+curl -sS -o /tmp/entreprise-avant.json -w 'note avant moderation: %{http_code}\n' "$GATEWAY/skillmatch/entreprises/$ID_ENTREPRISE"
+python3 -c 'import json; print("noteMoyenne avant:", json.load(open("/tmp/entreprise-avant.json"))["noteMoyenne"])'
+
+curl -sS -o /tmp/moderation.json -w 'moderation APPROUVE: %{http_code}\n' -X PUT "$GATEWAY/skillmatch/avis/$ID_AVIS/moderation" \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $ADMIN_TOKEN" -d '{"statut":"APPROUVE"}'
+curl -sS -o /tmp/entreprise-apres.json -w 'note apres moderation: %{http_code}\n' "$GATEWAY/skillmatch/entreprises/$ID_ENTREPRISE"
+python3 -c 'import json; print("noteMoyenne apres:", json.load(open("/tmp/entreprise-apres.json"))["noteMoyenne"])'
+curl -sS -o /tmp/avis-list.json -w 'avis publics: %{http_code}\n' "$GATEWAY/skillmatch/entreprises/$ID_ENTREPRISE/avis"
+python3 -c 'import json; print("statuts:", [a["statut"] for a in json.load(open("/tmp/avis-list.json"))])'
+```
+
+Résultat attendu : `200`, `201`, `200`, `201`, `200`, `201`, `200`, `200`, `200`, `200` ; `noteMoyenne` passe de `0.0` à `4.0` et l'avis est `APPROUVE`. Un second `POST` avec le même candidat répond `409`, un `POST` avec le JWT `ADMIN` répond `403` et un `POST` sans JWT répond `401`.
+
+Si le port `8080` est occupé (par exemple par Apache), démarrer la gateway avec `SERVER_PORT=8090 mvn spring-boot:run` puis lancer le scénario avec `GATEWAY=http://localhost:8090`. La validation réelle a d'ailleurs été effectuée sur `http://localhost:8090` dans cet environnement.
 
 ## Créer un microservice
 
@@ -157,6 +223,7 @@ Alertes/Notifications restent à développer dans les services concernés.
 - `ProfileUpdated` : le profil d'un candidat est mis à jour.
 - `TestPassed` : un test technique est réussi.
 - `AlertMatched` : une offre correspond à une alerte.
+- `AvisModere` : un avis a été modéré par `entreprises-service`.
 - `MessageSent` : un message est envoyé.
 
 Prévu mais non implémenté : le service commun consommera `StatusChanged`, `AlertMatched`, `TestPassed` et `MessageSent` pour générer les notifications.

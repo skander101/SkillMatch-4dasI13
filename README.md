@@ -2,7 +2,7 @@
 
 Plateforme de mise en relation entre candidats et recruteurs, construite en microservices dans le cadre du projet AWD de la filière 4DAS (Data & AI) à ESPRIT.
 
-> Validation intermédiaire — séance 4. Le projet n'est pas terminé : ce dépôt présente la conception, la structure et la répartition du travail.
+> Validation intermédiaire — séance 4. Le projet reste en cours : ce dépôt contient la conception, la structure, la répartition du travail et les premières tranches fonctionnelles fusionnées sur `main` et `skander_entreprise+avis`.
 
 ## Problématique
 
@@ -33,7 +33,7 @@ Les candidats ont du mal à identifier les offres réellement adaptées à leur 
 
 L'application suit une architecture microservices :
 
-- un **API Gateway** expose l'API publique et valide les JWT ;
+- un **API Gateway** expose l'API publique et transmet les JWT aux services qui les valident ;
 - **Eureka** assure la découverte des services et **Spring Cloud Config** centralise la configuration ;
 - six **microservices métier** indépendants ;
 - un **service commun** pour l'authentification ; les notifications sont prévues mais non implémentées ;
@@ -54,7 +54,7 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `alertes-service` | 8085 | `alertes_db` | Alertes emploi et offres sauvegardées |
 | `messagerie-service` | 8086 | `messagerie_db` | Conversations et messages |
 | `commun-service` | 8087 | `commun_db` | Utilisateur et authentification JWT (sans notifications pour l'instant) |
-| `api-gateway` | 8080 | — | Routage vers le service commun et le service des tests, et gestion CORS |
+| `api-gateway` | 8080 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
 | `discovery-service` | 8761 | — | Serveur Eureka |
 | `config-service` | 8889 | — | Configuration centralisée |
 | `Frontend` | 4200 | — | Interface candidat, recruteur et administrateur |
@@ -62,6 +62,8 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 Le détail des contrats, des entités, des appels synchrones et des événements est dans [`Backend/README.md`](Backend/README.md).
 
 Le frontend consomme l’authentification, la gestion des utilisateurs et le service Tests & Compétences via la passerelle. Le parcours des tests est disponible dans le frontoffice et dans le backoffice administrateur. Les instructions de démarrage figurent dans le [README du frontend](Frontend/README.md#tests--compétences).
+
+Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/skillmatch/entreprises/**` et `/skillmatch/avis/**` passent par la gateway sur `http://localhost:8080` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger reste disponible sur `http://localhost:8083/swagger-ui.html`. Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl).
 
 ## Technologies
 
@@ -71,6 +73,7 @@ Le frontend consomme l’authentification, la gestion des utilisateurs et le ser
 - RabbitMQ
 - API Gateway, Eureka, Spring Cloud Config
 - JWT
+- springdoc-openapi et Swagger UI pour la documentation des API
 - Angular et TypeScript pour le frontend
 - Docker Compose pour RabbitMQ et les outils d'infrastructure
 - Git et GitHub pour la gestion de version
@@ -127,16 +130,16 @@ Chaque service est un projet Maven indépendant. Depuis son dossier :
 mvn spring-boot:run
 ```
 
-### Démarrage minimal de l'authentification
+### Démarrage minimal : authentification, back office et entreprises
 
-Pour utiliser uniquement l’authentification, démarrer MySQL, `commun-service`, `api-gateway` et le frontend.
+Pour utiliser uniquement l’authentification, démarrer MySQL, `commun-service`, `api-gateway` et le frontend. Pour le parcours entreprises/avis, démarrer aussi `entreprises-service`.
 
 ```bash
 cp .env.example .env
 set -a; . ./.env; set +a
 ```
 
-Puis, dans trois terminaux distincts :
+Puis, dans quatre terminaux distincts :
 
 ```bash
 cd Backend/commun-service && mvn spring-boot:run
@@ -150,12 +153,18 @@ cd Backend/api-gateway && mvn spring-boot:run
 cd Frontend && npm install && npm run dev
 ```
 
-Spring Boot ne lit pas automatiquement le fichier `.env` : les variables doivent être exportées dans chaque terminal ou définies dans l'IDE. La base `commun_db` est créée au premier démarrage si l'utilisateur MySQL dispose du droit `CREATE`.
+```bash
+cd Backend/entreprises-service && mvn spring-boot:run
+```
+
+Spring Boot ne lit pas automatiquement le fichier `.env` : les variables doivent être exportées dans chaque terminal ou définies dans l'IDE. Les bases `commun_db` et `entreprises_db` sont créées au premier démarrage si l'utilisateur MySQL dispose du droit `CREATE`.
+
+`entreprises-service` est routé par la gateway sur `http://localhost:8080` ; Swagger et le health restent accessibles directement sur `http://localhost:8083`. Les événements utilisent l'exchange `skillmatch.events` ; le listener `ProfileUpdated` est désactivé par défaut, donc le service démarre sans RabbitMQ et la publication d'`AvisModere` journalise les erreurs broker sans annuler la modération. L'enregistrement Eureka est désactivé par défaut en local.
 
 ## Organisation Git
 
 - `main` contient le socle commun et les fonctionnalités validées.
-- Chaque membre travaille sur une branche `feature/<service>`.
+- Chaque membre travaille sur une branche dédiée, par exemple `feature/<service>` ou `skander_entreprise+avis`.
 - Les pull requests sont relues avant fusion.
 - Chaque microservice possède un premier commit clair créé par son responsable.
 
@@ -167,7 +176,7 @@ Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) pour les conventions détaillées.
 |---|---|---|
 | Membre 1 | Offres & Candidatures | `feature/offres-service` |
 | Membre 2 | Profils & CV | `feature/profils-service` |
-| Membre 3 | Entreprises & Avis | `feature/entreprises-service` |
+| Membre 3 | Entreprises & Avis | `skander_entreprise+avis` |
 | Membre 4 | Tests & Compétences | `feature/tests-service` |
 | Membre 5 | Alertes & Favoris | `feature/alertes-service` |
 | Membre 6 | Messagerie | `feature/messagerie-service` |
@@ -192,5 +201,6 @@ Les six membres se répartissent également les briques du service commun : auth
 - [Diagrammes](Documentation/Diagrams/README.md)
 - [Document technique](Documentation/Technical-Document/README.md)
 - [commun-service](Backend/commun-service/README.md)
+- [entreprises-service](Backend/entreprises-service/README.md)
 - [api-gateway](Backend/api-gateway/README.md)
 - [Frontend](Frontend/README.md)

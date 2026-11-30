@@ -7,6 +7,7 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 - Point d'entrée HTTP du frontend : `http://localhost:8080`.
 - Route les appels d'authentification vers `commun-service` sur `http://localhost:8087`.
 - Route le catalogue, les soumissions et les résultats vers `tests-service` sur `http://localhost:8084`.
+- Route les appels entreprises et avis vers `entreprises-service` sur `http://localhost:8083`.
 - Autorise les requêtes CORS en développement ; à restreindre en production.
 
 ## Routes actuelles
@@ -20,6 +21,8 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 | `/skillmatch/profiles/**` | `profils-service` |
 | `/skillmatch/cvs/**` | `profils-service` |
 | `/api/tests`, `/api/tests/**`, `/api/results/me`, `/api/results/check` | `tests-service` |
+| `/skillmatch/entreprises/**` | `entreprises-service` |
+| `/skillmatch/avis/**` | `entreprises-service` |
 | `/offres/v3/api-docs` | `lb://offres-service/v3/api-docs` via Eureka et `SetPath` |
 
 ## Swagger unifié (Offres et candidatures)
@@ -63,6 +66,12 @@ le transport HTTP et `SetPath` avec une découverte locale de test à la place
 d'Eureka. Ces tests ne remplacent pas le parcours navigateur avec un JWT réel,
 MySQL et les services déployés.
 
+## Entreprises et avis
+
+Les routes entreprises et avis sont disponibles via la gateway. Les endpoints protégés exigent un JWT ; la gateway ne valide pas les tokens elle-même, elle transmet l'en-tête `Authorization` aux services.
+
+Le frontend consomme ces routes pour ses deux flux : le back office `ADMIN` utilise `GET`/`POST`/`PUT`/`DELETE /skillmatch/entreprises/**` et `PUT`/`DELETE /skillmatch/avis/**` pour la modération, tandis que le site public utilise `GET /skillmatch/entreprises` et `GET /skillmatch/entreprises/{id}/avis` sans token et `POST /skillmatch/entreprises/{id}/avis` avec le JWT d'un `CANDIDAT` ou `RECRUTEUR`. Le corps de publication est uniquement `{"note":4,"commentaire":"..."}` : l'auteur est déduit du JWT. Le scénario complet ADMIN provisionné / inscription candidat / création / avis / modération / moyenne est dans [`Backend/README.md`](../README.md#scénario-de-vérification-complet-curl) ; il s'exécute avec `GATEWAY=http://localhost:8090` si le port `8080` est occupé.
+
 ## Configuration
 
 - Port : `8080`
@@ -76,6 +85,7 @@ Variables possibles :
 - `OFFRES_SERVICE_URL` (par défaut `lb://offres-service`, découvert via Eureka)
 - `PROFILS_SERVICE_URL` (par défaut `http://localhost:8082`)
 - `TESTS_SERVICE_URL` (par défaut `http://localhost:8084`)
+- `ENTREPRISES_SERVICE_URL` (par défaut `http://localhost:8083`)
 - `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
 
 ## Démarrage
@@ -112,7 +122,7 @@ Offres publie ses événements selon [ce guide](../offres-service/RABBITMQ.md).
 Config Server reste inactif.
 Voir [le guide Eureka](../discovery-service/README.md).
 
-Le service commun valide les JWT via `/skillmatch/auth/me`. Le service Tests utilise ce point d’accès pour identifier l’utilisateur puis vérifie les rôles requis pour chaque opération.
+Le service commun valide les JWT via `/skillmatch/auth/me`. Le service Tests utilise ce point d’accès pour identifier l’utilisateur puis vérifie les rôles requis pour chaque opération. `entreprises-service` appelle aussi `/skillmatch/auth/me` pour valider le JWT et appliquer ses propres règles de rôle. La gateway ne valide pas encore les tokens elle-même.
 
 Test : `mvn test`. `GatewayRoutesTest` démarre deux petits serveurs simulés
 pour vérifier les deux nouvelles routes et les routes communes existantes,

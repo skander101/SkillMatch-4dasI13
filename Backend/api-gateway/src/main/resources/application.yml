@@ -56,6 +56,14 @@ spring:
           uri: ${TESTS_SERVICE_URL:http://localhost:8084}
           predicates:
             - Path=/api/tests,/api/tests/**,/api/results/me,/api/results/check
+        - id: entreprises
+          uri: ${ENTREPRISES_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/skillmatch/entreprises/**
+        - id: avis
+          uri: ${ENTREPRISES_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/skillmatch/avis/**
 
 springdoc:
   swagger-ui:
