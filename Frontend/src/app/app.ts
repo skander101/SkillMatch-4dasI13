@@ -4,8 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from './user/auth.service';
 import { Role } from './user/user.model';
 import { BackOffice } from './backoffice/backoffice';
-import { Offres } from './offres/offres'; // Liste connectée à l’API existante.
+import { Offres } from './offres/offres';
 import { Candidatures } from './candidatures/candidatures';
+import { ProfilPage } from './profil/profil';
+import { CvPage } from './cv/cv';
 
 interface NavService {
   id: string;
@@ -17,7 +19,7 @@ interface NavService {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures],
+  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -100,15 +102,18 @@ export class App {
   ];
   private navMessageTimer?: number;
   readonly searchTerm = signal('');
-  readonly rechercheOffres = signal(''); // Recherche envoyée lorsque l'utilisateur valide.
+  readonly rechercheOffres = signal('');
   readonly offreSort = signal('dateExpiration');
-  readonly candidaturesVersion = signal(0); // Recharge le suivi après un dépôt réussi.
+  readonly candidaturesVersion = signal(0);
   readonly authMode = signal<'connexion' | 'inscription' | null>(null);
   readonly infoMessage = signal('');
   private readonly auth = inject(AuthService);
   readonly currentUser = this.auth.currentUser;
   readonly isLoggedIn = this.auth.isLoggedIn;
   readonly isAdmin = this.auth.isAdmin;
+  readonly backOfficeOpen = signal(this.auth.isAdmin());
+  readonly profileOpen = signal(false);
+  readonly cvOpen = signal(false);
   readonly page = signal(this.auth.isLoggedIn() ? (location.hash === '#candidatures' ? 'candidatures' : 'offres') : 'accueil');
   readonly authEmail = signal('');
   readonly authPassword = signal('');
@@ -117,7 +122,7 @@ export class App {
   readonly authError = signal('');
   readonly authLoading = signal(false);
 
-  naviguer(page: string): void { // Une seule vue affichée ; le fragment permet Retour/Actualiser.
+  naviguer(page: string): void {
     this.page.set(page);
     location.hash = page;
     this.closeNav(); this.mobileNavOpen.set(false);
@@ -155,6 +160,11 @@ export class App {
     if (serviceId === 'offres') {
       if (!this.isLoggedIn()) this.openAuth('connexion');
       else this.naviguer(label === 'Voir les offres' ? 'offres' : 'candidatures');
+      return;
+    }
+    if (serviceId === 'profils') {
+      if (label === 'Créer mon CV') this.openCv();
+      else this.openProfile();
       return;
     }
     const service = this.navServices.find((item) => item.id === serviceId);
@@ -205,6 +215,7 @@ export class App {
       next: () => {
         this.authLoading.set(false);
         this.closeModal();
+        if (this.isAdmin()) this.backOfficeOpen.set(true);
         this.naviguer('offres');
         this.showMessage(`Bienvenue ${this.currentUser()?.nom ?? ''} — rôle ${this.currentUser()?.role ?? ''}`);
       },
@@ -217,8 +228,50 @@ export class App {
 
   logout(): void {
     this.auth.logout();
+    this.backOfficeOpen.set(false);
+    this.profileOpen.set(false);
+    this.cvOpen.set(false);
     this.naviguer('accueil');
     this.showMessage('Vous êtes déconnecté.');
   }
 
+  openBackOffice(): void {
+    this.backOfficeOpen.set(true);
+    this.profileOpen.set(false);
+    this.cvOpen.set(false);
+  }
+
+  closeBackOffice(): void { this.backOfficeOpen.set(false); }
+
+  openProfile(): void {
+    this.closeNav();
+    this.mobileNavOpen.set(false);
+    this.notificationsOpen.set(false);
+    if (!this.isLoggedIn()) {
+      this.openAuth('connexion');
+      this.infoMessage.set('Connectez-vous pour consulter votre profil.');
+      return;
+    }
+    this.backOfficeOpen.set(false);
+    this.cvOpen.set(false);
+    this.profileOpen.set(true);
+  }
+
+  closeProfile(): void { this.profileOpen.set(false); }
+
+  openCv(): void {
+    this.closeNav();
+    this.mobileNavOpen.set(false);
+    this.notificationsOpen.set(false);
+    if (!this.isLoggedIn()) {
+      this.openAuth('connexion');
+      this.infoMessage.set('Connectez-vous pour gérer votre CV.');
+      return;
+    }
+    this.backOfficeOpen.set(false);
+    this.profileOpen.set(false);
+    this.cvOpen.set(true);
+  }
+
+  closeCv(): void { this.cvOpen.set(false); }
 }
