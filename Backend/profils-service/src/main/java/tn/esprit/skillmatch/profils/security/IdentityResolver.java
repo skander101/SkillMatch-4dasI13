@@ -28,7 +28,7 @@ public class IdentityResolver {
             throw new IdentityResolutionException("Le token JWT ne contient pas d'email");
         }
         UserResponse user = communClient.get()
-                .uri("/skillmatch/auth/me")
+                .uri("/api/users/me")
                 .header("Authorization", "Bearer " + token)
                 .retrieve()
                 .body(UserResponse.class);
