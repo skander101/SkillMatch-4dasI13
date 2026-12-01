@@ -49,6 +49,68 @@ export class MessagerieService {
       .pipe(map((items) => (items ?? []).map((item) => this.normalizeMessage(item))));
   }
 
+  /**
+   * Ouvre le flux SSE des nouveaux messages de l'utilisateur.
+   * fetch est utilisé car EventSource ne permet pas d'envoyer le header Authorization.
+   */
+  async streamMessages(
+    token: string,
+    onMessage: (message: Message) => void,
+    signal: AbortSignal
+  ): Promise<void> {
+    const response = await fetch(`${this.messagerieApi}/conversations/stream`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'text/event-stream'
+      },
+      cache: 'no-store',
+      signal
+    });
+
+    if (!response.ok) {
+      throw new Error(`Flux des messages indisponible (HTTP ${response.status}).`);
+    }
+    if (!response.body) {
+      throw new Error('Flux des messages indisponible.');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        return;
+      }
+      buffer += decoder.decode(value, { stream: true });
+
+      let boundary = buffer.indexOf('\n\n');
+      while (boundary >= 0) {
+        const rawEvent = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        const data = rawEvent
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart())
+          .join('\n');
+
+        if (data && data !== 'ok') {
+          try {
+            const parsed = JSON.parse(data) as Message;
+            if (parsed?.id && parsed.conversationId) {
+              onMessage(this.normalizeMessage(parsed));
+            }
+          } catch {
+            // Événement SSE non JSON (heartbeat/commentaire) : ignoré.
+          }
+        }
+        boundary = buffer.indexOf('\n\n');
+      }
+    }
+  }
+
   /** Crée une nouvelle conversation directe ou un groupe */
   createConversation(
     participantIds: number[],

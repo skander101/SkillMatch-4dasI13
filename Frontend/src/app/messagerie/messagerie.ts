@@ -59,6 +59,10 @@ export class MessagerieComponent implements OnDestroy {
   private successTimer?: number;
   private typingTimer?: number;
   private modalCloseTimer?: number;
+  private streamController?: AbortController;
+  private streamRetryTimer?: number;
+  private liveRefreshTimer?: number;
+  private destroyed = false;
   private lastFocusedElement: HTMLElement | null = null;
 
   private readonly directoryCache = new Map<number, UserSummary>();
@@ -246,10 +250,15 @@ export class MessagerieComponent implements OnDestroy {
   constructor() {
     this.loadConversations();
     this.pollTimer = window.setInterval(() => this.refreshQuietly(), 6000);
+    this.startMessageStream();
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.streamController?.abort();
     window.clearInterval(this.pollTimer);
+    window.clearTimeout(this.streamRetryTimer);
+    window.clearTimeout(this.liveRefreshTimer);
     window.clearTimeout(this.successTimer);
     window.clearTimeout(this.typingTimer);
     window.clearTimeout(this.modalCloseTimer);
@@ -1529,6 +1538,50 @@ export class MessagerieComponent implements OnDestroy {
         error: () => {}
       });
     });
+  }
+
+  private startMessageStream(): void {
+    const token = this.auth.token();
+    if (!token || this.destroyed || this.streamController) {
+      return;
+    }
+
+    const controller = new AbortController();
+    this.streamController = controller;
+
+    this.api
+      .streamMessages(token, () => this.scheduleLiveRefresh(), controller.signal)
+      .catch(() => {
+        // La reconnexion est planifiée ci-dessous ; le polling reste le filet de sécurité.
+      })
+      .finally(() => {
+        if (this.streamController === controller) {
+          this.streamController = undefined;
+        }
+        if (!this.destroyed && !controller.signal.aborted) {
+          this.scheduleStreamReconnect();
+        }
+      });
+  }
+
+  private scheduleStreamReconnect(): void {
+    if (this.destroyed || this.streamRetryTimer) {
+      return;
+    }
+    this.streamRetryTimer = window.setTimeout(() => {
+      this.streamRetryTimer = undefined;
+      this.startMessageStream();
+    }, 3000);
+  }
+
+  private scheduleLiveRefresh(): void {
+    if (this.liveRefreshTimer) {
+      return;
+    }
+    this.liveRefreshTimer = window.setTimeout(() => {
+      this.liveRefreshTimer = undefined;
+      this.refreshQuietly();
+    }, 50);
   }
 
   private refreshQuietly(): void {

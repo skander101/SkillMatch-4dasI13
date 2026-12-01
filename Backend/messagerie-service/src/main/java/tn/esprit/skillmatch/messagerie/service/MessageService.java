@@ -3,6 +3,7 @@ package tn.esprit.skillmatch.messagerie.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.config.UserClient;
 import tn.esprit.skillmatch.messagerie.dto.MessageResponse;
@@ -32,12 +33,21 @@ public class MessageService {
     private final MessageEventPublisher eventPublisher;
     private final UserClient userClient;
     private final SuspensionEnvoiRepository suspensionEnvoiRepository;
+    private final MessageStreamService messageStreamService;
 
     public MessageService(MessageRepository messageRepository,
                           ConversationService conversationService,
                           MessageEventPublisher eventPublisher,
                           UserClient userClient) {
-        this(messageRepository, conversationService, eventPublisher, userClient, null);
+        this(messageRepository, conversationService, eventPublisher, userClient, null, null);
+    }
+
+    public MessageService(MessageRepository messageRepository,
+                          ConversationService conversationService,
+                          MessageEventPublisher eventPublisher,
+                          UserClient userClient,
+                          SuspensionEnvoiRepository suspensionEnvoiRepository) {
+        this(messageRepository, conversationService, eventPublisher, userClient, suspensionEnvoiRepository, null);
     }
 
     @Autowired
@@ -45,12 +55,14 @@ public class MessageService {
                           ConversationService conversationService,
                           MessageEventPublisher eventPublisher,
                           UserClient userClient,
-                          SuspensionEnvoiRepository suspensionEnvoiRepository) {
+                          SuspensionEnvoiRepository suspensionEnvoiRepository,
+                          MessageStreamService messageStreamService) {
         this.messageRepository = messageRepository;
         this.conversationService = conversationService;
         this.eventPublisher = eventPublisher;
         this.userClient = userClient;
         this.suspensionEnvoiRepository = suspensionEnvoiRepository;
+        this.messageStreamService = messageStreamService;
     }
 
     /**
@@ -116,7 +128,22 @@ public class MessageService {
         );
 
         Map<Long, UserClient.UserProfile> usersMap = resolveSenders(List.of(user.id()), user);
-        return toResponse(saved, usersMap);
+        MessageResponse response = toResponse(saved, usersMap);
+        if (messageStreamService != null) {
+            messageStreamService.broadcastAfterCommit(conversation.getParticipantIds(), response);
+        }
+        return response;
+    }
+
+    /**
+     * Ouvre un flux SSE pour l'utilisateur authentifié.
+     * Chaque message envoyé dans une de ses conversations lui est poussé en temps réel.
+     */
+    public SseEmitter openStream(AuthenticatedUser user) {
+        if (messageStreamService == null) {
+            throw new IllegalStateException("Le flux temps réel n'est pas disponible.");
+        }
+        return messageStreamService.subscribe(user.id());
     }
 
     /**

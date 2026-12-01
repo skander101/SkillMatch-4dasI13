@@ -43,6 +43,9 @@ class MessageServiceTest {
     @Mock
     private UserClient userClient;
 
+    @Mock
+    private MessageStreamService messageStreamService;
+
     @InjectMocks
     private MessageService messageService;
 
@@ -76,6 +79,7 @@ class MessageServiceTest {
         assertEquals("conv-1", response.conversationId());
         assertFalse(response.lu());
         verify(eventPublisher).publish(anyString(), eq("conv-1"), eq(1L), eq(List.of(1L, 2L)), eq("Bonjour"), any(LocalDateTime.class));
+        verify(messageStreamService).broadcastAfterCommit(eq(List.of(1L, 2L)), any(MessageResponse.class));
     }
 
     @Test

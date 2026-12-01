@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.dto.ConversationResponse;
 import tn.esprit.skillmatch.messagerie.dto.CreateConversationRequest;
@@ -53,6 +54,13 @@ public class ConversationController {
     public ResponseEntity<List<ConversationResponse>> getMyConversations(
             @Parameter(hidden = true) AuthenticatedUser user) {
         return ResponseEntity.ok(conversationService.findByUser(user));
+    }
+
+    @GetMapping("/stream")
+    @Operation(summary = "Flux temps réel des messages",
+            description = "Flux SSE des nouveaux messages de toutes les conversations de l'utilisateur authentifié.")
+    public SseEmitter stream(@Parameter(hidden = true) AuthenticatedUser user) {
+        return messageService.openStream(user);
     }
 
     @GetMapping("/{id}")
