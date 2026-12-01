@@ -1,8 +1,6 @@
 /**
- * Adresse de messagerie-service uniquement.
- * Le reste de SkillMatch passe par la passerelle : environment.apiUrl (port 8080).
- * La passerelle ne route pas encore /skillmatch/messagerie, donc ce module
- * appelle messagerie-service directement.
+ * Adresse de messagerie-service via la passerelle (port 8080).
+ * Le reste de SkillMatch passe par la passerelle : environment.apiUrl.
  */
 export const messagerieConfig = {
   apiUrl: 'http://localhost:8080'
