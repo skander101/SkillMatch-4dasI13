@@ -87,4 +87,4 @@ cd Backend/commun-service
 mvn spring-boot:run
 ```
 
-Le service doit être appelé par le frontend via l'API Gateway sur `http://localhost:10080`, pas directement sur `8087`.
+Le service doit être appelé par le frontend via l'API Gateway sur `http://localhost:8090`, pas directement sur `8087`.

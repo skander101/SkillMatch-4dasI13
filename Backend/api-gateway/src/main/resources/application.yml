@@ -1,5 +1,5 @@
 server:
-  port: ${GATEWAY_PORT:${SERVER_PORT:10080}}
+  port: ${GATEWAY_PORT:${SERVER_PORT:8090}}
 
 spring:
   application:
@@ -12,7 +12,8 @@ spring:
         cors-configurations:
           '[/**]':
             allowedOriginPatterns:
-              - "http://localhost:4200"
+              - "http://localhost:*"
+              - "http://127.0.0.1:*"
             allowedMethods:
               - GET
               - POST

@@ -20,7 +20,7 @@ Ouvrir http://localhost:8761 pour voir les services inscrits.
 1. MySQL dans XAMPP, puis `discovery-service` (8761).
 2. `commun-service` (8087), avec le même `JWT_SECRET` qu'Offres.
 3. `offres-service` (8081).
-4. `api-gateway` (10080), puis Angular (4200).
+4. `api-gateway` (8090), puis Angular (4200).
 
 Sur le tableau Eureka, `OFFRES-SERVICE` et `API-GATEWAY` doivent apparaître
 avec le statut `UP`. L'inscription et la mise à jour des caches peuvent prendre
@@ -44,7 +44,7 @@ dans les configurations Offres et Gateway.
 ## Vérification
 
 `mvn package` compile et teste le registre HTTP sur un port libre.
-Une requête sans JWT sur `http://localhost:10080/skillmatch/offres` doit retourner
+Une requête sans JWT sur `http://localhost:8090/skillmatch/offres` doit retourner
 401 après découverte d'Offres ; 503 signifie qu'aucune instance n'a été trouvée.
 Les opérations CRUD exigent toujours une vraie connexion.
 

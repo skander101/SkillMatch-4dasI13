@@ -9,7 +9,7 @@ et Discovery. Le modèle `_template-service` reprend ces réglages.
 |---|---|
 | Offres | http://localhost:8081/actuator |
 | Commun | http://localhost:8087/actuator |
-| Gateway | http://localhost:10080/actuator |
+| Gateway | http://localhost:8090/actuator |
 | Discovery | http://localhost:8761/actuator |
 
 Ces ports sont ceux par défaut. Les endpoints sont consultés directement sur chaque

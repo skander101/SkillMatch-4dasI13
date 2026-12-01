@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-GATEWAY_URL="${GATEWAY_URL:-http://localhost:10080}"
+GATEWAY_URL="${GATEWAY_URL:-http://localhost:8090}"
 EUREKA_URL="${EUREKA_URL:-http://localhost:8761}"
 PASS=0
 FAIL=0

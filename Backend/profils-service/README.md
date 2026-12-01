@@ -21,7 +21,7 @@ cd Backend/profils-service
 mvn spring-boot:run
 ```
 
-Variables d'environnement utiles : `SERVER_PORT`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `JWT_SECRET`, `COMMUN_SERVICE_URL` (par défaut `http://localhost:10080`, le gateway), `RABBITMQ_HOST`, `RABBITMQ_PORT`, `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`, `MESSAGING_ENABLED`, `PROFILS_CV_DIRECTORY`, `CV_MAX_SIZE_BYTES`. Aucun secret n'est commité.
+Variables d'environnement utiles : `SERVER_PORT`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `JWT_SECRET`, `COMMUN_SERVICE_URL` (par défaut `http://localhost:8090`, le gateway), `RABBITMQ_HOST`, `RABBITMQ_PORT`, `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`, `MESSAGING_ENABLED`, `PROFILS_CV_DIRECTORY`, `CV_MAX_SIZE_BYTES`. Aucun secret n'est commité.
 
 Le JWT émis par `commun-service` contient `email` et `role`. Le profil.service résout l'`userId` en appelant `GET /skillmatch/auth/me` via le gateway ; si le token contient déjà un claim `userId`, aucun appel n'est nécessaire.
 

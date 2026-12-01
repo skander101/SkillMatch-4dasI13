@@ -8,7 +8,7 @@ Le template Angular 21 choisi par l'équipe est intégré directement dans ce do
 
 - Node.js `20.19+`, `22.12+` ou `24+`
 - npm
-- API Gateway démarrée sur `http://localhost:10080` ; adapter `src/environments/environment.development.ts` si besoin
+- API Gateway démarrée sur `http://localhost:8090` ; adapter `src/environments/environment.development.ts` si besoin
 
 ## Démarrage
 
@@ -387,11 +387,11 @@ L'URL de l'API Gateway est définie dans `src/environments/environment.developme
 ```ts
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:10080'
+  apiUrl: 'http://localhost:8090'
 };
 ```
 
-En développement, l'API Gateway autorise toutes les origines (`allowedOriginPatterns: "*"`). Le port de la gateway est `10080` ; adapter `environment.development.ts` si vous le changez.
+En développement, l'API Gateway autorise toutes les origines (`allowedOriginPatterns: "*"`). Le port de la gateway est `8090` ; adapter `environment.development.ts` si vous le changez.
 
 ## État du template
 
@@ -400,7 +400,7 @@ En développement, l'API Gateway autorise toutes les origines (`allowedOriginPat
 - Favoris (♡), « Mes alertes », « Mes favoris » et back office « Alertes & Favoris » : connectés à `alertes-service`.
 - Authentification et inscription : connectées à l'API.
 - Messagerie : à brancher progressivement sur le microservice dédié.
-- Entreprises & avis : CRUD entreprises et modération des avis connectés dans le back office, annuaire public filtrable, avis approuvés affichés et publication d'avis connectée via la gateway sur `http://localhost:10080`. Les rôles, les doublons et les états vides/erreur sont gérés dans l'interface.
+- Entreprises & avis : CRUD entreprises et modération des avis connectés dans le back office, annuaire public filtrable, avis approuvés affichés et publication d'avis connectée via la gateway sur `http://localhost:8090`. Les rôles, les doublons et les états vides/erreur sont gérés dans l'interface.
 
 Les offres affichées proviennent de MySQL via la Gateway ; les anciennes cartes fictives ont été retirées.
 

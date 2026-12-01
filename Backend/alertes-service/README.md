@@ -100,4 +100,4 @@ mvn test
 ```
 
 Les requêtes de test sont dans [`requests.http`](requests.http) (IntelliJ HTTP Client).
-Le service doit être appelé par le frontend via l'API Gateway sur `http://localhost:10080`.
+Le service doit être appelé par le frontend via l'API Gateway sur `http://localhost:8090`.

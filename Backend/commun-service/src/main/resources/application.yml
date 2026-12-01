@@ -5,6 +5,14 @@ spring:
   application:
     name: commun-service
 
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5673}
+    username: ${RABBITMQ_USER:skillmatch}
+    password: ${RABBITMQ_PASSWORD:skillmatch-local}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: 3s
+
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:commun_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${MYSQL_USER:root}

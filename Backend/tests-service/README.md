@@ -8,7 +8,7 @@
 2. Démarrer le service commun sur `8087` pour les appels métier et RabbitMQ sur `5672` pour la publication des réussites.
 3. Depuis `Backend/tests-service`, exécuter `mvn spring-boot:run`. Dans IntelliJ, ouvrir le `pom.xml` du service sous JDK 17 puis lancer `TestsServiceApplication`.
 4. Vérifier `GET http://localhost:8084/actuator/health`. Consulter le point d’accès de santé sans jeton, puis utiliser un jeton SkillMatch pour les routes métier.
-5. Pour utiliser les interfaces Angular, démarrer aussi `Backend/api-gateway` sur `10080` et `Frontend` sur `4200`. La passerelle transmet les routes des tests et des résultats à `tests-service`. Renseigner `TESTS_SERVICE_URL` dans la passerelle si le service utilise une autre adresse.
+5. Pour utiliser les interfaces Angular, démarrer aussi `Backend/api-gateway` sur `8090` et `Frontend` sur `4200`. La passerelle transmet les routes des tests et des résultats à `tests-service`. Renseigner `TESTS_SERVICE_URL` dans la passerelle si le service utilise une autre adresse.
 
 | Variable | Valeur locale par défaut |
 | --- | --- |
