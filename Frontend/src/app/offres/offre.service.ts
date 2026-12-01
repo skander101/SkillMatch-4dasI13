@@ -6,10 +6,10 @@ import { Offre, OffreRequest } from './offre.model';
 @Injectable({ providedIn: 'root' })
 export class OffreService {
   private readonly http = inject(HttpClient); // Réutilise l'intercepteur JWT existant.
-  private readonly url = environment.apiUrl + '/skillmatch/offres';
+  private readonly url = environment.apiUrl + '/api/offers';
 
   lister(personnelles = false) {
-    return this.http.get<Offre[]>(this.url + (personnelles ? '/mes-offres' : ''));
+    return this.http.get<Offre[]>(this.url + (personnelles ? '/recommended' : ''));
   }
 
   creer(demande: OffreRequest) {

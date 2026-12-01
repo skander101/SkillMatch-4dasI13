@@ -6,6 +6,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith; // Active Mockito.
 import org.mockito.*; // Faux repositories.
 import org.mockito.junit.jupiter.MockitoExtension; // Support Mockito.
+import org.mockito.junit.jupiter.MockitoSettings; // Autorise les stubs non utilisés.
+import org.mockito.quality.Strictness; // Niveau de sévérité des stubs.
 import org.springframework.web.server.ResponseStatusException; // Erreurs attendues.
 import org.springframework.context.ApplicationEventPublisher;
 import tn.esprit.skillmatch.offres.event.EvenementOffres;
@@ -15,6 +17,8 @@ import tn.esprit.skillmatch.offres.enums.*; // Statuts.
 import tn.esprit.skillmatch.offres.repository.*; // Repositories simulés.
 import tn.esprit.skillmatch.offres.security.IdentiteService; // Identité simulée.
 import tn.esprit.skillmatch.offres.security.IdentiteService.Identite;
+import tn.esprit.skillmatch.offres.client.ProfilsClient; // Faux client profils.
+import tn.esprit.skillmatch.offres.client.TestsClient; // Faux client tests.
 import java.time.LocalDate; // Date de l'offre.
 import java.time.LocalDateTime; // Dates simulées pour vérifier les deux sens de tri.
 import java.util.List; // Liste des candidatures.
@@ -23,11 +27,14 @@ import static org.junit.jupiter.api.Assertions.*; // Vérifications.
 import static org.mockito.Mockito.*; // Simulation.
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class CandidatureServiceTest {
     @Mock CandidatureRepository candidatures;
     @Mock OffreRepository offres;
     @Mock IdentiteService identites;
     @Mock ApplicationEventPublisher evenements;
+    @Mock ProfilsClient profilsClient;
+    @Mock TestsClient testsClient;
     CandidatureService service;
     Offre offre;
     Candidature candidature;
@@ -35,7 +42,8 @@ class CandidatureServiceTest {
 
     @BeforeEach
     void preparer() { // Jeu de données local, sans MySQL.
-        service = new CandidatureService(candidatures, offres, identites, evenements, new tn.esprit.skillmatch.offres.service.OffreService(null, null, null, null));
+        service = new CandidatureService(candidatures, offres, identites, evenements, new tn.esprit.skillmatch.offres.service.OffreService(null, null, null, null, null), profilsClient, testsClient);
+        when(profilsClient.cvExiste(anyLong(), anyLong(), anyString())).thenReturn(true);
         offre = new Offre();
         offre.setId(10L);
         offre.setRecruteurId(2L);
@@ -60,7 +68,7 @@ class CandidatureServiceTest {
         erreur(409, () -> service.creer(demande(), token)); // Offre fermée.
         offre.setStatut(OffreStatut.PUBLIEE);
         offre.setDateExpiration(LocalDate.now().minusDays(1));
-        erreur(409, () -> service.creer(demande(), token)); // Offre expirée.
+        erreur(422, () -> service.creer(demande(), token)); // Offre expirée (validation avant la règle métier).
         offre.setDateExpiration(LocalDate.now().plusDays(10));
         when(candidatures.existsByUserIdAndOffreId(1L, 10L)).thenReturn(true);
         erreur(409, () -> service.creer(demande(), token)); // Déjà postulé.
@@ -87,7 +95,7 @@ class CandidatureServiceTest {
         erreur(403, () -> service.supprimer(5L, token)); // Même le propriétaire de l'offre ne peut pas supprimer.
         erreur(403, () -> service.creer(demande(), token)); // Il ne peut pas postuler non plus.
         candidature.setDateEntretien(null);
-        erreur(400, () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.ENTRETIEN_PLANIFIE, null, null, null), token));
+        erreur(409, () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.ENTRETIEN_PLANIFIE, null, null, null), token));
         candidature.setDateEntretien(LocalDateTime.now().plusDays(1));
         when(candidatures.save(candidature)).thenReturn(candidature);
         assertEquals(8, service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.PRESELECTIONNEE, null, 8, "Avis favorable"), token).noteRecruteur()); // Traitement autorisé.
@@ -140,8 +148,7 @@ class CandidatureServiceTest {
         verify(evenements).publishEvent(capture.capture());
         assertEquals("RECUE", ((EvenementOffres.StatutChange) capture.getValue().donnees()).ancienStatut());
         clearInvocations(evenements);
-        service.modifier(5L, demande, token);
-        verifyNoInteractions(evenements);
+        erreur(409, () -> service.modifier(5L, demande, token)); // Même statut refusé.
         connecter("CANDIDAT", 1L);
         candidature.setStatut(CandidatureStatut.RECUE);
         service.supprimer(5L, token);

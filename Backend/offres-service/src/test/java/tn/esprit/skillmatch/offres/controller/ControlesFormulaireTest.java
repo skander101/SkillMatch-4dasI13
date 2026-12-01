@@ -31,7 +31,7 @@ class ControlesFormulaireTest {
         c.setLettre("Je souhaite rejoindre votre équipe de développement.");
         when(repository.findById(1L)).thenReturn(Optional.of(c));
         when(repository.save(c)).thenReturn(c);
-        var service = new CandidatureService(repository, mock(OffreRepository.class), identites, mock(ApplicationEventPublisher.class), new tn.esprit.skillmatch.offres.service.OffreService(null, null, null, null));
+        var service = new CandidatureService(repository, mock(OffreRepository.class), identites, mock(ApplicationEventPublisher.class), new tn.esprit.skillmatch.offres.service.OffreService(null, null, null, null, null), null, null);
         var json = new ObjectMapper().findAndRegisterModules();
         var mvc = MockMvcBuilders.standaloneSetup(new CandidatureController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -45,19 +45,19 @@ class ControlesFormulaireTest {
         String champ = role.equals("RECRUTEUR") ? "commentaireRecruteur" : "lettre";
         for (String texte : List.of("", "   ", "abc", "a".repeat(10001))) {
             var invalide = new HashMap<>(valide); invalide.put(champ, texte);
-            mvc.perform(put("/skillmatch/candidatures/1").header("Authorization", "Bearer test")
+            mvc.perform(put("/api/applications/1").header("Authorization", "Bearer test")
                     .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(invalide))).andExpect(status().isBadRequest());
         }
         if (!role.equals("CANDIDAT")) {
             var invalide = new HashMap<>(valide); invalide.remove("noteRecruteur");
-            mvc.perform(put("/skillmatch/candidatures/1").header("Authorization", "Bearer test")
+            mvc.perform(put("/api/applications/1").header("Authorization", "Bearer test")
                     .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(invalide))).andExpect(status().isBadRequest());
             invalide = new HashMap<>(valide); invalide.put("dateEntretien", LocalDate.now().minusDays(1).atStartOfDay());
-            mvc.perform(put("/skillmatch/candidatures/1").header("Authorization", "Bearer test")
+            mvc.perform(put("/api/applications/1").header("Authorization", "Bearer test")
                     .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(invalide))).andExpect(status().isBadRequest());
         }
         verify(repository, never()).save(any());
-        mvc.perform(put("/skillmatch/candidatures/1").header("Authorization", "Bearer test")
+        mvc.perform(put("/api/applications/1").header("Authorization", "Bearer test")
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(valide))).andExpect(status().isOk());
         verify(repository).save(c);
     }

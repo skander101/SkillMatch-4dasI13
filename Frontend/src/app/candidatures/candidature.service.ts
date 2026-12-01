@@ -6,7 +6,7 @@ import { Candidature, CandidatureCreation, CandidatureUpdate } from './candidatu
 @Injectable({ providedIn: 'root' })
 export class CandidatureService {
   private readonly http = inject(HttpClient); // Le JWT est ajouté par l'intercepteur existant.
-  private readonly url = environment.apiUrl + '/skillmatch/candidatures';
+  private readonly url = environment.apiUrl + '/api/applications';
 
   lister() {
     return this.http.get<Candidature[]>(this.url);

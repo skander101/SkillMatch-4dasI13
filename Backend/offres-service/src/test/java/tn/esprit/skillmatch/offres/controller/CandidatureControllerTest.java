@@ -37,18 +37,18 @@ class CandidatureControllerTest {
             "PUT|{\"dateEntretien\":\"2020-01-01T10:00:00\"}"
     })
     void refuseLaSaisieAvantLeService(String methode, String corps) throws Exception {
-        var requete = methode.equals("POST") ? post("/skillmatch/candidatures") : put("/skillmatch/candidatures/1");
+        var requete = methode.equals("POST") ? post("/api/applications") : put("/api/applications/1");
         mvc.perform(requete.contentType(MediaType.APPLICATION_JSON).content(corps)).andExpect(status().isBadRequest());
         verifyNoInteractions(service);
     }
 
     @Test
     void refuseLesFormulairesInvalides() throws Exception {
-        mvc.perform(post("/skillmatch/candidatures").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/applications").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()); // Offre, lettre et CV obligatoires.
-        mvc.perform(put("/skillmatch/candidatures/1").contentType(MediaType.APPLICATION_JSON).content("{\"cvId\":0,\"noteRecruteur\":-1}"))
+        mvc.perform(put("/api/applications/1").contentType(MediaType.APPLICATION_JSON).content("{\"cvId\":0,\"noteRecruteur\":-1}"))
                 .andExpect(status().isBadRequest()); // Identifiant et note invalides.
-        mvc.perform(put("/skillmatch/candidatures/1").contentType(MediaType.APPLICATION_JSON).content("{\"statut\":\"INCONNU\"}"))
+        mvc.perform(put("/api/applications/1").contentType(MediaType.APPLICATION_JSON).content("{\"statut\":\"INCONNU\"}"))
                 .andExpect(status().isBadRequest()); // Statut hors UML.
         verifyNoInteractions(service); // Le service n'est pas appelé.
     }
@@ -56,9 +56,9 @@ class CandidatureControllerTest {
     @Test
     void retourne401SansSessionEt404SiAbsente() throws Exception {
         when(service.lister(null)).thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise"));
-        mvc.perform(get("/skillmatch/candidatures")).andExpect(status().isUnauthorized()); // Session absente.
+        mvc.perform(get("/api/applications")).andExpect(status().isUnauthorized()); // Session absente.
         when(service.consulter(99L, "Bearer test")).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Candidature introuvable"));
-        mvc.perform(get("/skillmatch/candidatures/99").header("Authorization", "Bearer test"))
+        mvc.perform(get("/api/applications/99").header("Authorization", "Bearer test"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404));
     }
 }

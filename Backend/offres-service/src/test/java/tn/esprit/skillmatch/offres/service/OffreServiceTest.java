@@ -16,6 +16,7 @@ import tn.esprit.skillmatch.offres.enums.*; // Contrats et statuts.
 import tn.esprit.skillmatch.offres.repository.*; // Repositories simulés.
 import tn.esprit.skillmatch.offres.security.IdentiteService; // Authentification simulée.
 import tn.esprit.skillmatch.offres.security.IdentiteService.Identite; // Identité renvoyée par le serveur.
+import tn.esprit.skillmatch.offres.client.ProfilsClient; // Faux client profils.
 import java.time.LocalDate; // Dates des scénarios.
 import java.util.List; // Compétences et résultats.
 import java.util.Optional; // Offre présente ou absente.
@@ -28,12 +29,13 @@ class OffreServiceTest { // Vérifie les règles indépendamment de HTTP.
     @Mock CandidatureRepository candidatures; // Faux accès aux candidatures.
     @Mock IdentiteService identites; // Fausse réponse d'identité fiable.
     @Mock ApplicationEventPublisher evenements;
+    @Mock ProfilsClient profils;
     private OffreService service; // Vrai service métier à tester.
     private static final String TOKEN = "Bearer test"; // Valeur locale, pas un véritable JWT.
 
     @BeforeEach // Exécuté avant chaque scénario.
     void preparer() { // Recrée le service avec les faux objets.
-        service = new OffreService(offres, candidatures, identites, evenements); // Aucun serveur démarré.
+        service = new OffreService(offres, candidatures, identites, evenements, profils); // Aucun serveur démarré.
     } // Fin de la préparation.
 
     @Test // Lecture ADMIN.

@@ -84,11 +84,11 @@ spring:
         - id: offres
           uri: lb://offres-service
           predicates:
-            - Path=/skillmatch/offres/**
+            - Path=/api/offers/**
         - id: candidatures
           uri: lb://offres-service
           predicates:
-            - Path=/skillmatch/candidatures/**
+            - Path=/api/applications/**
         - id: profils
           uri: lb://profils-service
           predicates:

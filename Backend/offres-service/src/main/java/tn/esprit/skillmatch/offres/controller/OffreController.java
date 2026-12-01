@@ -25,7 +25,7 @@ import java.util.List;
 @RestController
 
 // Définit l'URL principale des offres.
-@RequestMapping("/skillmatch/offres")
+@RequestMapping("/api/offers")
 
 // Classe qui gère les opérations sur les offres d'emploi.
 public class OffreController {
@@ -67,7 +67,7 @@ public class OffreController {
     // Permet de récupérer les offres du recruteur connecté.
     @Operation(summary = "Lister les offres du recruteur connecté")
     @ApiResponse(responseCode = "200", description = "Opération réussie")
-    @GetMapping("/mes-offres")
+    @GetMapping("/recommended")
 
     // Récupère les offres du recruteur.
     public List<Offre> mesOffres(@Parameter(hidden = true) @RequestHeader(value = "Authorization", required = false) String token) {

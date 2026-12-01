@@ -41,7 +41,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
 
     @BeforeEach // Avant chaque test.
     void preparer() { // Construit le contrôleur et ses règles réelles.
-        OffreService service = new OffreService(offres, candidatures, identites, mock(org.springframework.context.ApplicationEventPublisher.class));
+        OffreService service = new OffreService(offres, candidatures, identites, mock(org.springframework.context.ApplicationEventPublisher.class), null);
         mvc = MockMvcBuilders.standaloneSetup(new OffreController(service)) // Routes du contrôleur.
                 .setControllerAdvice(new GlobalExceptionHandler()) // Gestion des erreurs réelle.
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(json)).build(); // Support JSON.
@@ -55,7 +55,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
             offre.setId(10L); // Identifiant généré simulé.
             return offre; // Retourne l'offre persistée.
         }); // Fin de la simulation.
-        mvc.perform(post("/skillmatch/offres").header("Authorization", "Bearer test") // Route de création.
+        mvc.perform(post("/api/offers").header("Authorization", "Bearer test") // Route de création.
                 .contentType(MediaType.APPLICATION_JSON).content(formulaire())) // Formulaire valide.
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(10)) // Code 201 et identifiant.
                 .andExpect(jsonPath("$.recruteurId").value(1)).andExpect(jsonPath("$.statut").value("BROUILLON")); // Propriétaire et statut fiables.
@@ -64,14 +64,14 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
     @Test // Liste et route spéciale.
     void listerEtMesOffresRetournent200() throws Exception { // Vérifie aussi que mes-offres n'est pas traité comme un id.
         connecter("RECRUTEUR"); // Gestionnaire connecté.
-        mvc.perform(get("/skillmatch/offres").header("Authorization", "Bearer test")).andExpect(status().isOk()); // Liste.
-        mvc.perform(get("/skillmatch/offres/mes-offres").header("Authorization", "Bearer test")).andExpect(status().isOk()); // Liste personnelle.
+        mvc.perform(get("/api/offers").header("Authorization", "Bearer test")).andExpect(status().isOk()); // Liste.
+        mvc.perform(get("/api/offers/recommended").header("Authorization", "Bearer test")).andExpect(status().isOk()); // Liste personnelle.
     } // Fin du test.
 
     @Test // Authentification requise.
     void jwtAbsentRetourne401() throws Exception { // Le service refuse une demande anonyme.
         when(identites.courante(null)).thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise")); // Réponse de l'identité.
-        mvc.perform(get("/skillmatch/offres")).andExpect(status().isUnauthorized()) // Code 401.
+        mvc.perform(get("/api/offers")).andExpect(status().isUnauthorized()) // Code 401.
                 .andExpect(jsonPath("$.message").value("Authentification requise")); // Message exploitable par Angular.
         verifyNoInteractions(offres); // La base n'est pas consultée.
     } // Fin du test.
@@ -79,39 +79,39 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
     @Test // Lecture seule candidat.
     void creationCandidatRetourne403() throws Exception { // Même avec un formulaire valide.
         connecter("CANDIDAT"); // Rôle insuffisant.
-        mvc.perform(post("/skillmatch/offres").header("Authorization", "Bearer test") // Demande authentifiée.
+        mvc.perform(post("/api/offers").header("Authorization", "Bearer test") // Demande authentifiée.
                 .contentType(MediaType.APPLICATION_JSON).content(formulaire())).andExpect(status().isForbidden()); // Code 403.
     } // Fin du test.
 
     @Test // Identifiant absent.
     void offreInconnueRetourne404() throws Exception { // Pas d'offre dans le repository.
         connecter("ADMIN"); // Rôle autorisé.
-        mvc.perform(get("/skillmatch/offres/999").header("Authorization", "Bearer test")) // Offre inconnue.
+        mvc.perform(get("/api/offers/999").header("Authorization", "Bearer test")) // Offre inconnue.
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404)); // Format d'erreur.
     } // Fin du test.
 
     @Test // Validation du DTO.
     void titreVideEtSalaireNegatifRetournent400() throws Exception { // Vérifie les contraintes @Valid.
         String invalide = formulaire().replace("\"Java\"", "\"\"").replace("2000.0", "-1.0"); // Champs volontairement invalides.
-        mvc.perform(post("/skillmatch/offres").contentType(MediaType.APPLICATION_JSON).content(invalide)) // Pas d'appel métier si le formulaire est invalide.
+        mvc.perform(post("/api/offers").contentType(MediaType.APPLICATION_JSON).content(invalide)) // Pas d'appel métier si le formulaire est invalide.
                 .andExpect(status().isBadRequest()); // Code 400.
         verifyNoInteractions(identites, offres); // Validation avant le service.
     } // Fin du test.
 
     @Test // Erreurs de format.
     void enumInconnuJsonMalFormeEtIdTexteRetournent400() throws Exception { // Vérifie le parseur HTTP.
-        mvc.perform(post("/skillmatch/offres").contentType(MediaType.APPLICATION_JSON).content(formulaire().replace("CDI", "INCONNU"))) // Contrat non défini.
+        mvc.perform(post("/api/offers").contentType(MediaType.APPLICATION_JSON).content(formulaire().replace("CDI", "INCONNU"))) // Contrat non défini.
                 .andExpect(status().isBadRequest()); // Code 400.
-        mvc.perform(post("/skillmatch/offres").contentType(MediaType.APPLICATION_JSON).content("{")) // JSON incomplet.
+        mvc.perform(post("/api/offers").contentType(MediaType.APPLICATION_JSON).content("{")) // JSON incomplet.
                 .andExpect(status().isBadRequest()); // Code 400.
-        mvc.perform(get("/skillmatch/offres/abc")).andExpect(status().isBadRequest()); // Identifiant non numérique.
+        mvc.perform(get("/api/offers/abc")).andExpect(status().isBadRequest()); // Identifiant non numérique.
     } // Fin du test.
 
     @Test // Suppression simple.
     void supprimerRetourne204() throws Exception { // Sans candidature associée.
         connecter("RECRUTEUR"); // Propriétaire 1.
         existante(); // Offre appartenant à 1.
-        mvc.perform(delete("/skillmatch/offres/10").header("Authorization", "Bearer test")) // Supprime l'offre.
+        mvc.perform(delete("/api/offers/10").header("Authorization", "Bearer test")) // Supprime l'offre.
                 .andExpect(status().isNoContent()).andExpect(content().string("")); // Aucun corps après succès.
     } // Fin du test.
 
@@ -120,7 +120,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
         connecter("ADMIN"); // Administrateur autorisé.
         existante(); // Offre à supprimer.
         when(candidatures.existsByOffreId(10L)).thenReturn(true); // Candidature existante.
-        mvc.perform(delete("/skillmatch/offres/10").header("Authorization", "Bearer test")).andExpect(status().isConflict()); // Code 409.
+        mvc.perform(delete("/api/offers/10").header("Authorization", "Bearer test")).andExpect(status().isConflict()); // Code 409.
     } // Fin du test.
 
     @Test // Conflit SQL tardif.
@@ -128,7 +128,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
         connecter("ADMIN"); // Administrateur.
         existante(); // Offre existante.
         doThrow(new DataIntegrityViolationException("Erreur SQL interne")).when(offres).flush(); // La base bloque la suppression.
-        mvc.perform(delete("/skillmatch/offres/10").header("Authorization", "Bearer test")) // Déclenche le conflit.
+        mvc.perform(delete("/api/offers/10").header("Authorization", "Bearer test")) // Déclenche le conflit.
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409)); // Pas de trace SQL exposée.
     } // Fin du test.
 
@@ -137,7 +137,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
         connecter("RECRUTEUR"); // Propriétaire.
         Offre offre = existante(); // Offre modifiable.
         when(offres.save(offre)).thenReturn(offre); // Simule la sauvegarde.
-        mvc.perform(put("/skillmatch/offres/10").header("Authorization", "Bearer test") // Route PUT.
+        mvc.perform(put("/api/offers/10").header("Authorization", "Bearer test") // Route PUT.
                 .contentType(MediaType.APPLICATION_JSON).content(formulaire().replace("BROUILLON", "PUBLIEE"))) // Publication.
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("PUBLIEE")); // Publication confirmée.
     } // Fin du test.
@@ -160,7 +160,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
         var base = json.readTree(formulaire());
         for (String champ : List.of("titre", "description", "localisation", "salaire", "competences", "contrat", "dateExpiration", "statut", "nomEntreprise")) {
             var corps = base.deepCopy(); ((com.fasterxml.jackson.databind.node.ObjectNode) corps).putNull(champ);
-            var route = methode.equals("POST") ? post("/skillmatch/offres") : put("/skillmatch/offres/10");
+            var route = methode.equals("POST") ? post("/api/offers") : put("/api/offers/10");
             mvc.perform(route.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(corps))).andExpect(status().isBadRequest());
         }
         for (String champ : List.of("titre", "description", "nomEntreprise")) {
@@ -168,7 +168,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
             int maximum = champ.equals("description") ? 10000 : 255;
             for (String texte : List.of(" ", "a".repeat(minimum - 1), "a".repeat(maximum + 1))) {
                 var corps = base.deepCopy(); ((com.fasterxml.jackson.databind.node.ObjectNode) corps).put(champ, texte);
-                var route = methode.equals("POST") ? post("/skillmatch/offres") : put("/skillmatch/offres/10");
+                var route = methode.equals("POST") ? post("/api/offers") : put("/api/offers/10");
                 mvc.perform(route.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(corps))).andExpect(status().isBadRequest());
             }
         }
@@ -182,7 +182,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
         var corps = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(formulaire());
         corps.putNull("testRequisId");
         corps.putNull("entrepriseId");
-        mvc.perform(post("/skillmatch/offres").header("Authorization", "Bearer test")
+        mvc.perform(post("/api/offers").header("Authorization", "Bearer test")
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(corps)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.testRequisId").isEmpty()).andExpect(jsonPath("$.nomEntreprise").value("Entreprise de test"));
     }

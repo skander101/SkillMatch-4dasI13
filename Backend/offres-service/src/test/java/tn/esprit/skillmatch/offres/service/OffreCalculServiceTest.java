@@ -9,7 +9,7 @@ import java.util.List; // Importe le type liste.
 import static org.junit.jupiter.api.Assertions.*; // Importe les vérifications JUnit comme assertEquals et assertTrue.
 
 class OffreCalculServiceTest {
-    private final OffreService service = new OffreService(null, null, null, null); // Regroupe les tests de OffreTest.
+    private final OffreService service = new OffreService(null, null, null, null, null); // Regroupe les tests de OffreTest.
     @Test // Indique que JUnit doit exécuter cette méthode comme un test.
     void expirationRespecteLaDateDuJour() { // Teste l'expiration pour hier, aujourd'hui et demain.
         Offre offre = new Offre(); // Crée une offre Java vide pour le test.

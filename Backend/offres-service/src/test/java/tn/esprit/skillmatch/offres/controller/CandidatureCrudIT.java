@@ -39,19 +39,19 @@ class CandidatureCrudIT {
         offres.saveAndFlush(offre);
         when(identites.courante("Bearer test")).thenReturn(new Identite(2L, "Test", "test@example.invalid", "CANDIDAT"));
         String body = "{\"offreId\":" + offre.getId() + ",\"lettre\":\"Je suis motivé pour rejoindre votre équipe Java.\"}";
-        mvc.perform(post("/skillmatch/candidatures").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body.replace("}", ",\"cvId\":1.5}")))
+        mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body.replace("}", ",\"cvId\":1.5}")))
                 .andExpect(status().isBadRequest()); // Vérifie la vraie configuration Jackson, sans troncature.
-        String resultat = mvc.perform(post("/skillmatch/candidatures").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body))
+        String resultat = mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.statut").value("RECUE")).andExpect(jsonPath("$.dateCandidature").isNotEmpty()).andExpect(jsonPath("$.cvId").isEmpty())
                 .andReturn().getResponse().getContentAsString();
         long id = json.readTree(resultat).get("id").asLong(); // Identifiant réellement généré.
-        mvc.perform(get("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isOk());
-        mvc.perform(get("/skillmatch/candidatures").header("Authorization", "Bearer test")).andExpect(status().isOk());
-        mvc.perform(put("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content("{\"lettre\":\"Lettre de motivation modifiée pour ce poste\"}"))
+        mvc.perform(get("/api/applications/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isOk());
+        mvc.perform(get("/api/applications").header("Authorization", "Bearer test")).andExpect(status().isOk());
+        mvc.perform(put("/api/applications/{id}", id).header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content("{\"lettre\":\"Lettre de motivation modifiée pour ce poste\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.cvId").isEmpty());
-        mvc.perform(post("/skillmatch/candidatures").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict()); // Doublon.
-        mvc.perform(delete("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNoContent());
-        mvc.perform(get("/skillmatch/candidatures/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict()); // Doublon.
+        mvc.perform(delete("/api/applications/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/applications/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNotFound());
         assertFalse(candidatures.existsById(id)); // L'offre reste conservée.
         assertTrue(offres.existsById(offre.getId()));
     }
