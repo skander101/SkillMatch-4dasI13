@@ -86,6 +86,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 6b0a9fc feat(messagerie): add conversation read and unread-count endpoints
 - 6fbba80 feat(frontend): enforce role guards on restricted views
 - 0f7213e docs: integration audit
+- 1db3fb7 docs: update README for canonical /api and notifications
 
 ## Audit 2026-12-01
 
@@ -103,5 +104,5 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - [x] **Phase 5 — Messagerie** (participants, edit unread, `MessageEnvoye`, `PUT /api/conversations/{id}/read` & `GET /api/conversations/{id}/unread-count`, `/api` clients): **DONE**
 - [x] **Phase 5 — Commun** (`PUT /api/users/{id}/role`, `PUT /api/users/{id}/active`, admin interceptor on `/api/users/**`): **DONE**
 - [x] **Phase 5 — Frontend role guards** (explicit view/action guards for unauthorized roles): **DONE**
-- [ ] **Phase 6** (`scripts/smoke.sh`, `README.md`, CI): **PARTIAL** — `.github/workflows/ci.yml` present; `scripts/smoke.sh` **MISSING** and `README.md` has outdated references (Config Server, notifications not implemented, `/skillmatch/entreprises/**`)
+- [x] **Phase 6** (`scripts/smoke.sh`, `README.md`, CI): **DONE** — `scripts/smoke.sh`, `README.md`, and `.github/workflows/ci.yml` present
 
