@@ -36,6 +36,42 @@ spring:
             - Path=/offres/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
+        - id: commun-docs
+          uri: lb://commun-service
+          predicates:
+            - Path=/commun/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
+        - id: profils-docs
+          uri: lb://profils-service
+          predicates:
+            - Path=/profils/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
+        - id: entreprises-docs
+          uri: lb://entreprises-service
+          predicates:
+            - Path=/entreprises/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
+        - id: tests-docs
+          uri: lb://tests-service
+          predicates:
+            - Path=/tests/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
+        - id: alertes-docs
+          uri: lb://alertes-service
+          predicates:
+            - Path=/alertes/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
+        - id: messagerie-docs
+          uri: lb://messagerie-service
+          predicates:
+            - Path=/messagerie/v3/api-docs
+          filters:
+            - SetPath=/v3/api-docs
         - id: commun-auth
           uri: lb://commun-service
           predicates:
@@ -45,11 +81,11 @@ spring:
           predicates:
             - Path=/skillmatch/utilisateurs/**
         - id: offres
-          uri: ${OFFRES_SERVICE_URL:lb://offres-service}
+          uri: lb://offres-service
           predicates:
             - Path=/skillmatch/offres/**
         - id: candidatures
-          uri: ${OFFRES_SERVICE_URL:lb://offres-service}
+          uri: lb://offres-service
           predicates:
             - Path=/skillmatch/candidatures/**
         - id: profils
@@ -92,6 +128,18 @@ springdoc:
     urls:
       - name: Offres
         url: /offres/v3/api-docs
+      - name: Commun
+        url: /commun/v3/api-docs
+      - name: Profils
+        url: /profils/v3/api-docs
+      - name: Entreprises
+        url: /entreprises/v3/api-docs
+      - name: Tests
+        url: /tests/v3/api-docs
+      - name: Alertes
+        url: /alertes/v3/api-docs
+      - name: Messagerie
+        url: /messagerie/v3/api-docs
 
 eureka:
   client:
