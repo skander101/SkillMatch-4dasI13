@@ -39,14 +39,17 @@ public class AvisEntreprise {
     @Column(name = "nom_utilisateur", nullable = false)
     private String nomUtilisateur;
 
-    @Column(nullable = false)
+    @Column(name = "titre")
+    private String titre;
+
+    @Column(name = "note", nullable = false)
     private int note;
 
-    @Column(length = 1000)
+    @Column(name = "commentaire", length = 1000)
     private String commentaire;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "statut", nullable = false)
     private StatutModeration statut;
 
     @Column(name = "date_creation", nullable = false)
@@ -87,6 +90,14 @@ public class AvisEntreprise {
 
     public void setNomUtilisateur(String nomUtilisateur) {
         this.nomUtilisateur = nomUtilisateur;
+    }
+
+    public String getTitre() {
+        return titre;
+    }
+
+    public void setTitre(String titre) {
+        this.titre = titre;
     }
 
     public int getNote() {
