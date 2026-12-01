@@ -1,36 +1,50 @@
 package tn.esprit.skillmatch.commun.controller;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import tn.esprit.skillmatch.commun.dto.CreateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UpdateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UserResponse;
+import tn.esprit.skillmatch.commun.security.JwtService;
+import tn.esprit.skillmatch.commun.service.AuthService;
 import tn.esprit.skillmatch.commun.service.UtilisateurService;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/utilisateurs")
+@RequestMapping("/api/users")
 public class UtilisateurController {
 
     private final UtilisateurService utilisateurService;
+    private final AuthService authService;
+    private final JwtService jwtService;
 
-    public UtilisateurController(UtilisateurService utilisateurService) {
+    public UtilisateurController(UtilisateurService utilisateurService, AuthService authService, JwtService jwtService) {
         this.utilisateurService = utilisateurService;
+        this.authService = authService;
+        this.jwtService = jwtService;
     }
 
     @GetMapping
     public List<UserResponse> findAll() {
         return utilisateurService.findAll();
+    }
+
+    @GetMapping("/me")
+    public UserResponse me(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise");
+        }
+        try {
+            String token = authorization.substring(7);
+            return authService.currentUser(jwtService.extractEmail(token));
+        } catch (JwtException | IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré");
+        }
     }
 
     @GetMapping("/{id}")

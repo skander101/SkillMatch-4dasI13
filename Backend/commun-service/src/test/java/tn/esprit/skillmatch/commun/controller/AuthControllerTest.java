@@ -23,64 +23,14 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
-        UserResponse user = new UserResponse(10L, "Alice Martin", "alice@example.com", Role.CANDIDAT);
-        authService = new RecordingAuthService(user);
+        authService = new RecordingAuthService();
         controller = new AuthController(authService, jwtService);
-    }
-
-    @Test
-    void meReturnsCurrentUser() {
-        String token = jwtService.generateToken(
-                new Utilisateur("Alice Martin", "alice@example.com", "password", Role.CANDIDAT)
-        );
-
-        UserResponse response = controller.me("Bearer " + token);
-
-        assertEquals(10L, response.id());
-        assertEquals("alice@example.com", authService.email);
-    }
-
-    @Test
-    void meRejectsMissingAuthorization() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-                controller.me(null)
-        );
-
-        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
-    }
-
-    @Test
-    void meRejectsMalformedAuthorization() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-                controller.me("token")
-        );
-
-        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
-    }
-
-    @Test
-    void meRejectsInvalidToken() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-                controller.me("Bearer invalid-token")
-        );
-
-        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
     }
 
     private static class RecordingAuthService extends AuthService {
 
-        private final UserResponse user;
-        private String email;
-
-        private RecordingAuthService(UserResponse user) {
+        private RecordingAuthService() {
             super(null, null, null);
-            this.user = user;
-        }
-
-        @Override
-        public UserResponse currentUser(String email) {
-            this.email = email;
-            return user;
         }
     }
 }

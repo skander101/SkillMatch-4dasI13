@@ -155,7 +155,7 @@ export class MessagerieService {
 
   /** Résout un utilisateur via l'annuaire de la Gateway. */
   lookupUser(id: number): Observable<UserSummary> {
-    return this.http.get<UserSummary>(`${this.apiUrl}/skillmatch/annuaire/utilisateurs/${id}`);
+    return this.http.get<UserSummary>(`${this.apiUrl}/api/annuaire/utilisateurs/${id}`);
   }
 
   /** Joindre un fichier à une conversation (pdf, jpg, png, doc, docx ; 10 Mo max). */

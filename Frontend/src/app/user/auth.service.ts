@@ -19,13 +19,13 @@ export class AuthService {
 
   login(request: LoginRequest) {
     return this.http
-      .post<AuthResponse>(`${this.apiUrl}/skillmatch/auth/login`, request)
+      .post<AuthResponse>(`${this.apiUrl}/api/auth/login`, request)
       .pipe(tap((response) => this.storeSession(response)));
   }
 
   register(request: RegisterRequest) {
     return this.http
-      .post<AuthResponse>(`${this.apiUrl}/skillmatch/auth/register`, request)
+      .post<AuthResponse>(`${this.apiUrl}/api/auth/register`, request)
       .pipe(tap((response) => this.storeSession(response)));
   }
 

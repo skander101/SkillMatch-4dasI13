@@ -72,11 +72,15 @@ spring:
         - id: commun-auth
           uri: lb://commun-service
           predicates:
-            - Path=/skillmatch/auth/**
-        - id: commun-utilisateurs
+            - Path=/api/auth/**
+        - id: commun-users
           uri: lb://commun-service
           predicates:
-            - Path=/skillmatch/utilisateurs/**
+            - Path=/api/users/**
+        - id: commun-notifications
+          uri: lb://commun-service
+          predicates:
+            - Path=/api/notifications/**
         - id: offres
           uri: lb://offres-service
           predicates:
@@ -116,7 +120,7 @@ spring:
         - id: commun-annuaire
           uri: lb://commun-service
           predicates:
-            - Path=/skillmatch/annuaire/**
+            - Path=/api/annuaire/**
 
 springdoc:
   swagger-ui:

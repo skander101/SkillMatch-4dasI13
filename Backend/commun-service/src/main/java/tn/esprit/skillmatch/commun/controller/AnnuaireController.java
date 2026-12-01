@@ -38,7 +38,7 @@ import java.util.Set;
  * en mémoire à partir de findAll(), comme précisé dans la mission.
  */
 @RestController
-@RequestMapping("/skillmatch/annuaire")
+@RequestMapping("/api/annuaire")
 public class AnnuaireController {
 
     private static final int MIN_QUERY_LENGTH = 2;

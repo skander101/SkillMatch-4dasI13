@@ -7,7 +7,7 @@ import { CreateUserRequest, UpdateUserRequest, User } from './user.model';
 export class UserService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
-  private readonly usersUrl = `${this.apiUrl}/skillmatch/utilisateurs`;
+  private readonly usersUrl = `${this.apiUrl}/api/users`;
 
   list() {
     return this.http.get<User[]>(this.usersUrl);

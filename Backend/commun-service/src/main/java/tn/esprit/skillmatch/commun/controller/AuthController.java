@@ -19,7 +19,7 @@ import tn.esprit.skillmatch.commun.security.JwtService;
 import tn.esprit.skillmatch.commun.service.AuthService;
 
 @RestController
-@RequestMapping("/skillmatch/auth")
+@RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
@@ -39,19 +39,5 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
-    }
-
-    @GetMapping("/me")
-    public UserResponse me(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise");
-        }
-
-        try {
-            String token = authorization.substring(7);
-            return authService.currentUser(jwtService.extractEmail(token));
-        } catch (JwtException | IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré");
-        }
     }
 }

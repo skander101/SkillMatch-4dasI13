@@ -57,8 +57,8 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
     @ParameterizedTest
     @CsvSource({"GET,/skillmatch/offres,200,offres", "POST,/skillmatch/candidatures,201,offres",
             "PUT,/skillmatch/offres/12,200,offres", "DELETE,/skillmatch/candidatures/12,204,offres",
-            "GET,/skillmatch/offres/introuvable,404,offres", "GET,/skillmatch/auth/me,200,commun",
-            "GET,/skillmatch/utilisateurs,200,commun"})
+            "GET,/skillmatch/offres/introuvable,404,offres", "GET,/api/users/me,200,commun",
+            "GET,/api/users,200,commun"})
     void transmetLaRequete(String methode, String chemin, int code, String service) throws Exception {
         String url = chemin + "?search=java&sort=titreDesc"; // Vérifie aussi les paramètres.
         String corps = methode.equals("POST") || methode.equals("PUT") ? "corps-test" : "";
