@@ -92,6 +92,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 96de154 fix(offres): remove leftover spring-cloud-starter-config dependency
 - 76425cb fix(scripts): load nvm Node 20+ for Angular dev server
 - 4ea8a9e chore(gateway): move default port from 8080 to 10080
+- 7050b38 fix(gateway): restore login routing and CORS on 10080
 
 ## Audit 2026-12-01
 
