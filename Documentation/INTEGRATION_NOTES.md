@@ -71,4 +71,23 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - aa7a976 refactor(profils): migrate to canonical /api paths
 - bdd5a88 refactor(entreprises): migrate to canonical /api paths
 - c56dee7 refactor(alertes): migrate to canonical /api paths
+- 34d438d refactor(messagerie): migrate to canonical /api paths
+
+## Audit 2026-12-01
+
+- [x] **Eureka** (`commun`, `offres`, `profils`, `entreprises`, `tests`, `alertes`, `messagerie`, `api-gateway` have `eureka-client`, `spring.application.name`, `defaultZone`): **DONE**
+- [x] **Config Server** (removed per user decision; local `application.yml` + env vars used across all services): **DONE**
+- [x] **Gateway** (`lb://` routes, messagerie route, no frontend `localhost:8086` call, `GATEWAY_PORT` default `8080`, unified Swagger): **DONE**
+- [ ] **Paths** (all controllers & gateway use `/api/...`): **PARTIAL** — controllers & gateway use `/api/...`, but internal REST clients & `WebConfig` in `commun-service`, `offres-service`, `profils-service`, `tests-service`, and `messagerie-service` still call `/skillmatch/...`
+- [ ] **Errors** (`application/problem+json` `ProblemDetail` handler): **PARTIAL** — uncommitted in `alertes`, `entreprises`, `messagerie`, `offres`, `profils` + 3 Angular pages; **MISSING** in `commun-service` and `tests-service`
+- [ ] **Events & Notifications** (envelope, queues, idempotency, `Notification` entity/API/consumers, Angular bell): **PARTIAL** — `commun-service` `Notification` entity/API/consumers/`ProcessedEvent` are staged uncommitted; Angular notification bell in `app.ts` is still hardcoded
+- [ ] **Phase 5 — Offres** (recommended score, application validation chain, 503 fallbacks): **PARTIAL** — logic & 503 fallbacks present, `TestsClient`/`IdentiteService` still call `/skillmatch/...`
+- [ ] **Phase 5 — Profils** (PDF <= 5 MB, completeness, `TestPassedConsumer`): **PARTIAL** — `IdentityResolver` still calls `/skillmatch/auth/me`
+- [ ] **Phase 5 — Tests** (hide solutions, submit, results): **PARTIAL** — `ClientIdentite` still calls `/skillmatch/auth/me`
+- [ ] **Phase 5 — Entreprises** (companies CRUD, reviews, moderation): **PARTIAL** — `ModerationController` missing `GET /api/reviews/pending`
+- [x] **Phase 5 — Alertes** (max 5 active, `PUBLIEE` favorites, `OfferPublishedListener`): **DONE**
+- [ ] **Phase 5 — Messagerie** (participants, edit unread, `MessageEnvoye`, read/unread-count): **PARTIAL** — missing `PUT /api/conversations/{id}/read` & `GET /api/conversations/{id}/unread-count`; `CommunClient`/`UserClient` still call `/skillmatch/...`
+- [ ] **Phase 5 — Commun** (role/active endpoints, admin interceptor): **PARTIAL** — `WebConfig` interceptor still targets `/skillmatch/utilisateurs/**`; missing dedicated `PUT /api/users/{id}/role` and `PUT /api/users/{id}/active`
+- [ ] **Phase 5 — Frontend role guards**: **PARTIAL** — role-based UI conditionals exist, but no explicit view/action guards for unauthorized roles
+- [ ] **Phase 6** (`scripts/smoke.sh`, `README.md`, CI): **PARTIAL** — `README.md` & `.github/workflows/ci.yml` present; `scripts/smoke.sh` **MISSING**
 
