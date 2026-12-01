@@ -24,6 +24,8 @@ class ConfigServiceTest {
         assertTrue(json.contains("spring.rabbitmq.host"));
         assertFalse(json.contains("jwt.secret"));
         assertFalse(json.contains("password"));
-        mvc.perform(get("/commun-service/default")).andExpect(status().isNotFound());
+        mvc.perform(get("/commun-service/default")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("commun-service"))
+                .andExpect(jsonPath("$.propertySources[0].source['info.configuration.origine']").value("config-server"));
     }
 }
