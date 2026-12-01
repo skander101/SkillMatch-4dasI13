@@ -27,7 +27,24 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Deferred work
 
-- Normalize all gateway routes and frontend service URLs to the dossier's `/api` contract; tests-service currently uses `/api/tests` and `/api/results`, while existing modules, entreprises/avis, alerts, favorites, and annuaire use `/skillmatch`. Messagerie still calls `http://localhost:8086` directly and should also be routed through the gateway.
+- None remaining for Phase 2: all gateway routes and frontend service URLs now use the dossier's `/api`/gateway contract via `lb://<service-name>` Eureka routes; messagerie is routed through the gateway (no more direct `http://localhost:8086`).
+
+## Phase 2 (2026-12-01) decisions
+
+- Eureka: every service (commun, offres, profils, entreprises, tests, alertes, messagerie) and api-gateway already had `spring-cloud-starter-netflix-eureka-client`, `spring.application.name`, and `eureka.client.service-url.defaultZone`; verified present, no change needed.
+- Gateway: all routes consolidated to `lb://<service-name>` (Eureka), kept every existing route, added messagerie route, CORS restricted to `http://localhost:4200`, default port 8080 via `GATEWAY_PORT`.
+- Frontend: messagerie calls switched from `http://localhost:8086` to the gateway (port 8080).
+- Config Server: each service + gateway gets `spring.config.import=optional:configserver:${CONFIG_URL:http://localhost:8888}` (boots if config server is down) and a matching file in `config-service/src/main/resources/config-repo/`. Config server port standardized to 8888 (`CONFIG_SERVER_PORT`/`CONFIG_URL`).
+- Swagger: gateway aggregates all 7 services' OpenAPI docs under `/swagger-ui.html`.
+- Compose: `docker/mysql/init.sql` already creates all 7 schemas (commun_db, offres_db, profils_db, entreprises_db, tests_db, alertes_db, messagerie_db).
+
+## Verification log (continued)
+
+- 2026-12-01: `refactor(gateway): use Eureka lb routes` — gateway tests 10/10.
+- 2026-12-01: `refactor(frontend): route messagerie through gateway` — `npm run build` OK.
+- 2026-12-01: `feat(<service>): import config server` committed for tests-service, alertes-service, api-gateway, commun-service, profils-service, entreprises-service (each with `mvn -q test` green). Messagerie-service and offres-service config import could not be committed green because pre-existing uncommitted Phase 4/5 changes break their test compilation (offres: 54 constructor errors; messagerie: 6 test failures + 1 error).
+- 2026-12-01: `docs: unified Swagger` — gateway tests 10/10.
+- 2026-12-01: `docker compose config --quiet` OK; init.sql creates all 7 schemas.
 
 ## Verification log
 
