@@ -147,17 +147,17 @@ class AvisServiceTest {
 
         when(avisEntrepriseRepository.findById(2L)).thenReturn(Optional.of(avis));
         when(avisEntrepriseRepository.saveAndFlush(avis)).thenReturn(avis);
-        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.APPROUVE))
+        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.PUBLIE))
                 .thenReturn(List.of(
-                        avis(3L, entreprise, 4, StatutModeration.APPROUVE),
-                        avis(4L, entreprise, 5, StatutModeration.APPROUVE)
+                        avis(3L, entreprise, 4, StatutModeration.PUBLIE),
+                        avis(4L, entreprise, 5, StatutModeration.PUBLIE)
                 ));
         when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(entreprise));
         when(entrepriseRepository.save(entreprise)).thenReturn(entreprise);
 
-        AvisResponse response = avisService.moderate(2L, new ModerationRequest(StatutModeration.APPROUVE));
+        AvisResponse response = avisService.moderate(2L, new ModerationRequest(StatutModeration.PUBLIE));
 
-        assertEquals(StatutModeration.APPROUVE, response.statut());
+        assertEquals(StatutModeration.PUBLIE, response.statut());
         assertEquals(4.5, entreprise.getNoteMoyenne());
         verify(entrepriseRepository).save(entreprise);
 
@@ -171,18 +171,18 @@ class AvisServiceTest {
         EvenementEntreprise.AvisModere donnees = (EvenementEntreprise.AvisModere) evenement.donnees();
         assertEquals(2L, donnees.avisId());
         assertEquals(1L, donnees.entrepriseId());
-        assertEquals(StatutModeration.APPROUVE, donnees.statut());
+        assertEquals(StatutModeration.PUBLIE, donnees.statut());
         assertEquals(4.5, donnees.noteMoyenne());
     }
 
     @Test
     void moderateRejectsAvisAndResetsAverageToZero() {
         Entreprise entreprise = entreprise(1L);
-        AvisEntreprise avis = avis(2L, entreprise, 5, StatutModeration.APPROUVE);
+        AvisEntreprise avis = avis(2L, entreprise, 5, StatutModeration.PUBLIE);
 
         when(avisEntrepriseRepository.findById(2L)).thenReturn(Optional.of(avis));
         when(avisEntrepriseRepository.saveAndFlush(avis)).thenReturn(avis);
-        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.APPROUVE)).thenReturn(List.of());
+        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.PUBLIE)).thenReturn(List.of());
         when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(entreprise));
         when(entrepriseRepository.save(entreprise)).thenReturn(entreprise);
 
@@ -196,15 +196,15 @@ class AvisServiceTest {
     @Test
     void moderateDoesNotPublishEventWhenStatusIsUnchanged() {
         Entreprise entreprise = entreprise(1L);
-        AvisEntreprise avis = avis(2L, entreprise, 5, StatutModeration.APPROUVE);
+        AvisEntreprise avis = avis(2L, entreprise, 5, StatutModeration.PUBLIE);
 
         when(avisEntrepriseRepository.findById(2L)).thenReturn(Optional.of(avis));
         when(avisEntrepriseRepository.saveAndFlush(avis)).thenReturn(avis);
-        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.APPROUVE))
+        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.PUBLIE))
                 .thenReturn(List.of(avis));
         when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(entreprise));
 
-        avisService.moderate(2L, new ModerationRequest(StatutModeration.APPROUVE));
+        avisService.moderate(2L, new ModerationRequest(StatutModeration.PUBLIE));
 
         verify(applicationEventPublisher, never()).publishEvent(any(EvenementEntreprise.class));
     }
@@ -229,7 +229,7 @@ class AvisServiceTest {
         when(avisEntrepriseRepository.findById(2L)).thenReturn(Optional.empty());
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-                avisService.moderate(2L, new ModerationRequest(StatutModeration.APPROUVE))
+                avisService.moderate(2L, new ModerationRequest(StatutModeration.PUBLIE))
         );
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
@@ -238,11 +238,11 @@ class AvisServiceTest {
     @Test
     void deleteAvisRecalculatesAverage() {
         Entreprise entreprise = entreprise(1L);
-        AvisEntreprise avis = avis(2L, entreprise, 5, StatutModeration.APPROUVE);
+        AvisEntreprise avis = avis(2L, entreprise, 5, StatutModeration.PUBLIE);
 
         when(avisEntrepriseRepository.findById(2L)).thenReturn(Optional.of(avis));
-        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.APPROUVE))
-                .thenReturn(List.of(avis(3L, entreprise, 3, StatutModeration.APPROUVE)));
+        when(avisEntrepriseRepository.findByEntreprise_IdAndStatut(1L, StatutModeration.PUBLIE))
+                .thenReturn(List.of(avis(3L, entreprise, 3, StatutModeration.PUBLIE)));
         when(entrepriseRepository.findById(1L)).thenReturn(Optional.of(entreprise));
         when(entrepriseRepository.save(entreprise)).thenReturn(entreprise);
 

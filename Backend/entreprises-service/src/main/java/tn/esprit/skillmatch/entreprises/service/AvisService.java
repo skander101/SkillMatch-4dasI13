@@ -116,7 +116,7 @@ public class AvisService {
         Entreprise entreprise = entrepriseRepository.findById(entrepriseId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entreprise introuvable"));
 
-        double moyenne = avisEntrepriseRepository.findByEntreprise_IdAndStatut(entrepriseId, StatutModeration.APPROUVE)
+        double moyenne = avisEntrepriseRepository.findByEntreprise_IdAndStatut(entrepriseId, StatutModeration.PUBLIE)
                 .stream()
                 .mapToInt(AvisEntreprise::getNote)
                 .average()

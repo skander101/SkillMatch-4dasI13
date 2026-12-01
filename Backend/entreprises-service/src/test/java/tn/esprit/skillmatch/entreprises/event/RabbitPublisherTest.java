@@ -22,7 +22,7 @@ class RabbitPublisherTest {
     void publishSendsEventOnExpectedExchangeAndRoutingKey() throws AmqpException {
         RecordingRabbitTemplate rabbitTemplate = new RecordingRabbitTemplate();
         RabbitPublisher publisher = new RabbitPublisher(rabbitTemplate, "test.events");
-        EvenementEntreprise event = EvenementEntreprise.avisModere(donnees(StatutModeration.APPROUVE, 4.5));
+        EvenementEntreprise event = EvenementEntreprise.avisModere(donnees(StatutModeration.PUBLIE, 4.5));
 
         publisher.publish(event);
 

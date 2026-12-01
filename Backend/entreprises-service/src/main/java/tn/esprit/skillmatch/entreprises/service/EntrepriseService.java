@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.entreprises.service;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,6 +62,7 @@ public class EntrepriseService {
     private EntrepriseResponse toResponse(Entreprise entreprise) {
         return new EntrepriseResponse(
                 entreprise.getId(),
+                entreprise.getRecruteurId(),
                 entreprise.getNom(),
                 entreprise.getSecteur(),
                 entreprise.getVille(),

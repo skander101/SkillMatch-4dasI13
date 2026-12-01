@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import tn.esprit.skillmatch.entreprises.entity.StatutModeration;
 
 public record ModerationRequest(
-        @Schema(description = "Nouveau statut de modération", example = "APPROUVE", allowableValues = {"APPROUVE", "REJETE"})
+        @Schema(description = "Nouveau statut de modération", example = "PUBLIE", allowableValues = {"PUBLIE", "REJETE"})
         @NotNull StatutModeration statut
 ) {
 }

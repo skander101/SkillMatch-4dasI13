@@ -8,17 +8,24 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "entreprises")
+@Table(
+        name = "entreprises",
+        uniqueConstraints = @UniqueConstraint(name = "uk_entreprise_recruteur", columnNames = "recruteur_id")
+)
 public class Entreprise {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "recruteur_id")
+    private Long recruteurId;
 
     @Column(nullable = false)
     private String nom;
@@ -55,6 +62,14 @@ public class Entreprise {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getRecruteurId() {
+        return recruteurId;
+    }
+
+    public void setRecruteurId(Long recruteurId) {
+        this.recruteurId = recruteurId;
     }
 
     public String getNom() {

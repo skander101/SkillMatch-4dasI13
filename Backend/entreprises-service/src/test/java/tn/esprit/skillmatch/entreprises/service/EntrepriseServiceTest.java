@@ -38,7 +38,7 @@ class EntrepriseServiceTest {
         });
 
         EntrepriseResponse response = entrepriseService.create(
-                new EntrepriseRequest("TechNova", "Informatique", "Tunis", "Recrutement tech")
+                new EntrepriseRequest(10L, "TechNova", "Informatique", "Tunis", "Recrutement tech")
         );
 
         assertEquals(1L, response.id());
@@ -51,7 +51,7 @@ class EntrepriseServiceTest {
         when(entrepriseRepository.findById(99L)).thenReturn(Optional.empty());
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-                entrepriseService.update(99L, new EntrepriseRequest("Nouveau", "IT", "Sfax", null))
+                entrepriseService.update(99L, new EntrepriseRequest(10L, "Nouveau", "IT", "Sfax", null))
         );
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
