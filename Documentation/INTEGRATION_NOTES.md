@@ -87,6 +87,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 6fbba80 feat(frontend): enforce role guards on restricted views
 - 0f7213e docs: integration audit
 - 1db3fb7 docs: update README for canonical /api and notifications
+- 0335d58 chore(scripts): add end-to-end smoke test script
 
 ## Audit 2026-12-01
 
