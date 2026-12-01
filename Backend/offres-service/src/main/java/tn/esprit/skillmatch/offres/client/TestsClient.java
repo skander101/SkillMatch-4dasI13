@@ -26,14 +26,14 @@ public class TestsClient {
 
     public boolean aReussi(Long userId, Long testId, String authorization) {
         try {
-            Boolean passed = client.get().uri(uriBuilder -> uriBuilder
-                            .path("/skillmatch/tests/passed")
+            CheckResult result = client.get().uri(uriBuilder -> uriBuilder
+                            .path("/api/results/check")
                             .queryParam("userId", userId)
                             .queryParam("testId", testId)
                             .build())
                     .header("Authorization", authorization)
-                    .retrieve().body(Boolean.class);
-            return Boolean.TRUE.equals(passed);
+                    .retrieve().body(CheckResult.class);
+            return result != null && result.reussi();
         } catch (RestClientResponseException e) {
             if (e.getStatusCode().value() == 404) return false;
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service tests indisponible");
@@ -41,4 +41,6 @@ public class TestsClient {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service tests indisponible");
         }
     }
+
+    private record CheckResult(boolean reussi) {}
 }

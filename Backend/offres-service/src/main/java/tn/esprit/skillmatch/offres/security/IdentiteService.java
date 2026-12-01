@@ -67,7 +67,7 @@ public class IdentiteService {
         try {
 
             // Envoie une requête GET avec le token JWT.
-            identite = client.get().uri("/skillmatch/auth/me").header("Authorization", authorization)
+            identite = client.get().uri("/api/users/me").header("Authorization", authorization)
 
                 // Récupère les informations de l'utilisateur connecté.
                 .retrieve().body(Identite.class);
@@ -157,7 +157,7 @@ public class IdentiteService {
         try {
 
             // Envoie une requête GET avec l'identifiant et le JWT.
-            utilisateur = client.get().uri("/skillmatch/utilisateurs/{id}", id).header("Authorization", authorization)
+            utilisateur = client.get().uri("/api/users/{id}", id).header("Authorization", authorization)
 
                 // Récupère les informations de l'utilisateur demandé.
                 .retrieve().body(Identite.class);

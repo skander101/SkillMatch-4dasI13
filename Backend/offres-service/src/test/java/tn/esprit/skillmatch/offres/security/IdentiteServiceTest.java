@@ -30,7 +30,7 @@ class IdentiteServiceTest { // JWT réellement signé ; le serveur commun est si
         code = 200; // Succès par défaut.
         reponse = "{\"id\":7,\"nom\":\"Test\",\"email\":\"test@example.invalid\",\"role\":\"RECRUTEUR\"}"; // Identité serveur.
         serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0); // Le système choisit un port libre.
-        serveur.createContext("/skillmatch", echange -> { // Répond aux routes auth et utilisateurs.
+        serveur.createContext("/api", echange -> { // Répond aux routes /api/users.
             appels.incrementAndGet(); // Compte les demandes.
             authorizationRecue = echange.getRequestHeaders().getFirst("Authorization"); // Vérifie la transmission du JWT.
             byte[] contenu = reponse.getBytes(StandardCharsets.UTF_8); // Encode le JSON.

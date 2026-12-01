@@ -75,6 +75,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - d174ff0 docs: integration audit
 - df1a956 feat(commun): add notification persistence and RabbitMQ consumers
 - 03538a9 refactor(errors): standardize application/problem+json responses
+- ae35231 fix(commun): update admin interceptor to /api/users/**
 
 ## Audit 2026-12-01
 
