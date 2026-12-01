@@ -72,6 +72,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - bdd5a88 refactor(entreprises): migrate to canonical /api paths
 - c56dee7 refactor(alertes): migrate to canonical /api paths
 - 34d438d refactor(messagerie): migrate to canonical /api paths
+- d174ff0 docs: integration audit
 
 ## Audit 2026-12-01
 
