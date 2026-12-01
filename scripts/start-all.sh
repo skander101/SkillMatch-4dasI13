@@ -109,12 +109,18 @@ done
 # 3. Start API Gateway
 start_process "api-gateway" "$ROOT_DIR/Backend/api-gateway" mvn -q spring-boot:run
 
-# 4. Start Angular Frontend
+# 4. Start Angular Frontend (ensure Node >= 20 via nvm if system node is older)
+if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
+  # shellcheck disable=SC1091
+  source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+  nvm use 22 >/dev/null 2>&1 || nvm use 20 >/dev/null 2>&1 || true
+fi
+
 if [[ ! -d "$ROOT_DIR/Frontend/node_modules" ]]; then
   echo "[FRONTEND] Installing npm dependencies..."
   (cd "$ROOT_DIR/Frontend" && npm install)
 fi
-start_process "frontend" "$ROOT_DIR/Frontend" npm start
+start_process "frontend" "$ROOT_DIR/Frontend" npx ng serve --port 4200
 
 echo ""
 echo "=== SkillMatch stack launching ==="
