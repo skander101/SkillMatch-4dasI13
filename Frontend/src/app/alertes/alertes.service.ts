@@ -9,8 +9,8 @@ import { Alerte, AlerteRequest, Favori } from './alertes.model';
 export class AlertesService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
-  private readonly alertsUrl = `${this.apiUrl}/skillmatch/alerts`;
-  private readonly favoritesUrl = `${this.apiUrl}/skillmatch/favorites`;
+  private readonly alertsUrl = `${this.apiUrl}/api/alerts`;
+  private readonly favoritesUrl = `${this.apiUrl}/api/favorites`;
 
   /** Favoris du candidat connecté, partagés entre la liste des offres (bouton ♡) et la page « Mes favoris ». */
   readonly favoris = signal<Favori[]>([]);

@@ -19,7 +19,7 @@ import tn.esprit.skillmatch.alertes.service.FavoriService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/favorites")
+@RequestMapping("/api/favorites")
 public class FavoriController {
 
     private final FavoriService favoriService;

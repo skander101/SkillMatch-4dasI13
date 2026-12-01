@@ -33,7 +33,7 @@ public class OffresClient {
         OffreDto offre;
         try {
             offre = restClient.get()
-                    .uri("/skillmatch/offers/{id}", offerId)
+                    .uri("/api/offers/{id}", offerId)
                     .retrieve()
                     .body(OffreDto.class);
         } catch (HttpClientErrorException.NotFound exception) {

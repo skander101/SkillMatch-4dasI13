@@ -26,7 +26,7 @@ public class CommunClient {
     public Long fetchUserId(String authorization) {
         try {
             UtilisateurDto user = restClient.get()
-                    .uri("/skillmatch/auth/me")
+                    .uri("/api/users/me")
                     .header(HttpHeaders.AUTHORIZATION, authorization)
                     .retrieve()
                     .body(UtilisateurDto.class);

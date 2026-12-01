@@ -29,28 +29,28 @@ public class AdminController {
         this.favoriService = favoriService;
     }
 
-    @GetMapping("/skillmatch/alerts/admin")
+    @GetMapping("/api/alerts/admin")
     public List<AlerteResponse> findAllAlertes() {
         return alerteService.findAll();
     }
 
-    @PutMapping("/skillmatch/alerts/admin/{id}/active")
+    @PutMapping("/api/alerts/admin/{id}/active")
     public AlerteResponse changeActive(@PathVariable Long id, @Valid @RequestBody ActiveRequest request) {
         return alerteService.adminChangeActive(id, request.active());
     }
 
-    @DeleteMapping("/skillmatch/alerts/admin/{id}")
+    @DeleteMapping("/api/alerts/admin/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAlerte(@PathVariable Long id) {
         alerteService.adminDelete(id);
     }
 
-    @GetMapping("/skillmatch/favorites/admin")
+    @GetMapping("/api/favorites/admin")
     public List<FavoriResponse> findAllFavoris() {
         return favoriService.findAll();
     }
 
-    @DeleteMapping("/skillmatch/favorites/admin/{id}")
+    @DeleteMapping("/api/favorites/admin/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteFavori(@PathVariable Long id) {
         favoriService.adminDelete(id);

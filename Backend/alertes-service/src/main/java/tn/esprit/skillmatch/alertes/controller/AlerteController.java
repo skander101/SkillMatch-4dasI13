@@ -21,7 +21,7 @@ import tn.esprit.skillmatch.alertes.service.AlerteService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/alerts")
+@RequestMapping("/api/alerts")
 public class AlerteController {
 
     private final AlerteService alerteService;

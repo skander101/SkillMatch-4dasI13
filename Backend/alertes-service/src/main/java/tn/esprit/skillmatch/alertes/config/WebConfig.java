@@ -10,8 +10,8 @@ import tn.esprit.skillmatch.alertes.security.CandidatInterceptor;
 public class WebConfig implements WebMvcConfigurer {
 
     private static final String[] ADMIN_PATHS = {
-            "/skillmatch/alerts/admin", "/skillmatch/alerts/admin/**",
-            "/skillmatch/favorites/admin", "/skillmatch/favorites/admin/**"
+            "/api/alerts/admin", "/api/alerts/admin/**",
+            "/api/favorites/admin", "/api/favorites/admin/**"
     };
 
     private final CandidatInterceptor candidatInterceptor;
@@ -29,7 +29,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns(ADMIN_PATHS);
         // Front office : rôle CANDIDAT
         registry.addInterceptor(candidatInterceptor)
-                .addPathPatterns("/skillmatch/alerts/**", "/skillmatch/favorites/**")
+                .addPathPatterns("/api/alerts/**", "/api/favorites/**")
                 .excludePathPatterns(ADMIN_PATHS);
     }
 }
