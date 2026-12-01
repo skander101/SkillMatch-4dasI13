@@ -67,4 +67,5 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 - 4eccd78 refactor(commun): migrate to canonical /api paths
 - 514f567 refactor(offres): migrate to canonical /api paths
+- 3e7a4fc refactor(infra): remove config-server and fix offres-service build
 

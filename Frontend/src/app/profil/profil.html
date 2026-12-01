@@ -36,7 +36,7 @@
     @if (loading()) {
       <div class="state-card">
         <span class="loader"></span>
-        <p>Chargement de votre profil depuis <code>/skillmatch/profiles/me</code>…</p>
+        <p>Chargement de votre profil depuis <code>/api/profiles/me</code>…</p>
       </div>
     } @else {
       @if (error()) {
@@ -141,8 +141,8 @@
         </div>
 
         <p class="api-note">
-          Données lues via <code>GET /skillmatch/profiles/me</code> et enregistrées via
-          <code>PUT /skillmatch/profiles/me</code>.
+          Données lues via <code>GET /api/profiles/me</code> et enregistrées via
+          <code>PUT /api/profiles/me</code>.
         </p>
       </form>
     }

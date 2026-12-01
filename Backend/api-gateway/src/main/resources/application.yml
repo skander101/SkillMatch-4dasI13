@@ -92,11 +92,7 @@ spring:
         - id: profils
           uri: lb://profils-service
           predicates:
-            - Path=/skillmatch/profiles/**
-        - id: profils-cv
-          uri: lb://profils-service
-          predicates:
-            - Path=/skillmatch/cvs/**
+            - Path=/api/profiles/**
         - id: tests-service
           uri: lb://tests-service
           predicates:

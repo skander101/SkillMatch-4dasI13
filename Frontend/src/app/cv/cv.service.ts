@@ -7,15 +7,15 @@ import { Cv } from './cv.model';
 @Injectable({ providedIn: 'root' })
 export class CvService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/skillmatch/profiles/me/cv`;
-  private readonly allUrl = `${environment.apiUrl}/skillmatch/profiles/cvs`;
+  private readonly baseUrl = `${environment.apiUrl}/api/profiles/me/cv`;
+  private readonly allUrl = `${environment.apiUrl}/api/profiles/cvs`;
 
   listAll(): Observable<Cv[]> {
     return this.http.get<Cv[]>(this.allUrl);
   }
 
   deleteByAdmin(cvId: number): Observable<void> {
-    return this.http.delete<void>(`${environment.apiUrl}/skillmatch/profiles/cv/${cvId}`);
+    return this.http.delete<void>(`${environment.apiUrl}/api/profiles/cv/${cvId}`);
   }
 
   list(): Observable<Cv[]> {

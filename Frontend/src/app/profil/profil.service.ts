@@ -7,7 +7,7 @@ import { CreateProfilRequest, Profil, ProfilCompleteness, ProfilUpdate } from '.
 @Injectable({ providedIn: 'root' })
 export class ProfilService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/skillmatch/profiles`;
+  private readonly baseUrl = `${environment.apiUrl}/api/profiles`;
 
   getMe(): Observable<Profil> {
     return this.http.get<Profil>(`${this.baseUrl}/me`);

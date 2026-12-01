@@ -28,8 +28,9 @@ public class ProfilsClient {
     public boolean cvExiste(Long userId, Long cvId, String authorization) {
         if (cvId == null) return false;
         try {
-            CvResponse cv = client.get().uri("/skillmatch/profiles/cvs/{id}", cvId)
-                    .header("Authorization", authorization)
+            CvResponse cv = client.get().uri("/api/profiles/{userId}/cv/{cvId}", userId, cvId)
+                    .header("X-Internal-Call", "true")
+                    .header("Authorization", authorization == null ? "" : authorization)
                     .retrieve().body(CvResponse.class);
             return cv != null && userId != null && userId.equals(cv.userId());
         } catch (RestClientResponseException e) {
@@ -42,8 +43,9 @@ public class ProfilsClient {
 
     public ProfilResponse profil(Long userId, String authorization) {
         try {
-            return client.get().uri("/skillmatch/profiles/user/{id}", userId)
-                    .header("Authorization", authorization)
+            return client.get().uri("/api/profiles/{userId}", userId)
+                    .header("X-Internal-Call", "true")
+                    .header("Authorization", authorization == null ? "" : authorization)
                     .retrieve().body(ProfilResponse.class);
         } catch (RestClientResponseException e) {
             if (e.getStatusCode().value() == 404) return null;

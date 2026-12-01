@@ -17,7 +17,7 @@ import tn.esprit.skillmatch.profils.service.ProfilService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch")
+@RequestMapping("/api")
 public class CVController {
 
     private final ProfilService profilService;
@@ -45,7 +45,13 @@ public class CVController {
     }
 
     @GetMapping("/profiles/{userId}/cv/{cvId}")
-    public CVResponse cvParUtilisateur(@PathVariable Long userId, @PathVariable Long cvId) {
+    public CVResponse cvParUtilisateur(@RequestAttribute("role") String role,
+                                       @PathVariable Long userId,
+                                       @PathVariable Long cvId) {
+        if (!"INTERNAL".equals(role) && !"ADMIN".equals(role) && !"RECRUTEUR".equals(role)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Accès réservé aux appels internes");
+        }
         return profilService.findCV(userId, cvId);
     }
 }

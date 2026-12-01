@@ -23,7 +23,7 @@
     @if (loading()) {
       <div class="state-card">
         <span class="loader"></span>
-        <p>Chargement de vos CV depuis <code>/skillmatch/profiles/me/cv</code>…</p>
+        <p>Chargement de vos CV depuis <code>/api/profiles/me/cv</code>…</p>
       </div>
     } @else {
       @if (error()) {
@@ -75,7 +75,7 @@
       </section>
 
       <p class="api-note">
-        Liste via <code>GET /skillmatch/profiles/me/cv</code>, dépôt via
+        Liste via <code>GET /api/profiles/me/cv</code>, dépôt via
         <code>POST</code> et suppression via <code>DELETE</code>. Le backend ne fournit pas encore d’URL de téléchargement.
       </p>
     }

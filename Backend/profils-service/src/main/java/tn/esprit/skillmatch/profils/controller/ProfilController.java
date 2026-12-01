@@ -23,7 +23,7 @@ import tn.esprit.skillmatch.profils.service.ProfilService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/profiles")
+@RequestMapping("/api/profiles")
 public class ProfilController {
 
     private final ProfilService profilService;
@@ -82,7 +82,10 @@ public class ProfilController {
 
     @GetMapping("/{userId}")
     public ProfilResponse parUtilisateur(@RequestAttribute("role") String role, @PathVariable Long userId) {
-        exigerRole(role);
+        if (!"RECRUTEUR".equals(role) && !"ADMIN".equals(role) && !"INTERNAL".equals(role)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Accès réservé aux recruteurs ou appels internes");
+        }
         return profilService.findByUserId(userId);
     }
 
