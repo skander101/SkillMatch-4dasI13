@@ -18,6 +18,8 @@ import { CvService } from '../cv/cv.service';
 import { TestsBackoffice } from '../tests/backoffice-tests';
 import { BackofficeAlertes } from '../alertes/backoffice-alertes';
 import { OffreResume } from '../alertes/frontoffice-alertes';
+import { SupervisionScope } from '../messagerie/messagerie.models';
+import { MessagerieAdmin } from './messagerie-admin/messagerie-admin';
 
 interface SideItem {
   id: string;
@@ -52,7 +54,7 @@ type PendingDelete =
 @Component({
   selector: 'app-back-office',
   standalone: true,
-  imports: [CommonModule, Offres, Candidatures, TestsBackoffice, BackofficeAlertes, ConfirmDialog],
+  imports: [CommonModule, Offres, Candidatures, TestsBackoffice, BackofficeAlertes, ConfirmDialog, MessagerieAdmin],
   templateUrl: './backoffice.html',
   styleUrl: './backoffice.css'
 })
@@ -231,6 +233,8 @@ export class BackOffice implements OnInit {
     }
   };
   readonly activeSection = signal('offres');
+  readonly messagerieScope = signal<SupervisionScope>('TOUTES');
+  readonly messagerieNav = signal(0);
   readonly sidebarOpen = signal(typeof window === 'undefined' ? true : window.innerWidth > 1180);
   readonly openNav = signal<string | null>(null);
   readonly notificationsOpen = signal(false);
@@ -686,11 +690,15 @@ export class BackOffice implements OnInit {
   formatNote(note: number): string { return note.toFixed(2).replace('.', ','); }
 
   toggleSidebar(): void { this.sidebarOpen.update((open) => !open); }
-  selectSection(id: string): void {
+  selectSection(id: string, label?: string): void {
     this.activeSection.set(id);
     this.query.set('');
     this.closeNav();
     if (id === 'avis-a-moderer' && !this.avisLoaded() && !this.avisLoading()) { this.loadPendingAvis(); }
+    if (id === 'messagerie') {
+      this.messagerieScope.set(label === 'Messages signalés' ? 'SIGNALEES' : 'TOUTES');
+      this.messagerieNav.update((tick) => tick + 1);
+    }
   }
   toggleNav(id: string): void { this.openNav.update((current) => current === id ? null : id); }
   isGroupActive(group: SideGroup): boolean { return group.children.some((child) => child.id === this.activeSection()) || this.openNav() === group.id; }

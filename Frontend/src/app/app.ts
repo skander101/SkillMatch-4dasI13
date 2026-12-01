@@ -15,6 +15,7 @@ import { EntrepriseService } from './entreprises/entreprise.service';
 import { AlertesService } from './alertes/alertes.service';
 import { AlertesView, FrontofficeAlertes, OffreResume } from './alertes/frontoffice-alertes';
 import { OffreService } from './offres/offre.service';
+import { MessagerieComponent } from './messagerie/messagerie';
 
 interface NavService {
   id: string;
@@ -26,7 +27,7 @@ interface NavService {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests, FrontofficeAlertes],
+  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests, FrontofficeAlertes, MessagerieComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -132,6 +133,7 @@ export class App implements OnInit {
     if (role === 'RECRUTEUR' || role === 'ADMIN') return ['Tests disponibles', 'Vérifier une réussite'];
     return ['Tests disponibles'];
   });
+  readonly messagerieOpen = signal(false);
   readonly authEmail = signal('');
   readonly authPassword = signal('');
   readonly authName = signal('');
@@ -205,7 +207,7 @@ export class App implements OnInit {
     this.showMessage(`${notif.title} — ${notif.detail}`);
   }
   onNavAction(serviceId: string, label: string): void {
-    this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);
+    this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);this.messagerieOpen.set(false);
     if (serviceId === 'alertes') { this.onAlertesAction(label); return; }
     if (serviceId === 'tests') {
       const vue = label === 'Mes résultats' ? 'resultats'
@@ -229,6 +231,16 @@ export class App implements OnInit {
       this.showMessage(`${service?.full ?? serviceId} · ${label} — annuaire public connecté à l'API.`);
       return;
     }
+    if (serviceId === 'messagerie') {
+      if (!this.isLoggedIn()) {
+        this.openAuth('connexion');
+        this.showMessage('Connectez-vous pour accéder à la messagerie.');
+        return;
+      }
+      this.backOfficeOpen.set(false);
+      this.messagerieOpen.set(true);
+      return;
+    }
     this.showMessage(`${service?.full ?? serviceId} · ${label} — à brancher sur l'API Spring Boot.`);
   }
   openTests(vue: FrontofficeTestsView): void {
@@ -240,6 +252,7 @@ export class App implements OnInit {
   openHome(): void {
     this.alertesView.set(null);
     this.testsView.set(null);
+    this.messagerieOpen.set(false);
     window.scrollTo(0, 0);
   }
   private onAlertesAction(label: string): void {
@@ -456,14 +469,21 @@ export class App implements OnInit {
     this.alertesView.set(null);
     this.offresResume.set([]);
     this.testsView.set(null);
+    this.messagerieOpen.set(false);
     this.naviguer('accueil');
     this.showMessage('Vous êtes déconnecté.');
+  }
+
+  goHome(event?: Event): void {
+    event?.preventDefault();
+    this.openHome();
   }
 
   openBackOffice(): void {
     this.backOfficeOpen.set(true);
     this.profileOpen.set(false);
     this.cvOpen.set(false);
+    this.messagerieOpen.set(false);
   }
 
   closeBackOffice(): void { this.backOfficeOpen.set(false); }

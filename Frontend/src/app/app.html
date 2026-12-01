@@ -8,12 +8,12 @@
   } @else {
 <header class="site-header">
   <div class="wrap nav-wrap">
-    <a [href]="isLoggedIn() ? '#offres' : '#accueil'" class="brand" aria-label="SkillMatch Accueil" (click)="openHome()">
+    <a [href]="isLoggedIn() ? '#offres' : '#accueil'" class="brand" aria-label="SkillMatch Accueil" (click)="goHome($event)">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 36" fill="none"><circle cx="17" cy="10" r="7" fill="#0A8D52"/><circle cx="32" cy="13" r="5.5" fill="#0B5E38"/><circle cx="6.5" cy="14" r="4.5" fill="#18B66E"/><path d="M4 31c0-8.4 5.2-12.8 13-12.8S30 22.6 30 31v3H4v-3Z" fill="#078046"/><path d="M25.5 32.5v-3.4c0-5.2-1.6-8.4-3.5-10.6 7.9-3 17 1.9 17 10.1v3.9H25.5Z" fill="#075A34"/><path d="M.5 31v-2.5c0-4 1.5-6.4 4.3-7.8C2.8 24 3 27.5 3 31H.5Z" fill="#19B66D"/></svg></span>
       <span>Skill<span>Match</span></span>
     </a>
     <nav class="nav-links" aria-label="Navigation principale" (click)="$event.stopPropagation()">
-      <a [class.active]="!testsView() && !alertesView()" href="#accueil" (click)="openHome()">Accueil</a>
+      <a [class.active]="!testsView() && !alertesView() && !messagerieOpen()" href="#accueil" (click)="goHome($event)">Accueil</a>
       @for (service of navServices; track service.id) {
         <div class="nav-service">
           <button type="button" class="nav-trigger" [class.open]="openNav() === service.id" [class.current]="(service.id === 'tests' && !!testsView()) || (service.id === 'alertes' && !!alertesView())" [class.module-actif]="service.id === 'offres' && isLoggedIn()" [attr.aria-expanded]="openNav() === service.id" aria-haspopup="true" [attr.aria-controls]="'nav-' + service.id" (click)="toggleNav(service.id)">{{ service.id === 'offres' ? 'Offres & candidatures' : service.label }} <span class="caret" aria-hidden="true">▾</span></button>
@@ -59,7 +59,9 @@
   }
 </header>
 <main>
-  @if (alertesView(); as vue) {
+  @if (messagerieOpen()) {
+    <app-messagerie />
+  } @else if (alertesView(); as vue) {
     <app-alertes-frontoffice [vue]="vue" [offres]="offresResume()" (vueChange)="alertesView.set($event)" (connexion)="openAuth('connexion')" (voirOffres)="showOffers()" />
   } @else if (testsView(); as vue) {
     <app-tests-frontoffice [vue]="vue" (vueChange)="testsView.set($event)" (connexion)="openAuth('connexion')" />

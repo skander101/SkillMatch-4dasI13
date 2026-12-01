@@ -19,8 +19,13 @@ spring:
               - PUT
               - DELETE
               - OPTIONS
+              - PATCH
             allowedHeaders:
               - "*"
+            allowCredentials: false
+            maxAge: 3600
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
       routes:
         - id: OFFRES-SWAGGER
           uri: lb://offres-service
@@ -68,6 +73,10 @@ spring:
           uri: ${ALERTES_SERVICE_URL:http://localhost:8085}
           predicates:
             - Path=/skillmatch/alerts/**,/skillmatch/favorites/**
+        - id: commun-annuaire
+          uri: ${COMMUN_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/skillmatch/annuaire/**
 
 springdoc:
   swagger-ui:

@@ -19,10 +19,15 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-11-30: Added `/skillmatch/alerts/**` and `/skillmatch/favorites/**` gateway routes and their env vars. Canonical `/api` normalization now also covers alerts/favorites.
 - 2026-11-30: Reconciled the duplicate Docker Compose files into `compose.yaml`: kept the existing local RabbitMQ ports/credentials and added Amir's MySQL/phpMyAdmin profile and database initialization script. `docker-compose.yml` was removed to avoid two competing compose projects.
 - 2026-11-30: Kept the new CI workflow (backend Maven matrix + Angular build) with Java 17 matching the Maven poms.
+- 2026-12-01: Merged the messagerie frontend into the existing app shell instead of replacing it: offres, candidatures, profils/CV, tests, alertes/favoris, entreprises/avis, authentication, and back office are preserved, and the `messagerie` module is available in both the front office and back office. The branch's fake `Job` list was not reintroduced.
+- 2026-12-01: Kept the back-office side-foot user name and `(deconnexion)` action alongside the messagerie admin section; did not restore public `ADMIN` registration.
+- 2026-12-01: Added `/skillmatch/annuaire/**` gateway route for the new `commun-service` annuaire API while keeping all existing `/skillmatch` routes, springdoc, Eureka, and management settings.
+- 2026-12-01: Kept messagerie calling `messagerie-service` directly at `http://localhost:8086` as designed in the branch; routing it through the gateway remains deferred to the API unification phase.
+- 2026-12-01: Kept the messagerie backup SQL ignore rule and the local SQLite/backup artifacts out of version control.
 
 ## Deferred work
 
-- Normalize all gateway routes and frontend service URLs to the dossier's `/api` contract; tests-service currently uses `/api/tests` and `/api/results`, while existing modules, entreprises/avis, alerts, and favorites use `/skillmatch`.
+- Normalize all gateway routes and frontend service URLs to the dossier's `/api` contract; tests-service currently uses `/api/tests` and `/api/results`, while existing modules, entreprises/avis, alerts, favorites, and annuaire use `/skillmatch`. Messagerie still calls `http://localhost:8086` directly and should also be routed through the gateway.
 
 ## Verification log
 
@@ -38,4 +43,6 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-11-30: Merged `origin/amir_alert+favoris` (`16236b3`) into `main`; resolved env, gateway, app shell, back-office, and README conflicts as unions. Added `alertes-service`, alert/favorite pages, admin tables, and CI workflow.
 - 2026-11-30: `Frontend/npm run build` passed after the Amir merge; `mvn -q test` passed in `alertes-service` (16 tests) and `api-gateway` (10 tests).
 - 2026-11-30: `docker compose config --quiet` passed after reconciling `compose.yaml` with the MySQL/phpMyAdmin profile.
+- 2026-12-01: Merged `origin/attia_meriem_messagerie` into `main`; resolved `.gitignore`, gateway CORS/routes, app shell, and back-office conflicts as unions. Added `messagerie-service`, frontend messagerie/admin modules, and the commun annuaire API.
+- 2026-12-01: `Frontend/npm run build` passed after the messagerie merge; `mvn -q test` passed in `messagerie-service`, `api-gateway`, and `commun-service`.
 

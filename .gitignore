@@ -64,3 +64,6 @@ Thumbs.db
 *.bak
 context.txt
 plan.txt
+
+# Sauvegarde locale de la base messagerie (ne pas versionner)
+messagerie_db_backup.sql
