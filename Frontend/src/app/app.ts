@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, HostListener, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './user/auth.service';
+import { NotificationItem, NotificationService } from './user/notification.service';
 import { Role } from './user/user.model';
 import { BackOffice } from './backoffice/backoffice';
 import { Offres } from './offres/offres';
@@ -96,13 +97,8 @@ export class App implements OnInit {
   readonly mobileNavOpen = signal(false);
   readonly navMessage = signal('');
   readonly notificationsOpen = signal(false);
-  readonly unreadCount = signal(4);
-  readonly notifications = [
-    { tag: 'CANDIDATURE', title: 'Candidature acceptée', detail: 'TechNova · Développeur Full Stack', time: 'il y a 2 h' },
-    { tag: 'TEST', title: 'Compétence validée', detail: 'Test Angular réussi · badge obtenu', time: 'hier' },
-    { tag: 'ALERTE', title: 'Nouvelle offre correspondante', detail: 'Data Analyst · Sfax', time: 'hier' },
-    { tag: 'MESSAGE', title: 'Nouveau message', detail: 'Talent RH vous a écrit', time: 'il y a 3 j' }
-  ];
+  readonly notifications = signal<NotificationItem[]>([]);
+  readonly unreadCount = computed(() => this.notifications().filter((n) => !n.lu).length);
   private navMessageTimer?: number;
   readonly searchTerm = signal('');
   readonly rechercheOffres = signal('');
@@ -111,6 +107,7 @@ export class App implements OnInit {
   readonly authMode = signal<'connexion' | 'inscription' | null>(null);
   readonly infoMessage = signal('');
   private readonly auth = inject(AuthService);
+  private readonly notificationService = inject(NotificationService);
   private readonly entrepriseService = inject(EntrepriseService);
   private readonly alertesApi = inject(AlertesService);
   private readonly offreService = inject(OffreService);
@@ -165,6 +162,9 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.loadEntreprises();
+    if (this.isLoggedIn()) {
+      this.loadNotifications();
+    }
     if (this.isCandidat()) {
       this.loadFavorites();
       this.loadOffresResume();
@@ -200,11 +200,40 @@ export class App implements OnInit {
   onDocumentClick(): void { this.closeNav();this.notificationsOpen.set(false); }
   @HostListener('document:keydown.escape')
   onEscape(): void { this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);this.closeModal(); }
-  toggleNotifications(): void { this.notificationsOpen.update((open) => !open);this.closeNav();this.mobileNavOpen.set(false); }
-  markAllRead(): void { this.unreadCount.set(0); }
-  onNotification(notif: { title: string; detail: string }): void {
+  toggleNotifications(): void {
+    this.notificationsOpen.update((open) => !open);
+    this.closeNav();
+    this.mobileNavOpen.set(false);
+    if (this.notificationsOpen() && this.isLoggedIn()) {
+      this.loadNotifications();
+    }
+  }
+  loadNotifications(): void {
+    if (!this.isLoggedIn()) {
+      this.notifications.set([]);
+      return;
+    }
+    this.notificationService.getMyNotifications().subscribe({
+      next: (items) => this.notifications.set(items),
+      error: () => {}
+    });
+  }
+  markAllRead(): void {
+    if (!this.isLoggedIn()) return;
+    this.notificationService.markAllAsRead().subscribe({
+      next: () => this.notifications.update((list) => list.map((n) => ({ ...n, lu: true }))),
+      error: () => {}
+    });
+  }
+  onNotification(notif: NotificationItem): void {
     this.notificationsOpen.set(false);
-    this.showMessage(`${notif.title} — ${notif.detail}`);
+    if (!notif.lu) {
+      this.notificationService.markAsRead(notif.id).subscribe({
+        next: (updated) => this.notifications.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
+        error: () => {}
+      });
+    }
+    this.showMessage(`${notif.type} — ${notif.message}`);
   }
   onNavAction(serviceId: string, label: string): void {
     this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);this.messagerieOpen.set(false);
@@ -446,6 +475,7 @@ export class App implements OnInit {
         this.authLoading.set(false);
         this.closeModal();
         if (this.isAdmin()) this.backOfficeOpen.set(true);
+        this.loadNotifications();
         if (this.isCandidat()) {
           this.loadFavorites();
           this.loadOffresResume();
@@ -462,6 +492,7 @@ export class App implements OnInit {
 
   logout(): void {
     this.auth.logout();
+    this.notifications.set([]);
     this.backOfficeOpen.set(false);
     this.profileOpen.set(false);
     this.cvOpen.set(false);

@@ -44,8 +44,10 @@
   @if (notificationsOpen()) {
     <div class="notif-panel" (click)="$event.stopPropagation()">
       <div class="notif-head"><b>Notifications</b><button type="button" (click)="markAllRead()">Tout marquer comme lu</button></div>
-      @for (notif of notifications; track notif.title) {
-        <button type="button" class="notif-item" (click)="onNotification(notif)"><span class="notif-tag">{{ notif.tag }}</span><span><b>{{ notif.title }}</b><small>{{ notif.detail }}</small><em>{{ notif.time }}</em></span></button>
+      @for (notif of notifications(); track notif.id) {
+        <button type="button" class="notif-item" (click)="onNotification(notif)"><span class="notif-tag">{{ notif.type }}</span><span><b>{{ notif.lu ? notif.type : 'Nouveau · ' + notif.type }}</b><small>{{ notif.message }}</small><em>{{ notif.date ? notif.date.slice(0, 16).replace('T', ' ') : '' }}</em></span></button>
+      } @empty {
+        <div class="notif-item"><span><small>Aucune notification pour le moment.</small></span></div>
       }
     </div>
   }
