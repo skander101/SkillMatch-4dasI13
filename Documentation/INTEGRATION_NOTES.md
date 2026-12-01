@@ -81,6 +81,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 86a2b69 fix(tests): migrate ClientIdentite path to /api/users/me
 - 4abcf5c fix(messagerie): migrate internal client paths to /api
 - ec0af53 feat(frontend): wire notification bell to /api/notifications
+- abd1170 feat(commun): add user role and active status endpoints
 
 ## Audit 2026-12-01
 

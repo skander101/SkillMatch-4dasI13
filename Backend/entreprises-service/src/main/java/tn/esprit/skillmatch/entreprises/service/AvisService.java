@@ -45,6 +45,14 @@ public class AvisService {
     }
 
     @Transactional(readOnly = true)
+    public List<AvisResponse> findPending() {
+        return avisEntrepriseRepository.findByStatutOrderByDateCreationDesc(StatutModeration.EN_ATTENTE)
+                .stream()
+                .map(avisMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<AvisResponse> findByEntreprise(Long entrepriseId) {
         if (!entrepriseRepository.existsById(entrepriseId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Entreprise introuvable");
