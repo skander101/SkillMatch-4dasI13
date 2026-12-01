@@ -1,5 +1,5 @@
 server:
-  port: ${CONFIG_SERVER_PORT:8888}
+  port: ${CONFIG_SERVER_PORT:8889}
   address: 127.0.0.1 # Serveur local de développement.
 
 spring:

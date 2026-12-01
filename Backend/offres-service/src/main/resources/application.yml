@@ -4,8 +4,6 @@ server:
 spring:
   application:
     name: offres-service
-  config:
-    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8889}"
   cloud:
     config:
       request-connect-timeout: 2000
