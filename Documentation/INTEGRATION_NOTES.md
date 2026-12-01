@@ -96,6 +96,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 7050b38 fix(gateway): restore login routing and CORS on 8090
 - 17cc424 fix(entreprises): reviews listing 500
 - 3dba066 fix(entreprises): map avis columns, fix reviews listing
+- 0fd47db fix(frontend): render company reviews from the /api response
 
 ## Audit 2026-12-01
 
