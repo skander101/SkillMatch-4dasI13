@@ -72,7 +72,7 @@ class OffreControllerTest { // Teste contrôleur, validations et vrai service en
     void jwtAbsentRetourne401() throws Exception { // Le service refuse une demande anonyme.
         when(identites.courante(null)).thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise")); // Réponse de l'identité.
         mvc.perform(get("/api/offers")).andExpect(status().isUnauthorized()) // Code 401.
-                .andExpect(jsonPath("$.message").value("Authentification requise")); // Message exploitable par Angular.
+                .andExpect(jsonPath("$.detail").value("Authentification requise")); // Message exploitable par Angular.
         verifyNoInteractions(offres); // La base n'est pas consultée.
     } // Fin du test.
 

@@ -158,7 +158,7 @@ export class Offres implements OnDestroy {
   }
 
   private lireErreur(erreur: HttpErrorResponse): string {
-    return erreur.status === 401 ? 'Votre session a expiré. Reconnectez-vous.' : erreur.error?.message || 'Impossible de joindre le service. Réessayez dans un instant.';
+    return erreur.status === 401 ? 'Votre session a expiré. Reconnectez-vous.' : erreur.error?.detail || erreur.error?.message || 'Impossible de joindre le service. Réessayez dans un instant.';
   }
 
   @HostListener('document:keydown.escape')

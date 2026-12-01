@@ -169,9 +169,9 @@ export class ProfilPage {
   }
 
   private errorMessage(err: HttpErrorResponse): string {
-    const body = err.error as { message?: string; error?: string } | null;
+    const body = err.error as { detail?: string; message?: string; error?: string } | null;
     if (err.status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.';
-    if (err.status === 403) return "Vous n'avez pas accès à ce profil.";
-    return body?.message ?? body?.error ?? err.message ?? "Une erreur est survenue lors de l'appel à l'API.";
+    if (err.status === 403) return body?.detail ?? body?.message ?? "Vous n'avez pas accès à ce profil.";
+    return body?.detail ?? body?.message ?? body?.error ?? err.message ?? "Une erreur est survenue lors de l'appel à l'API.";
   }
 }
