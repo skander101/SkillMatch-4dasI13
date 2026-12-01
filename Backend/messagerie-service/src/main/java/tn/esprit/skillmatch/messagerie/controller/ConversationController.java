@@ -140,6 +140,24 @@ public class ConversationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PutMapping("/{id}/read")
+    @Operation(summary = "Marquer une conversation comme lue")
+    public ResponseEntity<Void> markConversationAsRead(
+            @PathVariable String id,
+            @Parameter(hidden = true) AuthenticatedUser user) {
+        conversationService.markConversationAsRead(id, user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/unread-count")
+    @Operation(summary = "Nombre de messages non lus dans une conversation")
+    public ResponseEntity<java.util.Map<String, Long>> unreadCount(
+            @PathVariable String id,
+            @Parameter(hidden = true) AuthenticatedUser user) {
+        long count = conversationService.getUnreadCount(id, user);
+        return ResponseEntity.ok(java.util.Map.of("unreadCount", count));
+    }
+
     private MediaType resolveMediaType(String filename) {
         String lower = filename.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".pdf")) return MediaType.APPLICATION_PDF;

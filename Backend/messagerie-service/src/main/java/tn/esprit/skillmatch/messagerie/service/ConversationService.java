@@ -1225,6 +1225,26 @@ public class ConversationService {
         return latest != null ? latest : Optional.empty();
     }
 
+    public void markConversationAsRead(String id, AuthenticatedUser user) {
+        Conversation conversation = getConversationOrThrow(id);
+        checkParticipant(conversation, user);
+        if (messageRepository == null || user == null || user.id() == null) {
+            return;
+        }
+        List<Message> unread = messageRepository.findByConversationIdAndLuFalseAndSenderIdNot(id, user.id());
+        if (!unread.isEmpty()) {
+            unread.forEach(Message::marquerCommeLu);
+            messageRepository.saveAll(unread);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public long getUnreadCount(String id, AuthenticatedUser user) {
+        Conversation conversation = getConversationOrThrow(id);
+        checkParticipant(conversation, user);
+        return unreadCount(conversation, user);
+    }
+
     private long unreadCount(Conversation conversation, AuthenticatedUser user) {
         if (messageRepository == null || user == null || user.id() == null) {
             return 0L;

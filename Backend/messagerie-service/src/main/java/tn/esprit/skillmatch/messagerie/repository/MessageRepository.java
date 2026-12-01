@@ -18,6 +18,8 @@ public interface MessageRepository extends JpaRepository<Message, String> {
 
     long countByConversationIdAndLuFalseAndSenderIdNot(String conversationId, Long senderId);
 
+    List<Message> findByConversationIdAndLuFalseAndSenderIdNot(String conversationId, Long senderId);
+
     long countByDateGreaterThanEqualAndDateLessThan(LocalDateTime startInclusive, LocalDateTime endExclusive);
 
     List<Message> findByDateGreaterThanEqualAndDateLessThan(LocalDateTime startInclusive, LocalDateTime endExclusive);
