@@ -58,6 +58,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), utilisateur.getPassword())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants invalides");
         }
+        if (!utilisateur.isActive()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Compte désactivé");
+        }
 
         return toAuthResponse(utilisateur);
     }
@@ -78,7 +81,8 @@ public class AuthService {
                 utilisateur.getId(),
                 utilisateur.getNom(),
                 utilisateur.getEmail(),
-                utilisateur.getRole()
+                utilisateur.getRole(),
+                utilisateur.isActive()
         );
     }
 }

@@ -80,6 +80,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 503739c fix(profils): migrate IdentityResolver path to /api/users/me
 - 86a2b69 fix(tests): migrate ClientIdentite path to /api/users/me
 - 4abcf5c fix(messagerie): migrate internal client paths to /api
+- ec0af53 feat(frontend): wire notification bell to /api/notifications
 
 ## Audit 2026-12-01
 

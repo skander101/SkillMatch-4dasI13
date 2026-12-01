@@ -72,6 +72,20 @@ public class UtilisateurService {
         return toUserResponse(utilisateurRepository.save(utilisateur));
     }
 
+    public UserResponse updateRole(Long id, tn.esprit.skillmatch.commun.entity.Role role) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        utilisateur.setRole(role);
+        return toUserResponse(utilisateurRepository.save(utilisateur));
+    }
+
+    public UserResponse updateActive(Long id, boolean active) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        utilisateur.setActive(active);
+        return toUserResponse(utilisateurRepository.save(utilisateur));
+    }
+
     public void delete(Long id) {
         if (!utilisateurRepository.existsById(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable");
@@ -84,7 +98,8 @@ public class UtilisateurService {
                 utilisateur.getId(),
                 utilisateur.getNom(),
                 utilisateur.getEmail(),
-                utilisateur.getRole()
+                utilisateur.getRole(),
+                utilisateur.isActive()
         );
     }
 }

@@ -63,6 +63,19 @@ public class UtilisateurController {
         return utilisateurService.update(id, request);
     }
 
+    @PutMapping("/{id}/role")
+    public UserResponse updateRole(@PathVariable Long id, @Valid @RequestBody RoleUpdateRequest request) {
+        return utilisateurService.updateRole(id, request.role());
+    }
+
+    @PutMapping("/{id}/active")
+    public UserResponse updateActive(@PathVariable Long id, @Valid @RequestBody ActiveUpdateRequest request) {
+        return utilisateurService.updateActive(id, request.active());
+    }
+
+    public record RoleUpdateRequest(@jakarta.validation.constraints.NotNull tn.esprit.skillmatch.commun.entity.Role role) {}
+    public record ActiveUpdateRequest(@jakarta.validation.constraints.NotNull Boolean active) {}
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

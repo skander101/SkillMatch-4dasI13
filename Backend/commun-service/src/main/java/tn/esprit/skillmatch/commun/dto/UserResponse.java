@@ -6,6 +6,10 @@ public record UserResponse(
         Long id,
         String nom,
         String email,
-        Role role
+        Role role,
+        boolean active
 ) {
+    public UserResponse(Long id, String nom, String email, Role role) {
+        this(id, nom, email, role, true);
+    }
 }
