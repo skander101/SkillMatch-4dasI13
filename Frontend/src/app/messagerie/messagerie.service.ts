@@ -22,7 +22,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class MessagerieService {
   private readonly http = inject(HttpClient);
-  // Annuaire, auth et utilisateurs : passerelle (environment.apiUrl, port 8080).
+  // Annuaire, auth et utilisateurs : passerelle (environment.apiUrl, port 10080).
   // Conversations et messages : messagerie-service (messagerie.config.ts, port 8086).
   private readonly apiUrl = environment.apiUrl;
   private readonly messagerieOrigin = messagerieConfig.apiUrl;

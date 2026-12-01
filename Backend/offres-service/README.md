@@ -116,7 +116,7 @@ démarrage ; il ne valide ni la connexion MySQL ni un CRUD. Le démarrage réel 
 le contrôle de santé doivent être vérifiés séparément avec MySQL disponible.
 
 Pour utiliser le CRUD, `commun-service` doit également tourner sur 8087.
-La Gateway sur 8080 possède les routes offres et candidatures. Le service peut
+La Gateway sur 10080 possède les routes offres et candidatures. Le service peut
 toujours démarrer seul avec MySQL ; ses opérations métier nécessitent une
 authentification valide auprès de `commun-service`.
 
@@ -444,8 +444,8 @@ d'environnement du processus ; aucune clé réelle n'a été ajoutée aux fichie
 
 ## Accès par la Gateway
 
-Les mêmes routes sont accessibles via `http://localhost:8080/skillmatch/offres`
-et `http://localhost:8080/skillmatch/candidatures`, avec le même Bearer,
+Les mêmes routes sont accessibles via `http://localhost:10080/skillmatch/offres`
+et `http://localhost:10080/skillmatch/candidatures`, avec le même Bearer,
 les mêmes formulaires, paramètres de recherche et valeurs de tri.
 La Gateway transmet la requête ; les contrôles JWT et métier restent dans
 offres-service. Démarrer aussi commun-service pour les requêtes authentifiées.

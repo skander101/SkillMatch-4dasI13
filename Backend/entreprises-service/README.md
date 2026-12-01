@@ -49,7 +49,7 @@ Le service fournit le CRUD complet de l'entité `Entreprise`, la publication d'a
 - La modération et la suppression d'avis exigent le rôle `ADMIN`.
 - Le JWT est transmis dans l'en-tête `Authorization: Bearer <token>` et validé par un appel synchrone à `GET /skillmatch/auth/me` sur `commun-service`.
 - Sans token valide la réponse est `401`, avec un rôle incorrect `403`, et si `commun-service` est indisponible `503`.
-- Les routes sont disponibles via la gateway sur `http://localhost:8080` et directement sur le port `8083`.
+- Les routes sont disponibles via la gateway sur `http://localhost:10080` et directement sur le port `8083`.
 
 Codes de réponse : `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `503`.
 
@@ -69,7 +69,7 @@ La documentation est générée avec `springdoc-openapi` et décrit les tags `En
 Exemple de création via la gateway, avec un JWT `ADMIN` :
 
 ```bash
-curl -i -X POST http://localhost:8080/skillmatch/entreprises \
+curl -i -X POST http://localhost:10080/skillmatch/entreprises \
   -H 'Content-Type: application/json' \
   -H 'Authorization: Bearer <JWT_ADMIN>' \
   -d '{"nom":"TechNova","secteur":"Informatique","ville":"Tunis","description":"Recrutement tech"}'
@@ -78,13 +78,13 @@ curl -i -X POST http://localhost:8080/skillmatch/entreprises \
 La consultation est publique :
 
 ```bash
-curl -i http://localhost:8080/skillmatch/entreprises
+curl -i http://localhost:10080/skillmatch/entreprises
 ```
 
 Exemple de publication d'avis, en remplaçant `1` par l'identifiant de l'entreprise créée :
 
 ```bash
-curl -i -X POST http://localhost:8080/skillmatch/entreprises/1/avis \
+curl -i -X POST http://localhost:10080/skillmatch/entreprises/1/avis \
   -H 'Content-Type: application/json' \
   -H 'Authorization: Bearer <JWT_CANDIDAT>' \
   -d '{"note":5,"commentaire":"Très bonne expérience"}'
@@ -95,7 +95,7 @@ L'utilisateur et son nom sont ceux du JWT : un second appel avec le même utilis
 Exemple de modération, en remplaçant `2` par l'identifiant de l'avis créé :
 
 ```bash
-curl -i -X PUT http://localhost:8080/skillmatch/avis/2/moderation \
+curl -i -X PUT http://localhost:10080/skillmatch/avis/2/moderation \
   -H 'Content-Type: application/json' \
   -H 'Authorization: Bearer <JWT_ADMIN>' \
   -d '{"statut":"APPROUVE"}'
@@ -104,7 +104,7 @@ curl -i -X PUT http://localhost:8080/skillmatch/avis/2/moderation \
 Un avis rejeté avec `{"statut":"REJETE"}` n'est pas inclus dans la moyenne. La suppression d'un avis se fait avec :
 
 ```bash
-curl -i -X DELETE http://localhost:8080/skillmatch/avis/2 \
+curl -i -X DELETE http://localhost:10080/skillmatch/avis/2 \
   -H 'Authorization: Bearer <JWT_ADMIN>'
 ```
 

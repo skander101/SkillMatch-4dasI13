@@ -145,25 +145,23 @@ class AuthInterceptorTest {
     }
 
     @Test
-    @DisplayName("Erreur 401 avec Origin localhost → en-têtes CORS ajoutés")
-    void missingHeader_withLocalhostOrigin_addsCorsHeaders() throws Exception {
+    @DisplayName("Erreur 401 avec Origin localhost → aucun en-tête CORS ajouté (géré par la gateway)")
+    void missingHeader_withLocalhostOrigin_doesNotAddCorsHeaders() throws Exception {
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
-        when(request.getHeader(HttpHeaders.ORIGIN)).thenReturn("http://localhost:4200");
 
         boolean result = interceptor.preHandle(request, response, new Object());
 
         assertFalse(result);
         verify(response).setStatus(401);
-        verify(response).setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200");
-        verify(response).setHeader(HttpHeaders.VARY, HttpHeaders.ORIGIN);
+        verify(response, never()).setHeader(eq(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN), anyString());
+        verify(response, never()).setHeader(eq(HttpHeaders.VARY), anyString());
     }
 
     @Test
-    @DisplayName("Erreur 503 avec Origin 127.0.0.1 → en-têtes CORS ajoutés")
-    void communServiceUnavailable_withLoopbackOrigin_addsCorsHeaders() throws Exception {
+    @DisplayName("Erreur 503 avec Origin 127.0.0.1 → aucun en-tête CORS ajouté (géré par la gateway)")
+    void communServiceUnavailable_withLoopbackOrigin_doesNotAddCorsHeaders() throws Exception {
         String token = generateValidToken("candidat@test.com", "CANDIDAT");
         when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + token);
-        when(request.getHeader(HttpHeaders.ORIGIN)).thenReturn("http://127.0.0.1:4200");
         when(communClient.resolveUser("candidat@test.com", token))
                 .thenThrow(new ServiceUnavailableException("commun-service est injoignable"));
 
@@ -171,6 +169,6 @@ class AuthInterceptorTest {
 
         assertFalse(result);
         verify(response).setStatus(503);
-        verify(response).setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://127.0.0.1:4200");
+        verify(response, never()).setHeader(eq(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN), anyString());
     }
 }

@@ -54,7 +54,7 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `alertes-service` | 8085 | `alertes_db` | Alertes emploi et offres sauvegardées |
 | `messagerie-service` | 8086 | `messagerie_db` | Conversations et messages |
 | `commun-service` | 8087 | `commun_db` | Utilisateur, authentification JWT, annuaire et notifications |
-| `api-gateway` | 8080 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
+| `api-gateway` | 10080 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
 | `discovery-service` | 8761 | — | Serveur Eureka |
 | `Frontend` | 4200 | — | Interface candidat, recruteur et administrateur |
 
@@ -62,7 +62,7 @@ Le détail des contrats, des entités, des appels synchrones et des événements
 
 Le frontend consomme l’authentification, la gestion des utilisateurs et le service Tests & Compétences via la passerelle. Le parcours des tests est disponible dans le frontoffice et dans le backoffice administrateur. Les instructions de démarrage figurent dans le [README du frontend](Frontend/README.md#tests--compétences).
 
-Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/api/companies/**` et `/api/reviews/**` passent par la gateway sur `http://localhost:8080` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger unifié est disponible sur `http://localhost:8080/swagger-ui.html` via la gateway (et directement sur `http://localhost:8083/swagger-ui.html`). Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl) et automatisé via `scripts/smoke.sh`.
+Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/api/companies/**` et `/api/reviews/**` passent par la gateway sur `http://localhost:10080` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger unifié est disponible sur `http://localhost:10080/swagger-ui.html` via la gateway (et directement sur `http://localhost:8083/swagger-ui.html`). Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl) et automatisé via `scripts/smoke.sh`.
 
 ## Technologies
 
@@ -157,7 +157,7 @@ cd Backend/entreprises-service && mvn spring-boot:run
 
 Spring Boot ne lit pas automatiquement le fichier `.env` : les variables doivent être exportées dans chaque terminal ou définies dans l'IDE. Les bases `commun_db` et `entreprises_db` sont créées au premier démarrage si l'utilisateur MySQL dispose du droit `CREATE`.
 
-`entreprises-service` est routé par la gateway sur `http://localhost:8080` ; Swagger et le health restent accessibles directement sur `http://localhost:8083`. Les événements utilisent l'exchange `skillmatch.events` ; le listener `ProfileUpdated` est désactivé par défaut, donc le service démarre sans RabbitMQ et la publication d'`AvisModere` journalise les erreurs broker sans annuler la modération. L'enregistrement Eureka est désactivé par défaut en local.
+`entreprises-service` est routé par la gateway sur `http://localhost:10080` ; Swagger et le health restent accessibles directement sur `http://localhost:8083`. Les événements utilisent l'exchange `skillmatch.events` ; le listener `ProfileUpdated` est désactivé par défaut, donc le service démarre sans RabbitMQ et la publication d'`AvisModere` journalise les erreurs broker sans annuler la modération. L'enregistrement Eureka est désactivé par défaut en local.
 
 ## Organisation Git
 

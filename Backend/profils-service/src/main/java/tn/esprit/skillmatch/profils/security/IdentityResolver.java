@@ -12,7 +12,7 @@ public class IdentityResolver {
     private final RestClient communClient;
 
     public IdentityResolver(JwtService jwtService,
-                            @Value("${commun-service.url:${GATEWAY_URL:http://localhost:8080}}") String communUrl) {
+                            @Value("${commun-service.url:${GATEWAY_URL:http://localhost:10080}}") String communUrl) {
         this.jwtService = jwtService;
         this.communClient = RestClient.builder().baseUrl(communUrl).build();
     }

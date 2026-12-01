@@ -32,8 +32,8 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 ## Phase 2 (2026-12-01) decisions
 
 - Eureka: every service (commun, offres, profils, entreprises, tests, alertes, messagerie) and api-gateway already had `spring-cloud-starter-netflix-eureka-client`, `spring.application.name`, and `eureka.client.service-url.defaultZone`; verified present, no change needed.
-- Gateway: all routes consolidated to `lb://<service-name>` (Eureka), kept every existing route, added messagerie route, CORS restricted to `http://localhost:4200`, default port 8080 via `GATEWAY_PORT`.
-- Frontend: messagerie calls switched from `http://localhost:8086` to the gateway (port 8080).
+- Gateway: all routes consolidated to `lb://<service-name>` (Eureka), kept every existing route, added messagerie route, CORS restricted to `http://localhost:4200`, default port 10080 via `GATEWAY_PORT`.
+- Frontend: messagerie calls switched from `http://localhost:8086` to the gateway (port 10080).
 - Config Server: removed per user request (`config-service` module, `config-repo`, `spring-cloud-starter-config`, and README/context references removed). Services use local `application.yml` + environment variables.
 - Swagger: gateway aggregates all 7 services' OpenAPI docs under `/swagger-ui.html`.
 - Compose: `docker/mysql/init.sql` already creates all 7 schemas (commun_db, offres_db, profils_db, entreprises_db, tests_db, alertes_db, messagerie_db).
@@ -51,7 +51,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-11-30: Merged `origin/chahd_Offre_Candidature` (`84fa29f`) into `main` as `03eb473` (`merge: chahd_Offre_Candidature`); no conflicts.
 - 2026-11-30: `Frontend/npm run build` passed after the chahd merge.
 - 2026-11-30: Backend `mvn -q test` passed in `offres-service`, `commun-service`, `api-gateway`, `config-service`, and `discovery-service` with the Byte Buddy config.
-- 2026-11-30: Merged `origin/sarra_profil+cv` (`b2a8952`) into `main`; resolved gateway, app shell, and back-office conflicts as unions. Kept the committed frontend API URL at `http://localhost:8080`.
+- 2026-11-30: Merged `origin/sarra_profil+cv` (`b2a8952`) into `main`; resolved gateway, app shell, and back-office conflicts as unions. Kept the committed frontend API URL at `http://localhost:10080`.
 - 2026-11-30: `Frontend/npm run build` passed after the sarra merge; `mvn -q test` passed in `profils-service` and `api-gateway`.
 - 2026-11-30: Merged `origin/Koussay_Test+Competences` (`ccbebc3`) into `main`; resolved gateway, README, app shell, and back-office conflicts as unions. Added the tests-service module, front-office test views, and back-office test management.
 - 2026-11-30: `Frontend/npm run build` passed after the Koussay merge; `mvn -q test` passed in `tests-service`, `api-gateway`, and `profils-service`.
@@ -97,7 +97,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 - [x] **Eureka** (`commun`, `offres`, `profils`, `entreprises`, `tests`, `alertes`, `messagerie`, `api-gateway` have `eureka-client`, `spring.application.name`, `defaultZone`): **DONE**
 - [x] **Config Server** (removed per user decision; local `application.yml` + env vars used across all services): **DONE**
-- [x] **Gateway** (`lb://` routes, messagerie route, no frontend `localhost:8086` call, `GATEWAY_PORT` default `8080`, unified Swagger): **DONE**
+- [x] **Gateway** (`lb://` routes, messagerie route, no frontend `localhost:8086` call, `GATEWAY_PORT` default `10080`, unified Swagger): **DONE**
 - [x] **Paths** (all 20 controllers, gateway routes, internal REST clients, and interceptors use canonical `/api/...` paths): **DONE**
 - [x] **Errors** (`application/problem+json` `ProblemDetail` `GlobalExceptionHandler` present in all 7 backend services): **DONE**
 - [x] **Events & Notifications** (envelope, queues, idempotency, `Notification` entity/API/consumers in `commun-service`, Angular notification bell wired to `/api/notifications`): **DONE**

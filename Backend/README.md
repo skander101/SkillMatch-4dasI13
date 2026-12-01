@@ -31,7 +31,7 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 | `alertes-service` | 8085 | `alertes_db` | `AlerteEmploi`, `OffreSauvegardee` | — | `AlertMatched` | `OfferPublished` |
 | `messagerie-service` | 8086 | `messagerie_db` | `Conversation`, `Message` | — | `MessageSent` | — |
 | `commun-service` | 8087 | `commun_db` | `Utilisateur` | Auth JWT | — | — |
-| `api-gateway` | 8080 | — | — | Routes auth/utilisateurs vers `commun-service` et entreprises/avis vers `entreprises-service` | — | — |
+| `api-gateway` | 10080 | — | — | Routes auth/utilisateurs vers `commun-service` et entreprises/avis vers `entreprises-service` | — | — |
 | `discovery-service` | 8761 | — | — | — | — | — |
 
 > Le tableau décrit le contrat cible. État courant sur `skander_entreprise+avis` : `entreprises-service` implémente le CRUD `Entreprise`, la publication d'avis avec unicité, la modération avec recalcul de moyenne, la sécurité JWT par rôle et les événements RabbitMQ `AvisModere` / `ProfileUpdated`.
@@ -58,7 +58,7 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 Implémentation actuelle (commits 1 à 5 sur `skander_entreprise+avis`) :
 
 - Entités implémentées : `Entreprise` (`id`, `nom`, `secteur`, `ville`, `description`, `noteMoyenne`) et `AvisEntreprise` (`id`, `entreprise`, `utilisateurId`, `nomUtilisateur`, `note`, `commentaire`, `statut`, `dateCreation`).
-- CRUD disponible via la gateway sur `http://localhost:8080/skillmatch/entreprises` : `POST`, `GET`, `GET /{id}`, `PUT /{id}` et `DELETE /{id}`.
+- CRUD disponible via la gateway sur `http://localhost:10080/skillmatch/entreprises` : `POST`, `GET`, `GET /{id}`, `PUT /{id}` et `DELETE /{id}`.
 - Avis disponibles sur `POST /skillmatch/entreprises/{id}/avis` et `GET /skillmatch/entreprises/{id}/avis`.
 - Note comprise entre 1 et 5, statut initial `EN_ATTENTE`, unicité par paire entreprise/utilisateur et réponse `409` sur doublon.
 - Modération disponible sur `PUT /skillmatch/avis/{id}/moderation` avec `APPROUVE` ou `REJETE`, et suppression sur `DELETE /skillmatch/avis/{id}`.
@@ -116,7 +116,7 @@ Endpoints implémentés :
 
 ### API Gateway
 
-- Point d'entrée public du frontend : `http://localhost:8080`.
+- Point d'entrée public du frontend : `http://localhost:10080`.
 - Routes `/skillmatch/auth/**` et `/skillmatch/utilisateurs/**` vers `commun-service` sur `http://localhost:8087`.
 - Routes `/skillmatch/entreprises/**` et `/skillmatch/avis/**` vers `entreprises-service` sur `http://localhost:8083`.
 - La gateway transmet l'en-tête `Authorization` ; les microservices valident le JWT et les rôles.
@@ -134,7 +134,7 @@ Le service commun conserve ses routes HTTP directes. Voir le
 Le scénario couvre la connexion ADMIN, l'inscription/connexion candidat, la création d'entreprise, la publication d'avis, la modération et la moyenne recalculée. Il suppose `commun-service` (8087), `entreprises-service` (8083) et la gateway démarrés, avec MySQL accessible. Le compte ADMIN doit être provisionné dans la base avec un mot de passe BCrypt ; l'inscription publique ne permet pas de créer un ADMIN. Les emails candidats sont uniques grâce à un suffixe temporel.
 
 ```bash
-GATEWAY="${GATEWAY:-http://localhost:8080}"
+GATEWAY="${GATEWAY:-http://localhost:10080}"
 ADMIN_EMAIL="${ADMIN_EMAIL:?Renseigner le compte ADMIN provisionné}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:?Renseigner le mot de passe ADMIN}"
 SUFFIX="$(date +%s)"
@@ -175,7 +175,7 @@ python3 -c 'import json; print("statuts:", [a["statut"] for a in json.load(open(
 
 Résultat attendu : `200`, `201`, `200`, `201`, `200`, `201`, `200`, `200`, `200`, `200` ; `noteMoyenne` passe de `0.0` à `4.0` et l'avis est `APPROUVE`. Un second `POST` avec le même candidat répond `409`, un `POST` avec le JWT `ADMIN` répond `403` et un `POST` sans JWT répond `401`.
 
-Si le port `8080` est occupé (par exemple par Apache), démarrer la gateway avec `SERVER_PORT=8090 mvn spring-boot:run` puis lancer le scénario avec `GATEWAY=http://localhost:8090`. La validation réelle a d'ailleurs été effectuée sur `http://localhost:8090` dans cet environnement.
+Le port canonique de la gateway est `10080`. Pour utiliser un autre port, démarrer la gateway avec `SERVER_PORT=<port> mvn spring-boot:run` puis lancer le scénario avec `GATEWAY=http://localhost:<port>`.
 
 ## Créer un microservice
 

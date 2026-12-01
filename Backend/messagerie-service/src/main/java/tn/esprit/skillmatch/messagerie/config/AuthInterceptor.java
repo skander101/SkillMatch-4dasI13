@@ -116,20 +116,9 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     private void writeError(HttpServletRequest request, HttpServletResponse response, int status, String message) throws IOException {
-        addCorsHeaders(request, response);
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(objectMapper.writeValueAsString(new ApiError(status, message)));
-    }
-
-    private void addCorsHeaders(HttpServletRequest request, HttpServletResponse response) {
-        String origin = request.getHeader(HttpHeaders.ORIGIN);
-        if (origin != null && (origin.matches("^https?://localhost(:\\d+)?$") || origin.matches("^https?://127\\.0\\.0\\.1(:\\d+)?$"))) {
-            response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin);
-            response.setHeader(HttpHeaders.VARY, HttpHeaders.ORIGIN);
-            response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-            response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "*");
-        }
     }
 }
