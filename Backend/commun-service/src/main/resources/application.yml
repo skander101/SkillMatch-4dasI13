@@ -5,6 +5,9 @@ spring:
   application:
     name: commun-service
 
+  config:
+    import: "optional:configserver:${CONFIG_URL:http://localhost:8888}"
+
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:commun_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${MYSQL_USER:root}
