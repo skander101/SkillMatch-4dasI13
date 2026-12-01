@@ -97,6 +97,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 17cc424 fix(entreprises): reviews listing 500
 - 3dba066 fix(entreprises): map avis columns, fix reviews listing
 - 0fd47db fix(frontend): render company reviews from the /api response
+- 70eac68 fix(messagerie): notify recipients on MessageSent
 
 ## Audit 2026-12-01
 
