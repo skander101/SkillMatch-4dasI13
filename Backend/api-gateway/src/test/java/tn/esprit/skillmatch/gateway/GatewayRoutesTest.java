@@ -27,6 +27,8 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
         properties.add("COMMUN_SERVICE_URL", () -> "http://127.0.0.1:" + commun.getAddress().getPort());
         properties.add("spring.cloud.discovery.client.simple.instances.offres-service[0].uri",
                 () -> "http://127.0.0.1:" + offres.getAddress().getPort());
+        properties.add("spring.cloud.discovery.client.simple.instances.commun-service[0].uri",
+                () -> "http://127.0.0.1:" + commun.getAddress().getPort());
     }
 
     @AfterAll

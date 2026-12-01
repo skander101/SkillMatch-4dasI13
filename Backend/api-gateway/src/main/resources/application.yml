@@ -34,11 +34,11 @@ spring:
           filters:
             - SetPath=/v3/api-docs
         - id: commun-auth
-          uri: ${COMMUN_SERVICE_URL:http://localhost:8087}
+          uri: lb://commun-service
           predicates:
             - Path=/skillmatch/auth/**
         - id: commun-utilisateurs
-          uri: ${COMMUN_SERVICE_URL:http://localhost:8087}
+          uri: lb://commun-service
           predicates:
             - Path=/skillmatch/utilisateurs/**
         - id: offres
@@ -50,35 +50,35 @@ spring:
           predicates:
             - Path=/skillmatch/candidatures/**
         - id: profils
-          uri: ${PROFILS_SERVICE_URL:http://localhost:8082}
+          uri: lb://profils-service
           predicates:
             - Path=/skillmatch/profiles/**
         - id: profils-cv
-          uri: ${PROFILS_SERVICE_URL:http://localhost:8082}
+          uri: lb://profils-service
           predicates:
             - Path=/skillmatch/cvs/**
         - id: tests-service
-          uri: ${TESTS_SERVICE_URL:http://localhost:8084}
+          uri: lb://tests-service
           predicates:
             - Path=/api/tests,/api/tests/**,/api/results/me,/api/results/check
         - id: entreprises
-          uri: ${ENTREPRISES_SERVICE_URL:http://localhost:8083}
+          uri: lb://entreprises-service
           predicates:
             - Path=/skillmatch/entreprises/**
         - id: avis
-          uri: ${ENTREPRISES_SERVICE_URL:http://localhost:8083}
+          uri: lb://entreprises-service
           predicates:
             - Path=/skillmatch/avis/**
         - id: alertes-service
-          uri: ${ALERTES_SERVICE_URL:http://localhost:8085}
+          uri: lb://alertes-service
           predicates:
             - Path=/skillmatch/alerts/**,/skillmatch/favorites/**
         - id: messagerie
-          uri: ${MESSAGERIE_SERVICE_URL:lb://messagerie-service}
+          uri: lb://messagerie-service
           predicates:
             - Path=/skillmatch/messagerie/**
         - id: commun-annuaire
-          uri: ${COMMUN_SERVICE_URL:http://localhost:8087}
+          uri: lb://commun-service
           predicates:
             - Path=/skillmatch/annuaire/**
 
