@@ -94,6 +94,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 76425cb fix(scripts): load nvm Node 20+ for Angular dev server
 - 4ea8a9e chore(gateway): move default port from 8080 to 8090
 - 7050b38 fix(gateway): restore login routing and CORS on 8090
+- 17cc424 fix(entreprises): reviews listing 500
 
 ## Audit 2026-12-01
 
