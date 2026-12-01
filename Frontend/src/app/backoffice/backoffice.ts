@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, EventEmitter, HostListener, inject, input, OnInit, Output, signal } from '@angular/core';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { Avis, Entreprise, ModerationRequest } from '../entreprises/entreprise.model';
 import { EntrepriseService } from '../entreprises/entreprise.service';
 import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
@@ -597,16 +597,9 @@ export class BackOffice implements OnInit {
 
   loadPendingAvis(): void {
     this.avisLoading.set(true);
-    this.entrepriseService.list().pipe(
-      switchMap((entreprises) => {
-        this.entreprises.set(entreprises);
-        return entreprises.length
-          ? forkJoin(entreprises.map((entreprise) => this.entrepriseService.listAvis(entreprise.id)))
-          : of([] as Avis[][]);
-      })
-    ).subscribe({
-      next: (grouped) => {
-        this.pendingAvis.set(grouped.flat().filter((avis) => avis.statut === 'EN_ATTENTE'));
+    this.entrepriseService.listPendingAvis().subscribe({
+      next: (avis) => {
+        this.pendingAvis.set(avis.filter((item) => item.statut === 'EN_ATTENTE'));
         this.avisLoaded.set(true);
         this.avisLoading.set(false);
       },
@@ -675,7 +668,7 @@ export class BackOffice implements OnInit {
     this.entrepriseService.moderateAvis(avis.id, { statut }).subscribe({
       next: () => {
         this.avisBusyId.set(null);
-        this.showMessage(statut === 'APPROUVE' ? 'Avis approuvé.' : 'Avis rejeté.');
+        this.showMessage(statut === 'PUBLIE' ? 'Avis approuvé.' : 'Avis rejeté.');
         this.loadPendingAvis();
       },
       error: (error: HttpErrorResponse) => {

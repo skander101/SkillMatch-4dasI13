@@ -163,7 +163,7 @@
         @else if (approvedAvis().length) {
           <div class="avis-list">
             @for (avis of approvedAvis(); track avis.id) {
-              <article class="avis-item"><div class="avis-head"><b>{{ avis.nomUtilisateur }}</b><span class="avis-note">★ {{ avis.note }}/5</span></div><p>{{ avis.commentaire }}</p><small>{{ avis.dateCreation | date:'dd/MM/yyyy' }}</small></article>
+              <article class="avis-item"><div class="avis-head"><b>{{ avis.nomUtilisateur }}</b><span class="avis-note">★ {{ avis.note }}/5</span></div>@if (avis.titre) { <strong class="avis-titre">{{ avis.titre }}</strong> }<p>{{ avis.commentaire }}</p><small>{{ avis.dateCreation | date:'dd/MM/yyyy' }}</small></article>
             }
           </div>
         } @else { <p class="avis-empty">Aucun avis approuvé pour le moment.</p> }

@@ -38,6 +38,10 @@ export class EntrepriseService {
     return this.http.post<Avis>(`${this.entreprisesUrl}/${id}/reviews`, request);
   }
 
+  listPendingAvis() {
+    return this.http.get<Avis[]>(`${this.avisUrl}/pending`);
+  }
+
   moderateAvis(id: number, request: ModerationRequest) {
     return this.http.put<Avis>(`${this.avisUrl}/${id}/status`, request);
   }

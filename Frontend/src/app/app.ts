@@ -152,7 +152,7 @@ export class App implements OnInit {
   });
   readonly avisModal = signal<{ mode: 'list' | 'form'; entreprise: Entreprise } | null>(null);
   readonly selectedEntrepriseAvis = signal<Avis[]>([]);
-  readonly approvedAvis = computed(() => this.selectedEntrepriseAvis().filter((avis) => avis.statut === 'APPROUVE'));
+  readonly approvedAvis = computed(() => this.selectedEntrepriseAvis().filter((avis) => avis.statut === 'PUBLIE'));
   readonly avisLoading = signal(false);
   readonly avisSaving = signal(false);
   readonly avisNote = signal(5);

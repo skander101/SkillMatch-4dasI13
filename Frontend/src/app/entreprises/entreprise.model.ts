@@ -1,4 +1,4 @@
-export type StatutModeration = 'EN_ATTENTE' | 'APPROUVE' | 'REJETE';
+export type StatutModeration = 'EN_ATTENTE' | 'PUBLIE' | 'REJETE';
 
 export interface Entreprise {
   id: number;
@@ -14,6 +14,7 @@ export interface Avis {
   entrepriseId: number;
   utilisateurId: number;
   nomUtilisateur: string;
+  titre?: string;
   note: number;
   commentaire: string;
   statut: StatutModeration;
@@ -35,5 +36,5 @@ export interface SubmitAvisRequest {
 }
 
 export interface ModerationRequest {
-  statut: 'APPROUVE' | 'REJETE';
+  statut: 'PUBLIE' | 'REJETE';
 }
