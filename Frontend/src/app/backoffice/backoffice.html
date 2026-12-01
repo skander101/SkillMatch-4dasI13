@@ -47,6 +47,8 @@
       @if (activeSection() === 'tests' || activeSection() === 'tests-results') {
         <app-tests-backoffice [view]="activeSection() === 'tests-results' ? 'results' : 'catalogue'"
                               (showResults)="selectSection('tests-results')"/>
+      } @else if (activeSection() === 'alertes' || activeSection() === 'alertes-favoris') {
+        <app-alertes-backoffice [view]="activeSection() === 'alertes' ? 'alertes' : 'favoris'" [utilisateurs]="users()" [offres]="offres()" />
       } @else {
       @switch (activeSection()) {
         @case ('offres') { <app-offres /> }

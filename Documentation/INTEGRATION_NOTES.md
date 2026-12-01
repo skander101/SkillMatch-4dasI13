@@ -14,10 +14,15 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-11-30: Kept the local RabbitMQ container settings (`5673`, `skillmatch` user) and added the entreprises exchange/queue/listener variables (`RABBITMQ_EXCHANGE=skillmatch.events`, `RABBITMQ_LISTENER_ENABLED=false`).
 - 2026-11-30: Adapted the entreprises curl scenario to use a pre-provisioned ADMIN account instead of public ADMIN registration; the gateway README now documents all existing routes plus entreprises/avis and preserves the Springdoc section.
 - 2026-11-30: Added `/skillmatch/entreprises/**` and `/skillmatch/avis/**` gateway routes without changing the existing `/skillmatch` convention. Canonical `/api` normalization remains deferred.
+- 2026-11-30: Integrated alertes/favoris against the real Offres component: the ♡ button now lives on each connected offer card, and the app root loads offer summaries for the « Mes favoris » and back-office tables. The branch's fake `Job` list was not reintroduced.
+- 2026-11-30: Did not restore the branch's public `ADMIN` registration option; the existing frontend still offers only `CANDIDAT` and `RECRUTEUR`. Kept the back-office `deconnexion` output alongside the new `offres` input.
+- 2026-11-30: Added `/skillmatch/alerts/**` and `/skillmatch/favorites/**` gateway routes and their env vars. Canonical `/api` normalization now also covers alerts/favorites.
+- 2026-11-30: Reconciled the duplicate Docker Compose files into `compose.yaml`: kept the existing local RabbitMQ ports/credentials and added Amir's MySQL/phpMyAdmin profile and database initialization script. `docker-compose.yml` was removed to avoid two competing compose projects.
+- 2026-11-30: Kept the new CI workflow (backend Maven matrix + Angular build) with Java 17 matching the Maven poms.
 
 ## Deferred work
 
-- Normalize all gateway routes and frontend service URLs to the dossier's `/api` contract; tests-service currently uses `/api/tests` and `/api/results`, while existing modules and entreprises/avis use `/skillmatch`.
+- Normalize all gateway routes and frontend service URLs to the dossier's `/api` contract; tests-service currently uses `/api/tests` and `/api/results`, while existing modules, entreprises/avis, alerts, and favorites use `/skillmatch`.
 
 ## Verification log
 
@@ -30,4 +35,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-11-30: `Frontend/npm run build` passed after the Koussay merge; `mvn -q test` passed in `tests-service`, `api-gateway`, and `profils-service`.
 - 2026-11-30: Merged `origin/skander_entreprise+avis` (`0770826`) into `main`; resolved app shell, back-office, gateway, README, and env conflicts as unions. Added `entreprises-service`, public directory, company/review back-office screens, and RabbitMQ event support.
 - 2026-11-30: `Frontend/npm run build` passed after the Skander merge; `mvn -q test` passed in `entreprises-service`, `api-gateway`, and `commun-service` (0 failures in surefire reports).
+- 2026-11-30: Merged `origin/amir_alert+favoris` (`16236b3`) into `main`; resolved env, gateway, app shell, back-office, and README conflicts as unions. Added `alertes-service`, alert/favorite pages, admin tables, and CI workflow.
+- 2026-11-30: `Frontend/npm run build` passed after the Amir merge; `mvn -q test` passed in `alertes-service` (16 tests) and `api-gateway` (10 tests).
+- 2026-11-30: `docker compose config --quiet` passed after reconciling `compose.yaml` with the MySQL/phpMyAdmin profile.
 

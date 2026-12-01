@@ -37,8 +37,8 @@ L'application suit une architecture microservices :
 - **Eureka** assure la découverte des services et **Spring Cloud Config** centralise la configuration ;
 - six **microservices métier** indépendants ;
 - un **service commun** pour l'authentification ; les notifications sont prévues mais non implémentées ;
-- **RabbitMQ dans Docker** pour les événements asynchrones, configuré dans [`compose.yaml`](compose.yaml). Démarrage depuis la racine : `docker compose up -d --wait rabbitmq`. Voir le [guide RabbitMQ](Backend/offres-service/RABBITMQ.md).
-- **MySQL sous XAMPP** pour la persistance, avec une base distincte par service ;
+- **RabbitMQ dans Docker** pour les événements asynchrones, configuré dans [`compose.yaml`](compose.yaml). Démarrage depuis la racine : `docker compose up -d --wait rabbitmq`. Le profil `mysql` peut aussi fournir MySQL et phpMyAdmin. Voir le [guide RabbitMQ](Backend/offres-service/RABBITMQ.md).
+- **MySQL sous XAMPP ou Docker** pour la persistance, avec une base distincte par service ;
 - un **frontend** unique qui consomme l'API via la gateway.
 
 Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Documentation/Diagrams/`](Documentation/Diagrams/).
@@ -120,7 +120,7 @@ Les dossiers de microservices sont créés par leurs responsables sur leurs bran
 1. Démarrer MySQL dans XAMPP.
 2. Créer les bases `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `alertes_db`, `messagerie_db` et `commun_db`.
 3. Copier `.env.example` vers `.env` et adapter les valeurs locales.
-4. Démarrer RabbitMQ. Le fichier `docker-compose.yml` sera ajouté par le responsable Docker/CI.
+4. Démarrer RabbitMQ : `docker compose up -d rabbitmq` (interface sur http://localhost:15673, `skillmatch`/`skillmatch-local` par défaut). Sans XAMPP : `docker compose --profile mysql up -d` démarre aussi MySQL et phpMyAdmin (http://localhost:8000).
 5. Démarrer `discovery-service`, `config-service`, les microservices, puis `api-gateway`.
 6. Démarrer le frontend avec `npm install` puis `npm start` (ou `ng serve`).
 

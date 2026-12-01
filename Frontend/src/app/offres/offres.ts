@@ -11,6 +11,7 @@ import { OffreForm } from './offre-form';
 import { CandidatureForm } from '../candidatures/candidature-form';
 import { CandidatureService } from '../candidatures/candidature.service';
 import { CandidatureCreation, CandidatureUpdate } from '../candidatures/candidature.model';
+import { AlertesService, alertesErrorMessage } from '../alertes/alertes.service';
 
 @Component({
   selector: 'app-offres',
@@ -27,9 +28,12 @@ export class Offres implements OnDestroy {
   readonly auth = inject(AuthService);
   private readonly api = inject(OffreService);
   private readonly candidatures = inject(CandidatureService);
+  private readonly alertesApi = inject(AlertesService);
   private chargement?: Subscription;
   readonly recruteur = computed(() => this.auth.currentUser()?.role === 'RECRUTEUR');
   readonly gestion = computed(() => this.recruteur() || this.auth.isAdmin());
+  readonly favorites = this.alertesApi.favoriOfferIds;
+  readonly candidat = computed(() => this.auth.currentUser()?.role === 'CANDIDAT');
   readonly postulation = signal<Offre | null>(null);
   readonly erreurPostulation = signal('');
   recherche = '';
@@ -77,6 +81,18 @@ export class Offres implements OnDestroy {
         this.offres.set(offres); this.dejaPostule.set(new Set(candidatures.map(c => c.offreId))); this.loading.set(false);
       },
       error: erreur => { this.erreur.set(this.lireErreur(erreur)); this.codeErreur.set(erreur.status); this.loading.set(false); }
+    });
+  }
+
+  isFavorite(offreId: number): boolean {
+    return this.favorites().includes(offreId);
+  }
+
+  toggleFavorite(offreId: number): void {
+    if (!this.candidat() || this.operation()) return;
+    this.alertesApi.basculerFavori(offreId).subscribe({
+      next: (added) => this.message.set(added ? 'Offre ajoutée à vos favoris.' : 'Offre retirée de vos favoris.'),
+      error: (error) => this.erreur.set(alertesErrorMessage(error, 'Impossible de mettre à jour vos favoris.'))
     });
   }
 

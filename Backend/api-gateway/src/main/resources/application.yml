@@ -64,6 +64,10 @@ spring:
           uri: ${ENTREPRISES_SERVICE_URL:http://localhost:8083}
           predicates:
             - Path=/skillmatch/avis/**
+        - id: alertes-service
+          uri: ${ALERTES_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/skillmatch/alerts/**,/skillmatch/favorites/**
 
 springdoc:
   swagger-ui:

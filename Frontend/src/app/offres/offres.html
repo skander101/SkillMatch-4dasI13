@@ -34,6 +34,9 @@
           <article class="job-card offre-card" [class.inactive]="indisponible(offre) || dejaPostule().has(offre.id)">
             <div class="job-head"><span class="job-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v14H3zM8 7V3h8v4M3 12h18M10 12v3h4v-3"/></svg></span>
               <span class="offre-badge" [attr.data-statut]="offre.statut">{{ offre.statut }}</span>
+              @if (candidat()) {
+                <button type="button" class="favorite" [class.saved]="isFavorite(offre.id)" [attr.aria-label]="isFavorite(offre.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'" (click)="toggleFavorite(offre.id)">{{ isFavorite(offre.id) ? '♥' : '♡' }}</button>
+              }
             </div>
             <h3>{{ offre.titre }}</h3>
             <p class="carte-entreprise">{{ offre.nomEntreprise || 'Entreprise non renseignée' }}</p>

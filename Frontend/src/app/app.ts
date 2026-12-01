@@ -12,6 +12,9 @@ import { CvPage } from './cv/cv';
 import { FrontofficeTests, FrontofficeTestsView } from './tests/frontoffice-tests';
 import { Avis, Entreprise, SubmitAvisRequest } from './entreprises/entreprise.model';
 import { EntrepriseService } from './entreprises/entreprise.service';
+import { AlertesService } from './alertes/alertes.service';
+import { AlertesView, FrontofficeAlertes, OffreResume } from './alertes/frontoffice-alertes';
+import { OffreService } from './offres/offre.service';
 
 interface NavService {
   id: string;
@@ -23,7 +26,7 @@ interface NavService {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests],
+  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests, FrontofficeAlertes],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -108,9 +111,15 @@ export class App implements OnInit {
   readonly infoMessage = signal('');
   private readonly auth = inject(AuthService);
   private readonly entrepriseService = inject(EntrepriseService);
+  private readonly alertesApi = inject(AlertesService);
+  private readonly offreService = inject(OffreService);
+  readonly alertesView = signal<AlertesView | null>(null);
+  readonly favorites = this.alertesApi.favoriOfferIds;
+  readonly offresResume = signal<OffreResume[]>([]);
   readonly currentUser = this.auth.currentUser;
   readonly isLoggedIn = this.auth.isLoggedIn;
   readonly isAdmin = this.auth.isAdmin;
+  readonly isCandidat = computed(() => this.isLoggedIn() && this.currentUser()?.role === 'CANDIDAT');
   readonly backOfficeOpen = signal(this.auth.isAdmin());
   readonly profileOpen = signal(false);
   readonly cvOpen = signal(false);
@@ -152,10 +161,18 @@ export class App implements OnInit {
   readonly avisError = signal('');
   readonly avisSuccess = signal('');
 
-  ngOnInit(): void { this.loadEntreprises(); }
+  ngOnInit(): void {
+    this.loadEntreprises();
+    if (this.isCandidat()) {
+      this.loadFavorites();
+      this.loadOffresResume();
+    }
+  }
 
   naviguer(page: string): void {
     this.page.set(page);
+    this.alertesView.set(null);
+    this.testsView.set(null);
     location.hash = page;
     this.closeNav(); this.mobileNavOpen.set(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -189,6 +206,7 @@ export class App implements OnInit {
   }
   onNavAction(serviceId: string, label: string): void {
     this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);
+    if (serviceId === 'alertes') { this.onAlertesAction(label); return; }
     if (serviceId === 'tests') {
       const vue = label === 'Mes résultats' ? 'resultats'
         : label === 'Vérifier une réussite' ? 'verification' : 'catalogue';
@@ -220,8 +238,44 @@ export class App implements OnInit {
     window.scrollTo(0, 0);
   }
   openHome(): void {
+    this.alertesView.set(null);
     this.testsView.set(null);
     window.scrollTo(0, 0);
+  }
+  private onAlertesAction(label: string): void {
+    if (label === 'Sauvegarder une offre') {
+      this.openHome();
+      this.naviguer('offres');
+      this.showMessage('Cliquez sur ♡ d\'une offre pour la sauvegarder dans vos favoris.');
+      window.setTimeout(() => document.getElementById('offres')?.scrollIntoView({ behavior: 'smooth' }));
+      return;
+    }
+    this.openAlertes(label === 'Mes favoris' ? 'favoris' : 'alertes');
+  }
+  openAlertes(vue: AlertesView): void {
+    this.alertesView.set(vue);
+    this.testsView.set(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  showOffers(): void {
+    this.openHome();
+    this.naviguer('offres');
+    window.setTimeout(() => document.getElementById('offres')?.scrollIntoView({ behavior: 'smooth' }));
+  }
+  private loadFavorites(): void {
+    this.alertesApi.chargerFavoris().subscribe({ error: () => this.alertesApi.viderFavoris() });
+  }
+  private loadOffresResume(): void {
+    this.offreService.lister().subscribe({
+      next: (offres) => this.offresResume.set(offres.map((offre) => ({
+        id: offre.id,
+        title: offre.titre,
+        company: offre.nomEntreprise ?? 'Entreprise non renseignée',
+        location: offre.localisation ?? 'Localisation non précisée',
+        contract: offre.contrat
+      }))),
+      error: () => this.offresResume.set([])
+    });
   }
   private showMessage(text: string): void {
     this.navMessage.set(text);
@@ -379,6 +433,10 @@ export class App implements OnInit {
         this.authLoading.set(false);
         this.closeModal();
         if (this.isAdmin()) this.backOfficeOpen.set(true);
+        if (this.isCandidat()) {
+          this.loadFavorites();
+          this.loadOffresResume();
+        }
         this.naviguer('offres');
         this.showMessage(`Bienvenue ${this.currentUser()?.nom ?? ''} — rôle ${this.currentUser()?.role ?? ''}`);
       },
@@ -394,6 +452,9 @@ export class App implements OnInit {
     this.backOfficeOpen.set(false);
     this.profileOpen.set(false);
     this.cvOpen.set(false);
+    this.alertesApi.viderFavoris();
+    this.alertesView.set(null);
+    this.offresResume.set([]);
     this.testsView.set(null);
     this.naviguer('accueil');
     this.showMessage('Vous êtes déconnecté.');

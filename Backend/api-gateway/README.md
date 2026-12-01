@@ -23,6 +23,7 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 | `/api/tests`, `/api/tests/**`, `/api/results/me`, `/api/results/check` | `tests-service` |
 | `/skillmatch/entreprises/**` | `entreprises-service` |
 | `/skillmatch/avis/**` | `entreprises-service` |
+| `/skillmatch/alerts/**`, `/skillmatch/favorites/**` | `alertes-service` (`ALERTES_SERVICE_URL`, défaut `http://localhost:8085`) |
 | `/offres/v3/api-docs` | `lb://offres-service/v3/api-docs` via Eureka et `SetPath` |
 
 ## Swagger unifié (Offres et candidatures)
@@ -86,6 +87,7 @@ Variables possibles :
 - `PROFILS_SERVICE_URL` (par défaut `http://localhost:8082`)
 - `TESTS_SERVICE_URL` (par défaut `http://localhost:8084`)
 - `ENTREPRISES_SERVICE_URL` (par défaut `http://localhost:8083`)
+- `ALERTES_SERVICE_URL` (par défaut `http://localhost:8085`)
 - `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
 
 ## Démarrage

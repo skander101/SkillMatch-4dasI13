@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, EventEmitter, HostListener, inject, OnInit, Output, signal } from '@angular/core';
+import { Component, computed, EventEmitter, HostListener, inject, input, OnInit, Output, signal } from '@angular/core';
 import { forkJoin, of, switchMap } from 'rxjs';
 import { Avis, Entreprise, ModerationRequest } from '../entreprises/entreprise.model';
 import { EntrepriseService } from '../entreprises/entreprise.service';
@@ -16,6 +16,8 @@ import { ProfilService } from '../profil/profil.service';
 import { Cv } from '../cv/cv.model';
 import { CvService } from '../cv/cv.service';
 import { TestsBackoffice } from '../tests/backoffice-tests';
+import { BackofficeAlertes } from '../alertes/backoffice-alertes';
+import { OffreResume } from '../alertes/frontoffice-alertes';
 
 interface SideItem {
   id: string;
@@ -50,11 +52,13 @@ type PendingDelete =
 @Component({
   selector: 'app-back-office',
   standalone: true,
-  imports: [CommonModule, Offres, Candidatures, TestsBackoffice, ConfirmDialog],
+  imports: [CommonModule, Offres, Candidatures, TestsBackoffice, BackofficeAlertes, ConfirmDialog],
   templateUrl: './backoffice.html',
   styleUrl: './backoffice.css'
 })
 export class BackOffice implements OnInit {
+  /** Offres affichées sur le site, pour montrer le titre d'une offre au lieu de son id. */
+  readonly offres = input<OffreResume[]>([]);
   @Output() deconnexion = new EventEmitter<void>();
   @Output() exit = new EventEmitter<void>();
 
@@ -703,6 +707,10 @@ export class BackOffice implements OnInit {
   }
   onNavAction(serviceId: string, label: string): void {
     this.closeNav();
+    if (serviceId === 'alertes') {
+      this.selectSection(label === 'Mes favoris' || label === 'Sauvegarder une offre' ? 'alertes-favoris' : 'alertes');
+      return;
+    }
     if (serviceId === 'offres') { this.selectSection(label.toLowerCase().includes('candidature') ? 'candidatures' : 'offres'); return; }
     const service = this.navServices.find((item) => item.id === serviceId);
     this.showMessage(`${service?.full ?? serviceId} · ${label} — module back office à brancher sur l'API.`);

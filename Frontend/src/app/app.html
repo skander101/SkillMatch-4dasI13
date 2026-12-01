@@ -1,5 +1,5 @@
 @if (backOfficeOpen() && isAdmin()) {
-  <app-back-office (exit)="closeBackOffice()" (deconnexion)="logout()" />
+  <app-back-office [offres]="offresResume()" (exit)="closeBackOffice()" (deconnexion)="logout()" />
 } @else {
   @if (profileOpen()) {
     <app-profil (close)="closeProfile()" />
@@ -13,10 +13,10 @@
       <span>Skill<span>Match</span></span>
     </a>
     <nav class="nav-links" aria-label="Navigation principale" (click)="$event.stopPropagation()">
-      <a [class.active]="!testsView()" href="#accueil" (click)="openHome()">Accueil</a>
+      <a [class.active]="!testsView() && !alertesView()" href="#accueil" (click)="openHome()">Accueil</a>
       @for (service of navServices; track service.id) {
         <div class="nav-service">
-          <button type="button" class="nav-trigger" [class.open]="openNav() === service.id" [class.current]="service.id === 'tests' && !!testsView()" [class.module-actif]="service.id === 'offres' && isLoggedIn()" [attr.aria-expanded]="openNav() === service.id" aria-haspopup="true" [attr.aria-controls]="'nav-' + service.id" (click)="toggleNav(service.id)">{{ service.id === 'offres' ? 'Offres & candidatures' : service.label }} <span class="caret" aria-hidden="true">▾</span></button>
+          <button type="button" class="nav-trigger" [class.open]="openNav() === service.id" [class.current]="(service.id === 'tests' && !!testsView()) || (service.id === 'alertes' && !!alertesView())" [class.module-actif]="service.id === 'offres' && isLoggedIn()" [attr.aria-expanded]="openNav() === service.id" aria-haspopup="true" [attr.aria-controls]="'nav-' + service.id" (click)="toggleNav(service.id)">{{ service.id === 'offres' ? 'Offres & candidatures' : service.label }} <span class="caret" aria-hidden="true">▾</span></button>
           @if (openNav() === service.id) {
             <div class="nav-dropdown" [id]="'nav-' + service.id" role="menu" [attr.aria-label]="service.full">
               <span class="dropdown-title">{{ service.full }}</span>
@@ -59,7 +59,9 @@
   }
 </header>
 <main>
-  @if (testsView(); as vue) {
+  @if (alertesView(); as vue) {
+    <app-alertes-frontoffice [vue]="vue" [offres]="offresResume()" (vueChange)="alertesView.set($event)" (connexion)="openAuth('connexion')" (voirOffres)="showOffers()" />
+  } @else if (testsView(); as vue) {
     <app-tests-frontoffice [vue]="vue" (vueChange)="testsView.set($event)" (connexion)="openAuth('connexion')" />
   } @else {
   @if (page() === 'accueil' && !isLoggedIn()) {
@@ -89,7 +91,7 @@
       <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><rect x="5" y="12" width="30" height="22" rx="3"/><path d="M14 12V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4M5 22h30M18 20h4v5h-4z"/></svg></div><div><b>Des offres ciblées</b><span>Des opportunités adaptées à votre profil</span></div></div>
       <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><path d="M6 32V18h6v14M17 32V7h6v25M28 32V13h6v19M4 34h32"/></svg></div><div><button type="button" class="feature-link" (click)="openTests('catalogue')">Tests de compétences</button><span>Évaluez et valorisez vos aptitudes</span></div></div>
       <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><rect x="8" y="7" width="24" height="28" rx="1"/><path d="M13 13h4m6 0h4m-14 7h4m6 0h4M13 27h4m6 0h4M18 35v-7h4v7"/></svg></div><div><b>Entreprises fiables</b><span>Découvrez des recruteurs sérieux</span></div></div>
-      <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><path d="M12 16a8 8 0 0 1 16 0v7l4 5H8l4-5v-7ZM17 32a3 3 0 0 0 6 0M20 8V4"/></svg></div><div><b>Alertes personnalisées</b><span>Soyez informé des nouvelles offres</span></div></div>
+      <div class="feature clickable" role="button" tabindex="0" (click)="openAlertes('alertes')" (keydown.enter)="openAlertes('alertes')"><div class="feature-ico"><svg viewBox="0 0 40 40"><path d="M12 16a8 8 0 0 1 16 0v7l4 5H8l4-5v-7ZM17 32a3 3 0 0 0 6 0M20 8V4"/></svg></div><div><b>Alertes personnalisées</b><span>Soyez informé des nouvelles offres</span></div></div>
     </div>
   </section>
   }
