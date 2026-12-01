@@ -83,6 +83,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - ec0af53 feat(frontend): wire notification bell to /api/notifications
 - abd1170 feat(commun): add user role and active status endpoints
 - 67f9d9f feat(entreprises): add GET /api/reviews/pending endpoint
+- 6b0a9fc feat(messagerie): add conversation read and unread-count endpoints
 
 ## Audit 2026-12-01
 

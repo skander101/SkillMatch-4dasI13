@@ -273,6 +273,17 @@ export class App implements OnInit {
     this.showMessage(`${service?.full ?? serviceId} · ${label} — à brancher sur l'API Spring Boot.`);
   }
   openTests(vue: FrontofficeTestsView): void {
+    const role = this.currentUser()?.role;
+    if (vue === 'resultats' && role !== 'CANDIDAT') {
+      if (!this.isLoggedIn()) this.openAuth('connexion');
+      this.showMessage('Espace réservé aux candidats.');
+      return;
+    }
+    if (vue === 'verification' && role !== 'RECRUTEUR' && role !== 'ADMIN') {
+      if (!this.isLoggedIn()) this.openAuth('connexion');
+      this.showMessage('Espace réservé aux recruteurs et administrateurs.');
+      return;
+    }
     this.navMessage.set('');
     if (vue === 'catalogue') this.testsFrontoffice()?.fermerDetail();
     this.testsView.set(vue);
@@ -295,6 +306,15 @@ export class App implements OnInit {
     this.openAlertes(label === 'Mes favoris' ? 'favoris' : 'alertes');
   }
   openAlertes(vue: AlertesView): void {
+    if (!this.isLoggedIn()) {
+      this.openAuth('connexion');
+      this.showMessage('Connectez-vous en tant que candidat pour accéder aux alertes et favoris.');
+      return;
+    }
+    if (!this.isCandidat()) {
+      this.showMessage('Espace réservé aux candidats.');
+      return;
+    }
     this.alertesView.set(vue);
     this.testsView.set(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -511,6 +531,10 @@ export class App implements OnInit {
   }
 
   openBackOffice(): void {
+    if (!this.isAdmin()) {
+      this.showMessage('Accès au back office réservé aux administrateurs.');
+      return;
+    }
     this.backOfficeOpen.set(true);
     this.profileOpen.set(false);
     this.cvOpen.set(false);
