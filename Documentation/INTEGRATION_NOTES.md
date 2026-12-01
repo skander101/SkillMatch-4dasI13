@@ -74,6 +74,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 34d438d refactor(messagerie): migrate to canonical /api paths
 - d174ff0 docs: integration audit
 - df1a956 feat(commun): add notification persistence and RabbitMQ consumers
+- 03538a9 refactor(errors): standardize application/problem+json responses
 
 ## Audit 2026-12-01
 

@@ -33,7 +33,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(adminInterceptor).addPathPatterns("/skillmatch/utilisateurs/**");
+        registry.addInterceptor(adminInterceptor).addPathPatterns("/api/users/**");
     }
 
     @Override
