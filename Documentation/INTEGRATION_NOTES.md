@@ -85,6 +85,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 67f9d9f feat(entreprises): add GET /api/reviews/pending endpoint
 - 6b0a9fc feat(messagerie): add conversation read and unread-count endpoints
 - 6fbba80 feat(frontend): enforce role guards on restricted views
+- 0f7213e docs: integration audit
 
 ## Audit 2026-12-01
 

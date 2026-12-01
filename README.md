@@ -27,16 +27,16 @@ Les candidats ont du mal à identifier les offres réellement adaptées à leur 
 - Avis sur les entreprises avec modération.
 - Alertes emploi et offres sauvegardées.
 - Messagerie entre candidats et recruteurs.
-- Notifications prévues dans le service commun (non implémentées pour l'instant).
+- Notifications temps réel persistées dans `commun-service` via RabbitMQ.
 
 ## Architecture globale
 
 L'application suit une architecture microservices :
 
-- un **API Gateway** expose l'API publique et transmet les JWT aux services qui les valident ;
-- **Eureka** assure la découverte des services et **Spring Cloud Config** centralise la configuration ;
+- un **API Gateway** expose l'API publique (`/api/**`) et transmet les JWT aux services qui les valident ;
+- **Eureka** assure la découverte des services (`discovery-service`) et chaque service charge sa configuration locale (`application.yml` + variables d'environnement) ;
 - six **microservices métier** indépendants ;
-- un **service commun** pour l'authentification ; les notifications sont prévues mais non implémentées ;
+- un **service commun** pour l'authentification, l'annuaire et les notifications ;
 - **RabbitMQ dans Docker** pour les événements asynchrones, configuré dans [`compose.yaml`](compose.yaml). Démarrage depuis la racine : `docker compose up -d --wait rabbitmq`. Le profil `mysql` peut aussi fournir MySQL et phpMyAdmin. Voir le [guide RabbitMQ](Backend/offres-service/RABBITMQ.md).
 - **MySQL sous XAMPP ou Docker** pour la persistance, avec une base distincte par service ;
 - un **frontend** unique qui consomme l'API via la gateway.
@@ -53,7 +53,7 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `tests-service` | 8084 | `tests_db` | Tests techniques, résultats et tentatives |
 | `alertes-service` | 8085 | `alertes_db` | Alertes emploi et offres sauvegardées |
 | `messagerie-service` | 8086 | `messagerie_db` | Conversations et messages |
-| `commun-service` | 8087 | `commun_db` | Utilisateur et authentification JWT (sans notifications pour l'instant) |
+| `commun-service` | 8087 | `commun_db` | Utilisateur, authentification JWT, annuaire et notifications |
 | `api-gateway` | 8080 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
 | `discovery-service` | 8761 | — | Serveur Eureka |
 | `Frontend` | 4200 | — | Interface candidat, recruteur et administrateur |
@@ -62,7 +62,7 @@ Le détail des contrats, des entités, des appels synchrones et des événements
 
 Le frontend consomme l’authentification, la gestion des utilisateurs et le service Tests & Compétences via la passerelle. Le parcours des tests est disponible dans le frontoffice et dans le backoffice administrateur. Les instructions de démarrage figurent dans le [README du frontend](Frontend/README.md#tests--compétences).
 
-Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/skillmatch/entreprises/**` et `/skillmatch/avis/**` passent par la gateway sur `http://localhost:8080` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger reste disponible sur `http://localhost:8083/swagger-ui.html`. Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl).
+Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/api/companies/**` et `/api/reviews/**` passent par la gateway sur `http://localhost:8080` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger unifié est disponible sur `http://localhost:8080/swagger-ui.html` via la gateway (et directement sur `http://localhost:8083/swagger-ui.html`). Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl) et automatisé via `scripts/smoke.sh`.
 
 ## Technologies
 
