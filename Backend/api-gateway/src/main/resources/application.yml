@@ -1,5 +1,5 @@
 server:
-  port: ${GATEWAY_PORT:${SERVER_PORT:8080}}
+  port: ${GATEWAY_PORT:${SERVER_PORT:10080}}
 
 spring:
   application:

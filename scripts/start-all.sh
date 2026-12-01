@@ -28,7 +28,7 @@ fi
 export EUREKA_REGISTER="${EUREKA_REGISTER_FULL:-true}"
 export EUREKA_FETCH="${EUREKA_FETCH_FULL:-true}"
 export EUREKA_URL="${EUREKA_URL:-http://localhost:8761/eureka/}"
-export GATEWAY_PORT="${GATEWAY_PORT:-8080}"
+export GATEWAY_PORT="${GATEWAY_PORT:-10080}"
 
 SERVICES=(
   "commun-service"
