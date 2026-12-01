@@ -71,7 +71,7 @@ public class CommunClient {
         // Appel HTTP vers commun-service
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(communServiceUrl + "/skillmatch/auth/me"))
+                    .uri(URI.create(communServiceUrl + "/api/users/me"))
                     .header("Authorization", "Bearer " + token)
                     .timeout(Duration.ofSeconds(5))
                     .GET()

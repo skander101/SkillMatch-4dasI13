@@ -90,7 +90,7 @@ public class UserClient {
 
         try {
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(communServiceUrl + "/skillmatch/annuaire/utilisateurs/" + userId))
+                    .uri(URI.create(communServiceUrl + "/api/annuaire/utilisateurs/" + userId))
                     .timeout(Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS))
                     .GET();
             if (token != null && !token.isBlank()) {
@@ -150,7 +150,7 @@ public class UserClient {
         try {
             String body = objectMapper.writeValueAsString(Map.of("ids", missing));
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(communServiceUrl + "/skillmatch/annuaire/utilisateurs/batch"))
+                    .uri(URI.create(communServiceUrl + "/api/annuaire/utilisateurs/batch"))
                     .header("Authorization", "Bearer " + token)
                     .header("Content-Type", "application/json")
                     .timeout(Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS))
@@ -188,7 +188,7 @@ public class UserClient {
         }
         try {
             StringBuilder url = new StringBuilder(communServiceUrl)
-                    .append("/skillmatch/annuaire/utilisateurs?q=")
+                    .append("/api/annuaire/utilisateurs?q=")
                     .append(URLEncoder.encode(query.trim(), StandardCharsets.UTF_8))
                     .append("&limit=10");
             if (role != null && !role.isBlank() && !"ALL".equalsIgnoreCase(role)) {
