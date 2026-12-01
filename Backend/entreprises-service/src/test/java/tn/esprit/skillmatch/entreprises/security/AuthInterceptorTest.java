@@ -23,7 +23,7 @@ class AuthInterceptorTest {
 
     @Test
     void publicGetIsAllowedWithoutAuthentication() {
-        MockHttpServletRequest request = request("GET", "/skillmatch/entreprises");
+        MockHttpServletRequest request = request("GET", "/api/companies");
 
         assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
         verifyNoInteractions(utilisateurClient);
@@ -31,7 +31,7 @@ class AuthInterceptorTest {
 
     @Test
     void missingAuthorizationIsRejected() {
-        MockHttpServletRequest request = request("POST", "/skillmatch/entreprises/1/avis");
+        MockHttpServletRequest request = request("POST", "/api/companies/1/reviews");
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
                 interceptor.preHandle(request, new MockHttpServletResponse(), new Object())
@@ -45,7 +45,7 @@ class AuthInterceptorTest {
     void candidateCanPublishAvisAndUserIsStoredOnRequest() {
         UtilisateurInfo utilisateur = utilisateur("CANDIDAT");
         when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur);
-        MockHttpServletRequest request = authorizedRequest("POST", "/skillmatch/entreprises/1/avis");
+        MockHttpServletRequest request = authorizedRequest("POST", "/api/companies/1/reviews");
 
         assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
         assertSame(utilisateur, request.getAttribute(AuthInterceptor.USER_ATTRIBUTE));
@@ -54,7 +54,7 @@ class AuthInterceptorTest {
     @Test
     void adminCannotPublishAvis() {
         when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("ADMIN"));
-        MockHttpServletRequest request = authorizedRequest("POST", "/skillmatch/entreprises/1/avis");
+        MockHttpServletRequest request = authorizedRequest("POST", "/api/companies/1/reviews");
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
                 interceptor.preHandle(request, new MockHttpServletResponse(), new Object())
@@ -66,7 +66,7 @@ class AuthInterceptorTest {
     @Test
     void adminCanModerateAvis() {
         when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("ADMIN"));
-        MockHttpServletRequest request = authorizedRequest("PUT", "/skillmatch/avis/2/moderation");
+        MockHttpServletRequest request = authorizedRequest("PUT", "/api/reviews/2/status");
 
         assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
     }
@@ -74,7 +74,7 @@ class AuthInterceptorTest {
     @Test
     void candidateCannotModerateAvis() {
         when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("CANDIDAT"));
-        MockHttpServletRequest request = authorizedRequest("PUT", "/skillmatch/avis/2/moderation");
+        MockHttpServletRequest request = authorizedRequest("PUT", "/api/reviews/2/status");
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
                 interceptor.preHandle(request, new MockHttpServletResponse(), new Object())
@@ -86,7 +86,7 @@ class AuthInterceptorTest {
     @Test
     void candidateCannotCreateEntreprise() {
         when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("CANDIDAT"));
-        MockHttpServletRequest request = authorizedRequest("POST", "/skillmatch/entreprises");
+        MockHttpServletRequest request = authorizedRequest("POST", "/api/companies");
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
                 interceptor.preHandle(request, new MockHttpServletResponse(), new Object())

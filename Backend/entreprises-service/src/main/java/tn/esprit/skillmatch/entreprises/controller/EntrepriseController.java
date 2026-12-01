@@ -21,7 +21,7 @@ import tn.esprit.skillmatch.entreprises.service.EntrepriseService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/entreprises")
+@RequestMapping("/api/companies")
 @Tag(name = "Entreprises", description = "CRUD des entreprises")
 public class EntrepriseController {
 

@@ -23,7 +23,7 @@ import tn.esprit.skillmatch.entreprises.service.AvisService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/entreprises")
+@RequestMapping("/api/companies")
 @Tag(name = "Avis", description = "Publication et consultation des avis entreprises")
 public class AvisController {
 
@@ -33,13 +33,13 @@ public class AvisController {
         this.avisService = avisService;
     }
 
-    @GetMapping("/{entrepriseId}/avis")
+    @GetMapping("/{entrepriseId}/reviews")
     @Operation(summary = "Lister les avis d'une entreprise")
     public List<AvisResponse> findByEntreprise(@PathVariable Long entrepriseId) {
         return avisService.findByEntreprise(entrepriseId);
     }
 
-    @PostMapping("/{entrepriseId}/avis")
+    @PostMapping("/{entrepriseId}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Publier un avis sur une entreprise")
     @SecurityRequirement(name = "bearerAuth")

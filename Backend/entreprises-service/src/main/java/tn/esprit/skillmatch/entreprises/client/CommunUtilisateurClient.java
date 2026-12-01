@@ -21,7 +21,7 @@ public class CommunUtilisateurClient implements UtilisateurClient {
     public UtilisateurInfo currentUser(String authorization) {
         try {
             UtilisateurInfo utilisateur = restClient.get()
-                    .uri("/skillmatch/auth/me")
+                    .uri("/api/users/me")
                     .header(HttpHeaders.AUTHORIZATION, authorization)
                     .retrieve()
                     .body(UtilisateurInfo.class);

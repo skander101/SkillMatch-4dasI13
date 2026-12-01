@@ -7,8 +7,8 @@ import { Avis, CreateEntrepriseRequest, Entreprise, ModerationRequest, SubmitAvi
 export class EntrepriseService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
-  private readonly entreprisesUrl = `${this.apiUrl}/skillmatch/entreprises`;
-  private readonly avisUrl = `${this.apiUrl}/skillmatch/avis`;
+  private readonly entreprisesUrl = `${this.apiUrl}/api/companies`;
+  private readonly avisUrl = `${this.apiUrl}/api/reviews`;
 
   list() {
     return this.http.get<Entreprise[]>(this.entreprisesUrl);
@@ -31,15 +31,15 @@ export class EntrepriseService {
   }
 
   listAvis(id: number) {
-    return this.http.get<Avis[]>(`${this.entreprisesUrl}/${id}/avis`);
+    return this.http.get<Avis[]>(`${this.entreprisesUrl}/${id}/reviews`);
   }
 
   submitAvis(id: number, request: SubmitAvisRequest) {
-    return this.http.post<Avis>(`${this.entreprisesUrl}/${id}/avis`, request);
+    return this.http.post<Avis>(`${this.entreprisesUrl}/${id}/reviews`, request);
   }
 
   moderateAvis(id: number, request: ModerationRequest) {
-    return this.http.put<Avis>(`${this.avisUrl}/${id}/moderation`, request);
+    return this.http.put<Avis>(`${this.avisUrl}/${id}/status`, request);
   }
 
   deleteAvis(id: number) {

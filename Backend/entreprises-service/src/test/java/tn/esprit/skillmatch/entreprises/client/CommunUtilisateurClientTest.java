@@ -34,7 +34,7 @@ class CommunUtilisateurClientTest {
 
     @Test
     void currentUserCallsAuthMeAndForwardsAuthorization() {
-        server.expect(requestTo("http://localhost:8087/skillmatch/auth/me"))
+        server.expect(requestTo("http://localhost:8087/api/users/me"))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer token"))
                 .andRespond(withSuccess(
@@ -53,7 +53,7 @@ class CommunUtilisateurClientTest {
 
     @Test
     void unauthorizedResponseBecomesUnauthorized() {
-        server.expect(requestTo("http://localhost:8087/skillmatch/auth/me"))
+        server.expect(requestTo("http://localhost:8087/api/users/me"))
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
@@ -69,7 +69,7 @@ class CommunUtilisateurClientTest {
         ResponseCreator unavailable = request -> {
             throw new ResourceAccessException("commun-service down");
         };
-        server.expect(requestTo("http://localhost:8087/skillmatch/auth/me"))
+        server.expect(requestTo("http://localhost:8087/api/users/me"))
                 .andRespond(unavailable);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->

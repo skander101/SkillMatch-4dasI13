@@ -51,11 +51,11 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private boolean isPublicRead(HttpServletRequest request) {
         return "GET".equalsIgnoreCase(request.getMethod())
-                && request.getRequestURI().startsWith("/skillmatch/entreprises");
+                && request.getRequestURI().startsWith("/api/companies");
     }
 
     private boolean isAvisSubmission(HttpServletRequest request) {
-        return "POST".equalsIgnoreCase(request.getMethod()) && request.getRequestURI().endsWith("/avis");
+        return "POST".equalsIgnoreCase(request.getMethod()) && request.getRequestURI().endsWith("/reviews");
     }
 
     private void requireRole(UtilisateurInfo utilisateur, List<String> allowedRoles) {

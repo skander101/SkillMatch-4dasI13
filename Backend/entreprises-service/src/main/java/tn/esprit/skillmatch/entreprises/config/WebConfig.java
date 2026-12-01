@@ -18,10 +18,10 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns(
-                        "/skillmatch/entreprises",
-                        "/skillmatch/entreprises/**",
-                        "/skillmatch/avis",
-                        "/skillmatch/avis/**"
+                        "/api/companies",
+                        "/api/companies/**",
+                        "/api/reviews",
+                        "/api/reviews/**"
                 );
     }
 }

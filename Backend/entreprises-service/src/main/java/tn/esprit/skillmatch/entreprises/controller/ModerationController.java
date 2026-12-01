@@ -17,7 +17,7 @@ import tn.esprit.skillmatch.entreprises.dto.ModerationRequest;
 import tn.esprit.skillmatch.entreprises.service.AvisService;
 
 @RestController
-@RequestMapping("/skillmatch/avis")
+@RequestMapping("/api/reviews")
 @Tag(name = "Modération", description = "Modération des avis et recalcul de la note moyenne")
 @SecurityRequirement(name = "bearerAuth")
 public class ModerationController {
@@ -28,7 +28,7 @@ public class ModerationController {
         this.avisService = avisService;
     }
 
-    @PutMapping("/{id}/moderation")
+    @PutMapping("/{id}/status")
     @Operation(summary = "Approuver ou rejeter un avis")
     public AvisResponse moderate(@PathVariable Long id, @Valid @RequestBody ModerationRequest request) {
         return avisService.moderate(id, request);

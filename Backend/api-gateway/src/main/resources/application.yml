@@ -100,11 +100,11 @@ spring:
         - id: entreprises
           uri: lb://entreprises-service
           predicates:
-            - Path=/skillmatch/entreprises/**
+            - Path=/api/companies/**
         - id: avis
           uri: lb://entreprises-service
           predicates:
-            - Path=/skillmatch/avis/**
+            - Path=/api/reviews/**
         - id: alertes-service
           uri: lb://alertes-service
           predicates:
