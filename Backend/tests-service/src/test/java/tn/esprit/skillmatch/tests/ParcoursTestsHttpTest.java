@@ -201,7 +201,7 @@ class ParcoursTestsHttpTest {
     private static HttpServer demarrerServiceCommun() {
         try {
             var serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            serveur.createContext("/skillmatch/auth/me", echange -> {
+            serveur.createContext("/api/users/me", echange -> {
                 try (echange) {
                     var authorization = echange.getRequestHeaders().getFirst("Authorization");
                     var compte = switch (authorization == null ? "" : authorization) {

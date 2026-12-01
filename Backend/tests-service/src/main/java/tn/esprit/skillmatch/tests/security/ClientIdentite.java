@@ -35,7 +35,7 @@ class ClientIdentite implements OpaqueTokenIntrospector {
         Compte compte;
         try {
             compte = commun.get()
-                    .uri("/skillmatch/auth/me")
+                    .uri("/api/users/me")
                     .headers(headers -> headers.setBearerAuth(token))
                     .retrieve()
                     .body(Compte.class);

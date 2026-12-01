@@ -77,6 +77,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 03538a9 refactor(errors): standardize application/problem+json responses
 - ae35231 fix(commun): update admin interceptor to /api/users/**
 - 2614718 fix(offres): migrate internal client paths to /api
+- 503739c fix(profils): migrate IdentityResolver path to /api/users/me
 
 ## Audit 2026-12-01
 
