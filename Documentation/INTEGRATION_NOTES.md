@@ -34,7 +34,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - Eureka: every service (commun, offres, profils, entreprises, tests, alertes, messagerie) and api-gateway already had `spring-cloud-starter-netflix-eureka-client`, `spring.application.name`, and `eureka.client.service-url.defaultZone`; verified present, no change needed.
 - Gateway: all routes consolidated to `lb://<service-name>` (Eureka), kept every existing route, added messagerie route, CORS restricted to `http://localhost:4200`, default port 8080 via `GATEWAY_PORT`.
 - Frontend: messagerie calls switched from `http://localhost:8086` to the gateway (port 8080).
-- Config Server: each service + gateway gets `spring.config.import=optional:configserver:${CONFIG_URL:http://localhost:8888}` (boots if config server is down) and a matching file in `config-service/src/main/resources/config-repo/`. Config server port standardized to 8888 (`CONFIG_SERVER_PORT`/`CONFIG_URL`).
+- Config Server: removed per user request (`config-service` module, `config-repo`, `spring-cloud-starter-config`, and README/context references removed). Services use local `application.yml` + environment variables.
 - Swagger: gateway aggregates all 7 services' OpenAPI docs under `/swagger-ui.html`.
 - Compose: `docker/mysql/init.sql` already creates all 7 schemas (commun_db, offres_db, profils_db, entreprises_db, tests_db, alertes_db, messagerie_db).
 
@@ -62,4 +62,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-11-30: `docker compose config --quiet` passed after reconciling `compose.yaml` with the MySQL/phpMyAdmin profile.
 - 2026-12-01: Merged `origin/attia_meriem_messagerie` into `main`; resolved `.gitignore`, gateway CORS/routes, app shell, and back-office conflicts as unions. Added `messagerie-service`, frontend messagerie/admin modules, and the commun annuaire API.
 - 2026-12-01: `Frontend/npm run build` passed after the messagerie merge; `mvn -q test` passed in `messagerie-service`, `api-gateway`, and `commun-service`.
+
+## Progress
+
+- 4eccd78 refactor(commun): migrate to canonical /api paths
+- 514f567 refactor(offres): migrate to canonical /api paths
 

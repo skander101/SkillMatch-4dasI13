@@ -33,7 +33,6 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 | `commun-service` | 8087 | `commun_db` | `Utilisateur` | Auth JWT | — | — |
 | `api-gateway` | 8080 | — | — | Routes auth/utilisateurs vers `commun-service` et entreprises/avis vers `entreprises-service` | — | — |
 | `discovery-service` | 8761 | — | — | — | — | — |
-| `config-service` | 8889 | — | — | — | — | — |
 
 > Le tableau décrit le contrat cible. État courant sur `skander_entreprise+avis` : `entreprises-service` implémente le CRUD `Entreprise`, la publication d'avis avec unicité, la modération avec recalcul de moyenne, la sécurité JWT par rôle et les événements RabbitMQ `AvisModere` / `ProfileUpdated`.
 
@@ -227,9 +226,3 @@ Alertes/Notifications restent à développer dans les services concernés.
 - `MessageSent` : un message est envoyé.
 
 Prévu mais non implémenté : le service commun consommera `StatusChanged`, `AlertMatched`, `TestPassed` et `MessageSent` pour générer les notifications.
-
-## Configuration centralisée disponible
-
-Le module [config-service](config-service/README.md), sur 8889, fournit la configuration
-publique d’Offres et Candidatures. Seul offres-service est client dans cette étape ;
-les services des autres membres ne sont pas modifiés.

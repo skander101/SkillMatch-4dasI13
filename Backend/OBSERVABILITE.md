@@ -1,8 +1,7 @@
 # Observabilité avec Spring Boot Actuator
 
-Actuator est configuré dans les cinq services présents : Offres, Commun, Gateway,
-Discovery et Config Server. Le modèle `_template-service` reprend ces réglages.
-La configuration centralisée d'Offres et sa configuration locale sont alignées.
+Actuator est configuré dans les quatre services présents : Offres, Commun, Gateway
+et Discovery. Le modèle `_template-service` reprend ces réglages.
 
 ## Accès après redémarrage
 
@@ -12,7 +11,6 @@ La configuration centralisée d'Offres et sa configuration locale sont alignées
 | Commun | http://localhost:8087/actuator |
 | Gateway | http://localhost:8080/actuator |
 | Discovery | http://localhost:8761/actuator |
-| Config | http://localhost:8889/actuator |
 
 Ces ports sont ceux par défaut. Les endpoints sont consultés directement sur chaque
 service ; `/actuator` sur la Gateway surveille la Gateway elle-même.

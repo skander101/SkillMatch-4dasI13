@@ -56,7 +56,6 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `commun-service` | 8087 | `commun_db` | Utilisateur et authentification JWT (sans notifications pour l'instant) |
 | `api-gateway` | 8080 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
 | `discovery-service` | 8761 | — | Serveur Eureka |
-| `config-service` | 8889 | — | Configuration centralisée |
 | `Frontend` | 4200 | — | Interface candidat, recruteur et administrateur |
 
 Le détail des contrats, des entités, des appels synchrones et des événements est dans [`Backend/README.md`](Backend/README.md).
@@ -71,7 +70,7 @@ Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la p
 - Spring Data JPA, Spring Web, Spring AMQP
 - MySQL sous XAMPP
 - RabbitMQ
-- API Gateway, Eureka, Spring Cloud Config
+- API Gateway, Eureka
 - JWT
 - springdoc-openapi et Swagger UI pour la documentation des API
 - Angular et TypeScript pour le frontend
@@ -93,8 +92,7 @@ skillmatch-4das16-gX/
 │   ├── messagerie-service/
 │   ├── commun-service/
 │   ├── api-gateway/
-│   ├── discovery-service/
-│   └── config-service/
+│   └── discovery-service/
 ├── Frontend/
 ├── Documentation/
 │   ├── Presentation/
@@ -121,7 +119,7 @@ Les dossiers de microservices sont créés par leurs responsables sur leurs bran
 2. Créer les bases `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `alertes_db`, `messagerie_db` et `commun_db`.
 3. Copier `.env.example` vers `.env` et adapter les valeurs locales.
 4. Démarrer RabbitMQ : `docker compose up -d rabbitmq` (interface sur http://localhost:15673, `skillmatch`/`skillmatch-local` par défaut). Sans XAMPP : `docker compose --profile mysql up -d` démarre aussi MySQL et phpMyAdmin (http://localhost:8000).
-5. Démarrer `discovery-service`, `config-service`, les microservices, puis `api-gateway`.
+5. Démarrer `discovery-service`, les microservices, puis `api-gateway`.
 6. Démarrer le frontend avec `npm install` puis `npm start` (ou `ng serve`).
 
 Chaque service est un projet Maven indépendant. Depuis son dossier :

@@ -1,5 +1,21 @@
-package tn.esprit.skillmatch.offres.enums; // Place ce fichier dans le package indiqué, qui organise les classes du service.
+package tn.esprit.skillmatch.offres.enums;
 
-public enum CandidatureStatut { // Déclare une liste fixe de valeurs autorisées pour CandidatureStatut.
-    RECUE, PRESELECTIONNEE, ENTRETIEN_PLANIFIE, ACCEPTEE, REFUSEE, RETIREE // Liste les six statuts de candidature imposés par le diagramme UML.
-} // Ferme le bloc précédent (méthode, condition ou classe).
+public enum CandidatureStatut {
+    RECUE, PRESELECTIONNEE, ENTRETIEN_PLANIFIE, ACCEPTEE, REFUSEE, RETIREE;
+
+    public boolean estActive() {
+        return this != ACCEPTEE && this != REFUSEE && this != RETIREE;
+    }
+
+    public boolean peutPasserA(CandidatureStatut cible) {
+        if (cible == null || cible == this) return false;
+        if (cible == REFUSEE) return estActive();
+        if (cible == RETIREE) return estActive();
+        return switch (this) {
+            case RECUE -> cible == PRESELECTIONNEE;
+            case PRESELECTIONNEE -> cible == ENTRETIEN_PLANIFIE;
+            case ENTRETIEN_PLANIFIE -> cible == ACCEPTEE;
+            default -> false;
+        };
+    }
+}
