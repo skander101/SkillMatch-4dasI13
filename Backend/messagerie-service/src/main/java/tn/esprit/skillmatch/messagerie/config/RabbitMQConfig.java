@@ -16,14 +16,14 @@ import org.springframework.context.annotation.Configuration;
  * Exchange et queue conformes au contrat Backend/README.md :
  *   exchange = skillmatch.events (TopicExchange, partagé par tous les services)
  *   queue    = skillmatch.messagerie.message-sent
- *   routing  = messagerie.message.sent
+ *   routing  = MessageSent
  */
 @Configuration
 public class RabbitMQConfig {
 
     public static final String EXCHANGE = "skillmatch.events";
     public static final String QUEUE = "skillmatch.messagerie.message-sent";
-    public static final String ROUTING_KEY = "messagerie.message.sent";
+    public static final String ROUTING_KEY = "MessageSent";
 
     /**
      * Un broker absent ne doit pas empêcher le démarrage du service :

@@ -75,8 +75,9 @@ Après l'enregistrement du message, le service tente de publier un événement p
 
 - Exchange : `skillmatch.events`
 - Queue : `skillmatch.messagerie.message-sent`
-- Routing key : `messagerie.message.sent`
-- Champs : `messageId`, `conversationId`, `senderId`, `recipientId`, `contenu`, `date`
+- Routing key : `MessageSent`
+- Enveloppe : `eventId`, `type`, `occurredAt`, `source`, `data`
+- Champs de `data` : `messageId`, `conversationId`, `senderId`, `recipientId`, `contenu`, `date`
 
 La publication est asynchrone et best-effort : une indisponibilité RabbitMQ est journalisée et ne doit pas annuler l'enregistrement du message ni provoquer une réponse 500.
 

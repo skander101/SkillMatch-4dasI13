@@ -38,13 +38,20 @@ public class MessageEventPublisher {
                 continue; // ne pas notifier l'expéditeur
             }
             try {
+                Map<String, Object> data = new HashMap<>();
+                data.put("messageId", messageId);
+                data.put("conversationId", conversationId);
+                data.put("senderId", senderId);
+                data.put("recipientId", participantId);
+                data.put("contenu", contenu);
+                data.put("date", date.toString());
+
                 Map<String, Object> event = new HashMap<>();
-                event.put("messageId", messageId);
-                event.put("conversationId", conversationId);
-                event.put("senderId", senderId);
-                event.put("recipientId", participantId);
-                event.put("contenu", contenu);
-                event.put("date", date.toString());
+                event.put("eventId", messageId + ":" + participantId);
+                event.put("type", "MessageSent");
+                event.put("occurredAt", date.toString());
+                event.put("source", "messagerie-service");
+                event.put("data", data);
 
                 rabbitTemplate.convertAndSend(
                         RabbitMQConfig.EXCHANGE,
