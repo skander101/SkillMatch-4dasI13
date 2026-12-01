@@ -785,7 +785,7 @@ public class ConversationService {
 
             Files.copy(fichier.getInputStream(), cible, StandardCopyOption.REPLACE_EXISTING);
 
-            String url = "/skillmatch/messagerie/conversations/" + conversationId + "/fichiers/" + nomStockage;
+            String url = "/api/conversations/" + conversationId + "/fichiers/" + nomStockage;
             return new FichierUploadResponse(url, originalName, fichier.getSize());
         } catch (BadRequestException e) {
             throw e;

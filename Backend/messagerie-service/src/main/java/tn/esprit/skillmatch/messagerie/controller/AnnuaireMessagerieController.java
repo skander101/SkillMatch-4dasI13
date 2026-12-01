@@ -15,7 +15,7 @@ import tn.esprit.skillmatch.messagerie.service.ConversationService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/messagerie/utilisateurs")
+@RequestMapping("/api/messagerie/utilisateurs")
 @Tag(name = "Annuaire messagerie", description = "Recherche de personnes par nom via UserClient")
 public class AnnuaireMessagerieController {
 

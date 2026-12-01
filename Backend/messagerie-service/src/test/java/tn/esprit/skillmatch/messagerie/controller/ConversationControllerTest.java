@@ -66,7 +66,7 @@ class ConversationControllerTest {
         ConversationResponse response = new ConversationResponse("conv-1", List.of(1L, 2L), 1L, null);
         when(conversationService.create(any(), any())).thenReturn(response);
 
-        mockMvc.perform(post("/skillmatch/messagerie/conversations")
+        mockMvc.perform(post("/api/conversations")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -83,7 +83,7 @@ class ConversationControllerTest {
         when(conversationService.create(any(), any()))
                 .thenThrow(new ConflictException("Une conversation existe déjà entre ces participants"));
 
-        mockMvc.perform(post("/skillmatch/messagerie/conversations")
+        mockMvc.perform(post("/api/conversations")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -96,7 +96,7 @@ class ConversationControllerTest {
     void create_emptyParticipants_returns400() throws Exception {
         String body = "{\"participantIds\":[]}";
 
-        mockMvc.perform(post("/skillmatch/messagerie/conversations")
+        mockMvc.perform(post("/api/conversations")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -109,7 +109,7 @@ class ConversationControllerTest {
         ConversationResponse c = new ConversationResponse("conv-1", List.of(1L, 2L), 1L, LocalDateTime.now());
         when(conversationService.findByUser(any())).thenReturn(List.of(c));
 
-        mockMvc.perform(get("/skillmatch/messagerie/conversations")
+        mockMvc.perform(get("/api/conversations/me")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("conv-1"));
@@ -121,7 +121,7 @@ class ConversationControllerTest {
         ConversationResponse c = new ConversationResponse("conv-1", List.of(1L, 2L), 1L, null);
         when(conversationService.findById(eq("conv-1"), any())).thenReturn(c);
 
-        mockMvc.perform(get("/skillmatch/messagerie/conversations/conv-1")
+        mockMvc.perform(get("/api/conversations/conv-1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("conv-1"));
@@ -134,7 +134,7 @@ class ConversationControllerTest {
         MessageResponse response = new MessageResponse("m1", "Bonjour", LocalDateTime.now(), false, "conv-1", 1L);
         when(messageService.send(eq("conv-1"), any(), any())).thenReturn(response);
 
-        mockMvc.perform(post("/skillmatch/messagerie/conversations/conv-1/messages")
+        mockMvc.perform(post("/api/conversations/conv-1/messages")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))

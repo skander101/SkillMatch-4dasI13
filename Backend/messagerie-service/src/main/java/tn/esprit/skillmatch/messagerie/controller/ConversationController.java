@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Locale;
 
 @RestController
-@RequestMapping("/skillmatch/messagerie/conversations")
+@RequestMapping("/api/conversations")
 @Tag(name = "Conversations", description = "Gestion des conversations et groupes entre candidats et recruteurs")
 public class ConversationController {
 
@@ -48,7 +48,7 @@ public class ConversationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping
+    @GetMapping("/me")
     @Operation(summary = "Mes conversations", description = "Liste les conversations de l'utilisateur authentifié.")
     public ResponseEntity<List<ConversationResponse>> getMyConversations(
             @Parameter(hidden = true) AuthenticatedUser user) {

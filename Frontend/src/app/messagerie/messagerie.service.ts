@@ -26,12 +26,12 @@ export class MessagerieService {
   // Conversations et messages : messagerie-service (messagerie.config.ts, port 8086).
   private readonly apiUrl = environment.apiUrl;
   private readonly messagerieOrigin = messagerieConfig.apiUrl;
-  private readonly messagerieApi = `${this.messagerieOrigin}/skillmatch/messagerie`;
+  private readonly messagerieApi = `${this.messagerieOrigin}/api`;
 
   /** Liste les conversations de l'utilisateur connecté */
   getConversations(): Observable<Conversation[]> {
     return this.http
-      .get<Conversation[]>(`${this.messagerieApi}/conversations`)
+      .get<Conversation[]>(`${this.messagerieApi}/conversations/me`)
       .pipe(map((items) => (items ?? []).map((item) => this.normalizeConversation(item))));
   }
 
@@ -138,7 +138,7 @@ export class MessagerieService {
   searchDirectory(query: string, role: string | null = null): Observable<UserSummary[]> {
     const params: Record<string, string> = { q: query };
     if (role) params['role'] = role;
-    return this.http.get<UserSummary[]>(`${this.messagerieApi}/utilisateurs/recherche`, { params });
+    return this.http.get<UserSummary[]>(`${this.messagerieApi}/messagerie/utilisateurs/recherche`, { params });
   }
 
   /** Signale un message avec un motif et un commentaire facultatif. */
@@ -188,7 +188,7 @@ export class MessagerieService {
     if (query.trim()) params['query'] = query.trim();
     if (page !== undefined) params['page'] = String(page);
     if (size !== undefined) params['size'] = String(size);
-    return this.http.get<MessagerieAdminDashboard>(`${this.messagerieApi}/admin/supervision`, { params });
+    return this.http.get<MessagerieAdminDashboard>(`${this.messagerieApi}/messagerie/admin/supervision`, { params });
   }
 
   /** Supervision admin : export CSV des conversations filtrées. */
@@ -196,7 +196,7 @@ export class MessagerieService {
     const params: Record<string, string> = {};
     if (scope) params['scope'] = scope;
     if (query.trim()) params['query'] = query.trim();
-    return this.http.get(`${this.messagerieApi}/admin/supervision/export`, {
+    return this.http.get(`${this.messagerieApi}/messagerie/admin/supervision/export`, {
       params,
       responseType: 'blob'
     });
@@ -204,14 +204,14 @@ export class MessagerieService {
 
   /** Supervision admin : export CSV d'une conversation. */
   exportAdminConversationCsv(id: string): Observable<Blob> {
-    return this.http.get(`${this.messagerieApi}/admin/conversations/${id}/export`, {
+    return this.http.get(`${this.messagerieApi}/messagerie/admin/conversations/${id}/export`, {
       responseType: 'blob'
     });
   }
 
   /** Supervision admin : détail d'une conversation et journal d'audit. */
   getAdminConversationDetail(id: string): Observable<AdminConversationDetail> {
-    return this.http.get<AdminConversationDetail>(`${this.messagerieApi}/admin/conversations/${id}`);
+    return this.http.get<AdminConversationDetail>(`${this.messagerieApi}/messagerie/admin/conversations/${id}`);
   }
 
   /** Supervision admin : mise à jour du statut de modération (archiver/désarchiver). */
@@ -220,7 +220,7 @@ export class MessagerieService {
     payload: { signalee?: boolean; archivee?: boolean }
   ): Observable<AdminConversationSummary> {
     return this.http.patch<AdminConversationSummary>(
-      `${this.messagerieApi}/admin/conversations/${id}/moderation`,
+      `${this.messagerieApi}/messagerie/admin/conversations/${id}/moderation`,
       payload
     );
   }
@@ -228,7 +228,7 @@ export class MessagerieService {
   /** Supervision admin : consulter le contenu d'un message signalé (journalisé en audit). */
   consulterSignalement(signalementId: string): Observable<SignalementItem> {
     return this.http.post<SignalementItem>(
-      `${this.messagerieApi}/admin/signalements/${signalementId}/consulter`,
+      `${this.messagerieApi}/messagerie/admin/signalements/${signalementId}/consulter`,
       {}
     );
   }
@@ -240,7 +240,7 @@ export class MessagerieService {
     noteAdmin?: string
   ): Observable<SignalementItem> {
     return this.http.patch<SignalementItem>(
-      `${this.messagerieApi}/admin/signalements/${signalementId}/traiter`,
+      `${this.messagerieApi}/messagerie/admin/signalements/${signalementId}/traiter`,
       { action, noteAdmin: noteAdmin?.trim() || null }
     );
   }

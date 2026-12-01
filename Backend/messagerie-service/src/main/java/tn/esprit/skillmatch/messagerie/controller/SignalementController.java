@@ -23,7 +23,7 @@ import tn.esprit.skillmatch.messagerie.service.SignalementService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/skillmatch/messagerie")
+@RequestMapping("/api")
 @Tag(name = "Signalements", description = "Signalement de messages et traitement par l'administrateur")
 public class SignalementController {
 
@@ -44,7 +44,7 @@ public class SignalementController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/admin/signalements")
+    @GetMapping("/messagerie/admin/signalements")
     @Operation(summary = "Lister les signalements (ADMIN)",
             description = "Liste les signalements pour le back office admin.")
     public ResponseEntity<List<SignalementResponse>> listAdminSignalements(
@@ -53,7 +53,7 @@ public class SignalementController {
         return ResponseEntity.ok(signalementService.listForAdmin(statut, user));
     }
 
-    @PostMapping("/admin/signalements/{id}/consulter")
+    @PostMapping("/messagerie/admin/signalements/{id}/consulter")
     @Operation(summary = "Consulter un message signalé (ADMIN)",
             description = "Retourne le contenu du message signalé et enregistre la consultation dans le journal d'audit.")
     public ResponseEntity<SignalementResponse> consulterMessageSignale(
@@ -62,7 +62,7 @@ public class SignalementController {
         return ResponseEntity.ok(signalementService.consulterMessageSignale(id, user));
     }
 
-    @PatchMapping("/admin/signalements/{id}/traiter")
+    @PatchMapping("/messagerie/admin/signalements/{id}/traiter")
     @Operation(summary = "Traiter un signalement (ADMIN)",
             description = "Applique une décision : IGNORER, AVERTIR, MASQUER_MESSAGE, SUSPENDRE_ENVOI.")
     public ResponseEntity<SignalementResponse> traiterSignalement(

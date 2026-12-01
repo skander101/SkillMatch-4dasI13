@@ -20,7 +20,7 @@ import tn.esprit.skillmatch.messagerie.dto.UpdateMessageRequest;
 import tn.esprit.skillmatch.messagerie.service.MessageService;
 
 @RestController
-@RequestMapping("/skillmatch/messagerie/messages")
+@RequestMapping("/api/messages")
 @Tag(name = "Messages", description = "Opérations sur les messages individuels")
 public class MessageController {
 

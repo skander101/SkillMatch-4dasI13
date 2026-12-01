@@ -112,7 +112,7 @@ spring:
         - id: messagerie
           uri: lb://messagerie-service
           predicates:
-            - Path=/skillmatch/messagerie/**
+            - Path=/api/conversations/**,/api/messages/**,/api/messagerie/**
         - id: commun-annuaire
           uri: lb://commun-service
           predicates:

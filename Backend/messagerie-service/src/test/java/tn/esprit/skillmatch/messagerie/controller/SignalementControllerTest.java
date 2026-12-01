@@ -67,7 +67,7 @@ class SignalementControllerTest {
         );
         when(signalementService.signalerMessage(eq("msg-1"), any(), any())).thenReturn(response);
 
-        mockMvc.perform(post("/skillmatch/messagerie/messages/msg-1/signalements")
+        mockMvc.perform(post("/api/messages/msg-1/signalements")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, candidat)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CreateSignalementRequest("Spam", "Liens répétés"))))
@@ -82,7 +82,7 @@ class SignalementControllerTest {
         when(signalementService.listForAdmin(any(), any()))
                 .thenThrow(new AccessForbiddenException("Cette fonctionnalité est réservée aux administrateurs."));
 
-        mockMvc.perform(get("/skillmatch/messagerie/admin/signalements")
+        mockMvc.perform(get("/api/messagerie/admin/signalements")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, candidat))
                 .andExpect(status().isForbidden());
     }
@@ -98,7 +98,7 @@ class SignalementControllerTest {
         );
         when(signalementService.consulterMessageSignale(eq("sig-1"), any())).thenReturn(response);
 
-        mockMvc.perform(post("/skillmatch/messagerie/admin/signalements/sig-1/consulter")
+        mockMvc.perform(post("/api/messagerie/admin/signalements/sig-1/consulter")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.messageContenu").value("Texte signalé"));
@@ -115,7 +115,7 @@ class SignalementControllerTest {
         );
         when(signalementService.traiterSignalement(eq("sig-1"), any(), any())).thenReturn(response);
 
-        mockMvc.perform(patch("/skillmatch/messagerie/admin/signalements/sig-1/traiter")
+        mockMvc.perform(patch("/api/messagerie/admin/signalements/sig-1/traiter")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new TraiterSignalementRequest("MASQUER_MESSAGE", "Retiré"))))

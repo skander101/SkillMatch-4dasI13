@@ -58,7 +58,7 @@ class MessageControllerTest {
         MessageResponse response = new MessageResponse("m1", "Hello", LocalDateTime.now(), false, "conv-1", 1L);
         when(messageService.findById(eq("m1"), any())).thenReturn(response);
 
-        mockMvc.perform(get("/skillmatch/messagerie/messages/m1")
+        mockMvc.perform(get("/api/messages/m1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("m1"));
@@ -71,7 +71,7 @@ class MessageControllerTest {
         MessageResponse response = new MessageResponse("m1", "Modifié", LocalDateTime.now(), false, "conv-1", 1L);
         when(messageService.update(eq("m1"), any(), any())).thenReturn(response);
 
-        mockMvc.perform(put("/skillmatch/messagerie/messages/m1")
+        mockMvc.perform(put("/api/messages/m1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -86,7 +86,7 @@ class MessageControllerTest {
         when(messageService.update(eq("m1"), any(), any()))
                 .thenThrow(new AccessForbiddenException("Seul l'expéditeur peut effectuer cette action"));
 
-        mockMvc.perform(put("/skillmatch/messagerie/messages/m1")
+        mockMvc.perform(put("/api/messages/m1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -97,7 +97,7 @@ class MessageControllerTest {
     @Test
     @DisplayName("DELETE /messages/{id} — 204 No Content")
     void delete_returns204() throws Exception {
-        mockMvc.perform(delete("/skillmatch/messagerie/messages/m1")
+        mockMvc.perform(delete("/api/messages/m1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user))
                 .andExpect(status().isNoContent());
     }
@@ -108,7 +108,7 @@ class MessageControllerTest {
         doThrow(new AccessForbiddenException("Seul l'expéditeur peut effectuer cette action"))
                 .when(messageService).delete(eq("m1"), any());
 
-        mockMvc.perform(delete("/skillmatch/messagerie/messages/m1")
+        mockMvc.perform(delete("/api/messages/m1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user))
                 .andExpect(status().isForbidden());
     }
@@ -119,7 +119,7 @@ class MessageControllerTest {
         MessageResponse response = new MessageResponse("m1", "Hello", LocalDateTime.now(), true, "conv-1", 2L);
         when(messageService.markAsRead(eq("m1"), any())).thenReturn(response);
 
-        mockMvc.perform(patch("/skillmatch/messagerie/messages/m1/lu")
+        mockMvc.perform(patch("/api/messages/m1/lu")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lu").value(true));
@@ -130,7 +130,7 @@ class MessageControllerTest {
     void update_emptyContent_returns400() throws Exception {
         String body = "{\"contenu\":\"\"}";
 
-        mockMvc.perform(put("/skillmatch/messagerie/messages/m1")
+        mockMvc.perform(put("/api/messages/m1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))

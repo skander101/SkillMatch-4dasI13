@@ -304,7 +304,7 @@ class ConversationServiceTest {
 
         MockMultipartFile valid = new MockMultipartFile("fichier", "cv.pdf", "application/pdf", "pdfdata".getBytes());
         FichierUploadResponse resp = conversationService.uploadFichier("c1", valid, candidat);
-        assertTrue(resp.url().startsWith("/skillmatch/messagerie/conversations/c1/fichiers/"));
+        assertTrue(resp.url().startsWith("/api/conversations/c1/fichiers/"));
         assertEquals("cv.pdf", resp.nom());
     }
 

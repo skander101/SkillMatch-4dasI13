@@ -23,7 +23,7 @@ import tn.esprit.skillmatch.messagerie.service.ConversationService;
 import java.nio.charset.StandardCharsets;
 
 @RestController
-@RequestMapping("/skillmatch/messagerie/admin")
+@RequestMapping("/api/messagerie/admin")
 @Tag(name = "Administration messagerie", description = "Supervision des conversations pour le backoffice")
 public class ConversationAdminController {
 

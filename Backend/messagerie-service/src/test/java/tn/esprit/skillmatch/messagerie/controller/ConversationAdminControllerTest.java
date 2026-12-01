@@ -86,7 +86,7 @@ class ConversationAdminControllerTest {
         );
         when(conversationService.getAdminDashboard(eq("GROUPES"), eq("meriem"), any())).thenReturn(response);
 
-        mockMvc.perform(get("/skillmatch/messagerie/admin/supervision")
+        mockMvc.perform(get("/api/messagerie/admin/supervision")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin)
                         .param("scope", "GROUPES")
                         .param("query", "meriem"))
@@ -103,7 +103,7 @@ class ConversationAdminControllerTest {
         when(conversationService.exportAdminDashboardCsv(eq("TOUTES"), eq(""), any()))
                 .thenReturn("Conversation;Type\r\n\"Equipe\";\"groupe\"\r\n");
 
-        mockMvc.perform(get("/skillmatch/messagerie/admin/supervision/export")
+        mockMvc.perform(get("/api/messagerie/admin/supervision/export")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin)
                         .param("scope", "TOUTES")
                         .param("query", ""))
@@ -134,7 +134,7 @@ class ConversationAdminControllerTest {
         );
         when(conversationService.updateModeration(eq("conv-1"), any(), any())).thenReturn(response);
 
-        mockMvc.perform(patch("/skillmatch/messagerie/admin/conversations/conv-1/moderation")
+        mockMvc.perform(patch("/api/messagerie/admin/conversations/conv-1/moderation")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -150,7 +150,7 @@ class ConversationAdminControllerTest {
         when(conversationService.getAdminDashboard(isNull(), isNull(), any()))
                 .thenThrow(new AccessForbiddenException("Cette fonctionnalité est réservée aux administrateurs."));
 
-        mockMvc.perform(get("/skillmatch/messagerie/admin/supervision")
+        mockMvc.perform(get("/api/messagerie/admin/supervision")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, new AuthenticatedUser(1L, "user@test.com", "CANDIDAT")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
@@ -197,7 +197,7 @@ class ConversationAdminControllerTest {
         );
         when(conversationService.getAdminConversationDetail(eq("conv-1"), any())).thenReturn(detail);
 
-        mockMvc.perform(get("/skillmatch/messagerie/admin/conversations/conv-1")
+        mockMvc.perform(get("/api/messagerie/admin/conversations/conv-1")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.id").value("conv-1"))
@@ -211,7 +211,7 @@ class ConversationAdminControllerTest {
         when(conversationService.getAdminConversationDetail(eq("unknown"), any()))
                 .thenThrow(new ResourceNotFoundException("Conversation introuvable : unknown"));
 
-        mockMvc.perform(get("/skillmatch/messagerie/admin/conversations/unknown")
+        mockMvc.perform(get("/api/messagerie/admin/conversations/unknown")
                         .requestAttr(AuthInterceptor.AUTHENTICATED_USER_ATTR, admin))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
