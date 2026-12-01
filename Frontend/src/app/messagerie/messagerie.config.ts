@@ -5,5 +5,5 @@
  * appelle messagerie-service directement.
  */
 export const messagerieConfig = {
-  apiUrl: 'http://localhost:8086'
+  apiUrl: 'http://localhost:8080'
 };
