@@ -91,6 +91,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2fc41ca chore(scripts): add start-all and stop-all microservice runners
 - 96de154 fix(offres): remove leftover spring-cloud-starter-config dependency
 - 76425cb fix(scripts): load nvm Node 20+ for Angular dev server
+- 4ea8a9e chore(gateway): move default port from 8080 to 10080
 
 ## Audit 2026-12-01
 

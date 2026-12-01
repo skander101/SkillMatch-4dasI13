@@ -38,7 +38,7 @@ PASSWD="SmokePass123!"
 REG_STATUS=$(curl -sS -o /tmp/skillmatch_smoke_reg -w "%{http_code}" \
   -X POST "$GATEWAY_URL/api/auth/register" \
   -H "Content-Type: application/json" \
-  -d "{\"nom\":\"Smoke\",\"prenom\":\"Test\",\"email\":\"$EMAIL\",\"motDePasse\":\"$PASSWD\",\"role\":\"CANDIDAT\"}" || echo "000")
+  -d "{\"nom\":\"Smoke Test\",\"email\":\"$EMAIL\",\"password\":\"$PASSWD\",\"role\":\"CANDIDAT\"}" || echo "000")
 
 if [[ "$REG_STATUS" =~ ^(200|201)$ ]]; then
   printf "[PASS] %-42s (HTTP %s)\n" "Register smoke user" "$REG_STATUS"
@@ -50,7 +50,7 @@ fi
 
 LOGIN_BODY=$(curl -sS -X POST "$GATEWAY_URL/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d "{\"email\":\"$EMAIL\",\"motDePasse\":\"$PASSWD\"}" || echo "{}")
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWD\"}" || echo "{}")
 
 TOKEN=$(printf '%s' "$LOGIN_BODY" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
 if [[ -n "$TOKEN" ]]; then
@@ -71,7 +71,7 @@ check "entreprises: GET /api/companies" "^200$" "$GATEWAY_URL/api/companies"
 check "tests: GET /api/tests" "^200$" -H "$AUTH_HEADER" "$GATEWAY_URL/api/tests"
 check "alertes: GET /api/alerts/me" "^200$" -H "$AUTH_HEADER" "$GATEWAY_URL/api/alerts/me"
 check "alertes: GET /api/favorites/me" "^200$" -H "$AUTH_HEADER" "$GATEWAY_URL/api/favorites/me"
-check "messagerie: GET /api/conversations" "^200$" -H "$AUTH_HEADER" "$GATEWAY_URL/api/conversations"
+check "messagerie: GET /api/conversations/me" "^200$" -H "$AUTH_HEADER" "$GATEWAY_URL/api/conversations/me"
 
 PROBLEM_CT=$(curl -sS -D /tmp/skillmatch_smoke_hdr -o /dev/null -w "%{http_code}" \
   -H "$AUTH_HEADER" "$GATEWAY_URL/api/offers/999999" || echo "000")
