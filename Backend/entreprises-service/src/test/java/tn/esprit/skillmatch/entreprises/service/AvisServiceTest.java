@@ -118,13 +118,14 @@ class AvisServiceTest {
     }
 
     @Test
-    void findByEntrepriseReturnsMappedAvis() {
+    void findByEntrepriseReturnsOnlyPublishedAvis() {
         Entreprise entreprise = entreprise(1L);
         AvisEntreprise avis = avis(2L, entreprise);
         AvisResponse expected = response(avis);
 
         when(entrepriseRepository.existsById(1L)).thenReturn(true);
-        when(avisEntrepriseRepository.findByEntreprise_IdOrderByDateCreationDesc(1L)).thenReturn(List.of(avis));
+        when(avisEntrepriseRepository.findByEntreprise_IdAndStatutOrderByDateCreationDesc(1L, StatutModeration.PUBLIE))
+                .thenReturn(List.of(avis));
 
         assertEquals(List.of(expected), avisService.findByEntreprise(1L));
     }

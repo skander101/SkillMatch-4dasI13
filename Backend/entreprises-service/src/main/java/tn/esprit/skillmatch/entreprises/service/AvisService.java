@@ -57,7 +57,7 @@ public class AvisService {
         if (!entrepriseRepository.existsById(entrepriseId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Entreprise introuvable");
         }
-        return avisEntrepriseRepository.findByEntreprise_IdOrderByDateCreationDesc(entrepriseId)
+        return avisEntrepriseRepository.findByEntreprise_IdAndStatutOrderByDateCreationDesc(entrepriseId, StatutModeration.PUBLIE)
                 .stream()
                 .map(avisMapper::toResponse)
                 .toList();

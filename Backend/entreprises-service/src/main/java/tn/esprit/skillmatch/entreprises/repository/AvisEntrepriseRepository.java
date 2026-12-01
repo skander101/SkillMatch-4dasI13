@@ -10,7 +10,7 @@ public interface AvisEntrepriseRepository extends JpaRepository<AvisEntreprise, 
 
     boolean existsByEntreprise_IdAndUtilisateurId(Long entrepriseId, Long utilisateurId);
 
-    List<AvisEntreprise> findByEntreprise_IdOrderByDateCreationDesc(Long entrepriseId);
+    List<AvisEntreprise> findByEntreprise_IdAndStatutOrderByDateCreationDesc(Long entrepriseId, StatutModeration statut);
 
     List<AvisEntreprise> findByEntreprise_IdAndStatut(Long entrepriseId, StatutModeration statut);
 
