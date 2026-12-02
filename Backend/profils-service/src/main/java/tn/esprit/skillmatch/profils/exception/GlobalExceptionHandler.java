@@ -35,6 +35,17 @@ public class GlobalExceptionHandler {
         return problem(413, "Le fichier CV dépasse la taille maximale autorisée");
     }
 
+    @ExceptionHandler(CvLimitReachedException.class)
+    public ResponseEntity<ProblemDetail> handleCvLimit(CvLimitReachedException exception) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
+        body.setTitle(CvLimitReachedException.TITLE);
+        body.setType(URI.create("https://skillmatch.local/errors/" + CvLimitReachedException.CODE));
+        body.setProperty("code", CvLimitReachedException.CODE);
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
+    }
+
     private ResponseEntity<ProblemDetail> problem(int statusCode, String detail) {
         HttpStatus status = HttpStatus.resolve(statusCode);
         ProblemDetail body = ProblemDetail.forStatusAndDetail(

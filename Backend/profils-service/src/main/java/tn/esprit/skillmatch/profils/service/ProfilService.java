@@ -13,6 +13,7 @@ import tn.esprit.skillmatch.profils.dto.ProfilResponse;
 import tn.esprit.skillmatch.profils.dto.ProfilUpdate;
 import tn.esprit.skillmatch.profils.entity.CV;
 import tn.esprit.skillmatch.profils.entity.Profil;
+import tn.esprit.skillmatch.profils.exception.CvLimitReachedException;
 import tn.esprit.skillmatch.profils.repository.CVRepository;
 import tn.esprit.skillmatch.profils.repository.ProfilRepository;
 
@@ -26,6 +27,8 @@ import java.util.List;
 @Service
 @Transactional
 public class ProfilService {
+
+    private static final int MAX_CVS = 3;
 
     private final ProfilRepository profilRepository;
     private final CVRepository cvRepository;
@@ -112,6 +115,9 @@ public class ProfilService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le CV doit être un fichier PDF");
         }
         Profil profil = exigerProfil(userId);
+        if (cvRepository.findByProfilIdOrderByDateUploadDesc(profil.getId()).size() >= MAX_CVS) {
+            throw new CvLimitReachedException();
+        }
         String filename = "cv-" + userId + "-" + System.currentTimeMillis() + extension;
         Path destination = cvDirectory.resolve(filename);
         try (var input = file.getInputStream()) {
@@ -126,10 +132,11 @@ public class ProfilService {
 
     @Transactional(readOnly = true)
     public CVResponse findCV(Long userId, Long cvId) {
-        Profil profil = exigerProfil(userId);
         CV cv = cvRepository.findById(cvId)
-                .filter(value -> value.getProfil().getId().equals(profil.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "CV introuvable"));
+        if (!cv.getProfil().getUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce CV ne vous appartient pas");
+        }
         return toResponse(cv);
     }
 
@@ -197,6 +204,19 @@ public class ProfilService {
     }
 
     private CVResponse toResponse(CV cv) {
-        return new CVResponse(cv.getId(), cv.getProfil().getId(), cv.getFichierUri(), cv.getDateUpload());
+        return new CVResponse(cv.getId(), cv.getProfil().getUserId(), cv.getProfil().getId(),
+                nomFichier(cv.getFichierUri()), cv.getFichierUri(), cv.getDateUpload());
+    }
+
+    private String nomFichier(String fichierUri) {
+        if (fichierUri == null || fichierUri.isBlank()) {
+            return "cv.pdf";
+        }
+        try {
+            Path nom = Path.of(fichierUri).getFileName();
+            return nom == null ? fichierUri : nom.toString();
+        } catch (RuntimeException exception) {
+            return fichierUri;
+        }
     }
 }

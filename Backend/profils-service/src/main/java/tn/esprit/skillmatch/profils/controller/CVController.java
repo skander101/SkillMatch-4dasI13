@@ -44,14 +44,25 @@ public class CVController {
         profilService.supprimerCV(userId, cvId);
     }
 
+    @GetMapping("/profiles/{userId}/cv")
+    public List<CVResponse> cvsParUtilisateur(@RequestAttribute("role") String role,
+                                              @PathVariable Long userId) {
+        exigerAccesInterne(role);
+        return profilService.findCVs(userId);
+    }
+
     @GetMapping("/profiles/{userId}/cv/{cvId}")
     public CVResponse cvParUtilisateur(@RequestAttribute("role") String role,
                                        @PathVariable Long userId,
                                        @PathVariable Long cvId) {
+        exigerAccesInterne(role);
+        return profilService.findCV(userId, cvId);
+    }
+
+    private void exigerAccesInterne(String role) {
         if (!"INTERNAL".equals(role) && !"ADMIN".equals(role) && !"RECRUTEUR".equals(role)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN, "Accès réservé aux appels internes");
         }
-        return profilService.findCV(userId, cvId);
     }
 }
