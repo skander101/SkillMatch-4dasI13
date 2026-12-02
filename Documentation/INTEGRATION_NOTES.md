@@ -108,6 +108,8 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 775f020 feat(offres): publish ApplicationSubmitted and StatusChanged with notification data
 - d8a98c7 feat(commun): notify candidate on status change and recruiter on new application
 - c0ec8ee feat(frontend): notification links and bell for candidate and recruiter
+- 17dc9a4 fix(tests): allow OpenAPI docs endpoint
+- 4f9065f fix(openapi): add springdoc-openapi dependency to commun, profils, alertes
 
 ### Status transition decision (2026-12-03)
 - Kept the existing `PUT /api/applications/{id}` and `GET /api/applications` endpoints in `offres-service` rather than adding parallel `/status`, `/me`, or `/offers/{id}/applications` routes; added `transitionsAutorisees` to `CandidatureResponse` and named the current and requested status in 409 `problem+json` details while keeping the strict `RECUE -> PRESELECTIONNEE -> ENTRETIEN_PLANIFIE -> ACCEPTEE` cycle.
