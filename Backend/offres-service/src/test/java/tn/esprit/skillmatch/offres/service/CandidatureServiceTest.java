@@ -257,6 +257,85 @@ class CandidatureServiceTest {
         erreur(404, () -> service.consulter(5L, token));
     }
 
+    @Test
+    void cycleCompletEtTransitionsAutoriseesEtEventStatutChange() {
+        when(candidatures.findById(5L)).thenReturn(Optional.of(candidature));
+        when(candidatures.save(candidature)).thenAnswer(appel -> appel.getArgument(0));
+        when(candidatures.findByOffreRecruteurId(2L)).thenReturn(List.of(candidature));
+        when(candidatures.findByUserId(1L)).thenReturn(List.of(candidature));
+
+        // RECUE -> transitions autorisées
+        connecter("RECRUTEUR", 2L);
+        assertEquals(List.of(CandidatureStatut.PRESELECTIONNEE, CandidatureStatut.REFUSEE),
+                service.lister(token).get(0).transitionsAutorisees());
+        connecter("CANDIDAT", 1L);
+        assertEquals(List.of(CandidatureStatut.RETIREE),
+                service.lister(token).get(0).transitionsAutorisees());
+
+        // Transitions valides du recruteur : RECUE -> PRESELECTIONNEE -> ENTRETIEN_PLANIFIE -> ACCEPTEE
+        connecter("RECRUTEUR", 2L);
+        var rep1 = service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.PRESELECTIONNEE, null, 8, "Avis favorable"), token);
+        assertEquals(CandidatureStatut.PRESELECTIONNEE, rep1.statut());
+        assertEquals(List.of(CandidatureStatut.ENTRETIEN_PLANIFIE, CandidatureStatut.REFUSEE), rep1.transitionsAutorisees());
+
+        var rep2 = service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.ENTRETIEN_PLANIFIE, LocalDateTime.now().plusDays(2), null, null), token);
+        assertEquals(CandidatureStatut.ENTRETIEN_PLANIFIE, rep2.statut());
+        assertEquals(List.of(CandidatureStatut.ACCEPTEE, CandidatureStatut.REFUSEE), rep2.transitionsAutorisees());
+
+        var rep3 = service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.ACCEPTEE, null, null, null), token);
+        assertEquals(CandidatureStatut.ACCEPTEE, rep3.statut());
+        assertEquals(List.of(), rep3.transitionsAutorisees());
+
+        verify(evenements, times(3)).publishEvent(argThat((Object e) -> e instanceof EvenementOffres v && "StatusChanged".equals(v.type())));
+    }
+
+    @Test
+    void transitionsInvalidesEtRolesEtEtatsFinaux() {
+        when(candidatures.findById(5L)).thenReturn(Optional.of(candidature));
+        when(candidatures.save(candidature)).thenAnswer(appel -> appel.getArgument(0));
+
+        // Sauts invalides -> 409 avec noms des statuts
+        connecter("RECRUTEUR", 2L);
+        var ex1 = assertThrows(ResponseStatusException.class,
+                () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.ACCEPTEE, null, 8, "Trop tôt"), token));
+        assertEquals(409, ex1.getStatusCode().value());
+        assertTrue(ex1.getReason().contains("RECUE") && ex1.getReason().contains("ACCEPTEE"));
+
+        var ex2 = assertThrows(ResponseStatusException.class,
+                () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.ENTRETIEN_PLANIFIE, LocalDateTime.now().plusDays(1), 8, "Saut"), token));
+        assertEquals(409, ex2.getStatusCode().value());
+        assertTrue(ex2.getReason().contains("RECUE") && ex2.getReason().contains("ENTRETIEN_PLANIFIE"));
+
+        // Mauvais rôle -> 403
+        erreur(403, () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.RETIREE, null, null, null), token));
+        connecter("CANDIDAT", 1L);
+        erreur(403, () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.PRESELECTIONNEE, null, null, null), token));
+        erreur(403, () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.REFUSEE, null, null, null), token));
+
+        // Retrait candidat valide depuis actif
+        assertEquals(CandidatureStatut.RETIREE,
+                service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.RETIREE, null, null, null), token).statut());
+
+        // États finaux immuables (ACCEPTEE, REFUSEE, RETIREE)
+        for (CandidatureStatut etatFinal : List.of(CandidatureStatut.ACCEPTEE, CandidatureStatut.REFUSEE, CandidatureStatut.RETIREE)) {
+            candidature.setStatut(etatFinal);
+            connecter("RECRUTEUR", 2L);
+            for (CandidatureStatut cible : List.of(CandidatureStatut.RECUE, CandidatureStatut.PRESELECTIONNEE, CandidatureStatut.ENTRETIEN_PLANIFIE, CandidatureStatut.ACCEPTEE, CandidatureStatut.REFUSEE)) {
+                erreur(409, () -> service.modifier(5L, new CandidatureUpdate(null, null, cible, null, 8, "Final"), token));
+            }
+            connecter("CANDIDAT", 1L);
+            erreur(409, () -> service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.RETIREE, null, null, null), token));
+        }
+
+        // REFUSEE depuis chaque étape active
+        connecter("RECRUTEUR", 2L);
+        for (CandidatureStatut actif : List.of(CandidatureStatut.RECUE, CandidatureStatut.PRESELECTIONNEE, CandidatureStatut.ENTRETIEN_PLANIFIE)) {
+            candidature.setStatut(actif);
+            assertEquals(CandidatureStatut.REFUSEE,
+                    service.modifier(5L, new CandidatureUpdate(null, null, CandidatureStatut.REFUSEE, null, 5, "Refus"), token).statut());
+        }
+    }
+
     private void connecter(String role, Long id) { when(identites.courante(token)).thenReturn(new Identite(id, "Test", "test@example.invalid", role)); } // Identité de test.
 
     private void erreur(int code, Runnable action) {

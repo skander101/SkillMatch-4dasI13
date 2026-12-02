@@ -49,12 +49,13 @@ public class CandidatureService {
             case "RECRUTEUR" -> candidatures.findByOffreRecruteurId(u.id());
             default -> candidatures.findByUserId(u.id());
         };
-        return liste.stream().map(CandidatureResponse::depuis).toList();
+        return liste.stream().map(c -> CandidatureResponse.depuis(c, u.role())).toList();
     }
 
     @Transactional(readOnly = true)
     public CandidatureResponse consulter(Long id, String token) {
-        return CandidatureResponse.depuis(trouverAccessible(id, identites.courante(token)));
+        Identite u = identites.courante(token);
+        return CandidatureResponse.depuis(trouverAccessible(id, u), u.role());
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +97,7 @@ public class CandidatureService {
         c.setCvId(d.cvId());
         Candidature enregistree = candidatures.saveAndFlush(c);
         evenements.publishEvent(EvenementOffres.candidatureDeposee(enregistree));
-        return CandidatureResponse.depuis(enregistree);
+        return CandidatureResponse.depuis(enregistree, u.role());
     }
 
     public CandidatureResponse modifier(Long id, CandidatureUpdate d, String token) {
@@ -117,7 +118,7 @@ public class CandidatureService {
 
         Candidature enregistree = candidatures.save(c);
         if (ancien != c.getStatut()) evenements.publishEvent(EvenementOffres.statutChange(c, ancien));
-        return CandidatureResponse.depuis(enregistree);
+        return CandidatureResponse.depuis(enregistree, u.role());
     }
 
     public void supprimer(Long id, String token) {
@@ -146,7 +147,7 @@ public class CandidatureService {
             if (d.statut() != null && !retrait)
                 throw erreur(403, "Le candidat peut uniquement retirer sa candidature");
             if (retrait && !c.getStatut().estActive())
-                throw erreur(409, "Retrait impossible après décision");
+                throw erreur(409, "Transition de statut invalide (" + c.getStatut() + " -> " + d.statut() + ") : retrait impossible après décision");
             if (modifContenu && c.getStatut() != CandidatureStatut.RECUE)
                 throw erreur(409, "Modification possible uniquement au statut RECUE");
             if (!retrait && !modifContenu)
@@ -156,11 +157,16 @@ public class CandidatureService {
         if ("RECRUTEUR".equals(u.role())) {
             if (d.lettre() != null || d.cvId() != null) throw erreur(403, "La lettre et le CV appartiennent au candidat");
             if (d.statut() == CandidatureStatut.RETIREE) throw erreur(403, "Le retrait est réservé au candidat");
-            if (c.getStatut() == CandidatureStatut.RETIREE) throw erreur(409, "Cette candidature a été retirée");
+            if (c.getStatut() == CandidatureStatut.RETIREE) {
+                String msg = d.statut() != null
+                        ? "Transition de statut invalide (" + c.getStatut() + " -> " + d.statut() + ") : cette candidature a été retirée"
+                        : "Cette candidature a été retirée";
+                throw erreur(409, msg);
+            }
         }
 
         if (d.statut() != null && !c.getStatut().peutPasserA(d.statut()))
-            throw erreur(409, "Transition de statut invalide");
+            throw erreur(409, "Transition de statut invalide : " + c.getStatut() + " -> " + d.statut());
 
         if ("CANDIDAT".equals(u.role()) && d.statut() == CandidatureStatut.RETIREE) return;
 
