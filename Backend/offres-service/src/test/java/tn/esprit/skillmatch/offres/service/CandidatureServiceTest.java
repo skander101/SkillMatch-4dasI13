@@ -8,6 +8,7 @@ import org.mockito.*; // Faux repositories.
 import org.mockito.junit.jupiter.MockitoExtension; // Support Mockito.
 import org.mockito.junit.jupiter.MockitoSettings; // Autorise les stubs non utilisés.
 import org.mockito.quality.Strictness; // Niveau de sévérité des stubs.
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException; // Erreurs attendues.
 import org.springframework.context.ApplicationEventPublisher;
 import tn.esprit.skillmatch.offres.event.EvenementOffres;
@@ -43,7 +44,6 @@ class CandidatureServiceTest {
     @BeforeEach
     void preparer() { // Jeu de données local, sans MySQL.
         service = new CandidatureService(candidatures, offres, identites, evenements, new tn.esprit.skillmatch.offres.service.OffreService(null, null, null, null, null), profilsClient, testsClient);
-        when(profilsClient.cvExiste(anyLong(), anyLong(), anyString())).thenReturn(true);
         offre = new Offre();
         offre.setId(10L);
         offre.setRecruteurId(2L);
@@ -104,12 +104,47 @@ class CandidatureServiceTest {
     }
 
     @Test
-    void candidatPeutPostulerSansReferenceCv() {
+    void refuseUneCandidatureSansCv() {
+        connecter("CANDIDAT", 1L);
+        erreur(400, () -> service.creer(new CandidatureRequest(10L, "Lettre de motivation avec CV", null, null), token));
+        verify(profilsClient, never()).verifierCv(any(), any(), any());
+    }
+
+    @Test
+    void refuseUnCvIntrouvable() {
+        connecter("CANDIDAT", 1L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "CV introuvable"))
+                .when(profilsClient).verifierCv(1L, 3L, token);
+        erreur(404, () -> service.creer(demande(), token));
+        verify(candidatures, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void refuseLeCvDUnAutreCandidat() {
+        connecter("CANDIDAT", 1L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce CV ne vous appartient pas"))
+                .when(profilsClient).verifierCv(1L, 3L, token);
+        erreur(403, () -> service.creer(demande(), token));
+    }
+
+    @Test
+    void retourne503SiProfilsEstIndisponible() {
+        connecter("CANDIDAT", 1L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service profils indisponible"))
+                .when(profilsClient).verifierCv(1L, 3L, token);
+        erreur(503, () -> service.creer(demande(), token));
+    }
+
+    @Test
+    void enregistreLeCvChoisi() {
         connecter("CANDIDAT", 1L);
         when(offres.findById(10L)).thenReturn(Optional.of(offre));
         when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
-        assertNull(service.creer(new CandidatureRequest(10L, "Lettre de motivation sans CV", null, null), token).cvId());
-        verify(profilsClient, never()).cvExiste(anyLong(), anyLong(), anyString());
+        assertEquals(3L, service.creer(demande(), token).cvId());
+        verify(profilsClient).verifierCv(1L, 3L, token);
     }
 
     @Test

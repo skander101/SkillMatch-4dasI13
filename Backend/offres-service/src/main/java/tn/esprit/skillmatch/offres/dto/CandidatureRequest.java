@@ -26,9 +26,9 @@ public record CandidatureRequest(
 
     // ========== IDENTIFIANT DU CV ==========
 
-    // Identifiant du CV, facultatif pour postuler.
-    // Doit être positif s'il est renseigné.
-    @Positive Long cvId,
+    // Identifiant du CV obligatoire pour postuler.
+    // Doit être positif.
+    @NotNull @Positive Long cvId,
 
 
     // ========== IDENTIFIANT DU CANDIDAT ==========

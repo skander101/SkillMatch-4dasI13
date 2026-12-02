@@ -14,6 +14,7 @@ import tn.esprit.skillmatch.offres.enums.*;
 import tn.esprit.skillmatch.offres.repository.*;
 import tn.esprit.skillmatch.offres.security.IdentiteService;
 import tn.esprit.skillmatch.offres.security.IdentiteService.Identite;
+import tn.esprit.skillmatch.offres.client.ProfilsClient;
 import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -29,6 +30,7 @@ class CandidatureCrudIT {
     @Autowired OffreRepository offres;
     @Autowired CandidatureRepository candidatures;
     @MockBean IdentiteService identites; // Pas de vrai JWT ni de compte créé.
+    @MockBean ProfilsClient profilsClient; // Pas de dépendance au service profils.
 
     @Test
     void creerLireModifierPuisSupprimer() throws Exception {
@@ -38,17 +40,19 @@ class CandidatureCrudIT {
         offre.setDateExpiration(LocalDate.now().plusDays(10));
         offres.saveAndFlush(offre);
         when(identites.courante("Bearer test")).thenReturn(new Identite(2L, "Test", "test@example.invalid", "CANDIDAT"));
-        String body = "{\"offreId\":" + offre.getId() + ",\"lettre\":\"Je suis motivé pour rejoindre votre équipe Java.\"}";
-        mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body.replace("}", ",\"cvId\":1.5}")))
+        String body = "{\"offreId\":" + offre.getId() + ",\"lettre\":\"Je suis motivé pour rejoindre votre équipe Java.\",\"cvId\":5}";
+        mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"offreId\":" + offre.getId() + ",\"lettre\":\"Je suis motivé pour rejoindre votre équipe Java.\",\"cvId\":1.5}"))
                 .andExpect(status().isBadRequest()); // Vérifie la vraie configuration Jackson, sans troncature.
         String resultat = mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.statut").value("RECUE")).andExpect(jsonPath("$.dateCandidature").isNotEmpty()).andExpect(jsonPath("$.cvId").isEmpty())
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.statut").value("RECUE")).andExpect(jsonPath("$.dateCandidature").isNotEmpty()).andExpect(jsonPath("$.cvId").value(5))
                 .andReturn().getResponse().getContentAsString();
+        verify(profilsClient).verifierCv(2L, 5L, "Bearer test"); // Le CV choisi est validé auprès de profils.
         long id = json.readTree(resultat).get("id").asLong(); // Identifiant réellement généré.
         mvc.perform(get("/api/applications/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isOk());
         mvc.perform(get("/api/applications").header("Authorization", "Bearer test")).andExpect(status().isOk());
         mvc.perform(put("/api/applications/{id}", id).header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content("{\"lettre\":\"Lettre de motivation modifiée pour ce poste\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.cvId").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cvId").value(5));
         mvc.perform(post("/api/applications").header("Authorization", "Bearer test").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict()); // Doublon.
         mvc.perform(delete("/api/applications/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNoContent());
         mvc.perform(get("/api/applications/{id}", id).header("Authorization", "Bearer test")).andExpect(status().isNotFound());

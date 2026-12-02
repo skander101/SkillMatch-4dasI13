@@ -72,6 +72,7 @@ public class CandidatureService {
     public CandidatureResponse creer(CandidatureRequest d, String token) {
         Identite u = identites.courante(token);
         if ("RECRUTEUR".equals(u.role())) throw erreur(403, "Un recruteur ne peut pas postuler pour un candidat");
+        if (d.cvId() == null) throw erreur(400, "Le CV est obligatoire");
         Long candidat = u.id();
         if ("ADMIN".equals(u.role())) {
             identites.verifierCandidat(d.userId(), token);
@@ -84,7 +85,7 @@ public class CandidatureService {
         if (offre.getStatut() != OffreStatut.PUBLIEE) throw erreur(409, "Cette offre n'est pas ouverte");
         if (offreService.estExpiree(offre)) throw erreur(422, "Cette offre est expirée");
         if (candidatures.existsByUserIdAndOffreId(candidat, offre.getId())) throw erreur(409, "Vous avez déjà postulé à cette offre");
-        if (d.cvId() != null && !profils.cvExiste(candidat, d.cvId(), token)) throw erreur(404, "CV introuvable");
+        profils.verifierCv(candidat, d.cvId(), token);
         if (offre.getTestRequisId() != null && !tests.aReussi(candidat, offre.getTestRequisId(), token))
             throw erreur(403, "Le test requis n'a pas été réussi");
 

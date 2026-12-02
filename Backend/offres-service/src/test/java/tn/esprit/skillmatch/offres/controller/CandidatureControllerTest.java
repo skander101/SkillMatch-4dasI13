@@ -30,6 +30,7 @@ class CandidatureControllerTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "POST|{\"offreId\":1,\"lettre\":\"   \",\"cvId\":1}",
+            "POST|{\"offreId\":1,\"lettre\":\"Lettre de motivation suffisamment longue\"}",
             "POST|{\"offreId\":1,\"lettre\":\"Lettre\",\"cvId\":1.5}",
             "POST|{\"offreId\":1.5,\"lettre\":\"Lettre\",\"cvId\":1}",
             "PUT|{\"cvId\":1.5}", "PUT|{\"noteRecruteur\":2.5}",

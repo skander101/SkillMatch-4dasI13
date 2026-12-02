@@ -25,19 +25,32 @@ public class ProfilsClient {
         this.client = builder.baseUrl(url).requestFactory(factory).build();
     }
 
-    public boolean cvExiste(Long userId, Long cvId, String authorization) {
-        if (cvId == null) return false;
+    public void verifierCv(Long userId, Long cvId, String authorization) {
+        if (cvId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le CV est obligatoire");
+        }
+        CvResponse cv;
         try {
-            CvResponse cv = client.get().uri("/api/profiles/{userId}/cv/{cvId}", userId, cvId)
+            cv = client.get().uri("/api/profiles/{userId}/cv/{cvId}", userId, cvId)
                     .header("X-Internal-Call", "true")
                     .header("Authorization", authorization == null ? "" : authorization)
                     .retrieve().body(CvResponse.class);
-            return cv != null && userId != null && userId.equals(cv.userId());
         } catch (RestClientResponseException e) {
-            if (e.getStatusCode().value() == 404) return false;
+            if (e.getStatusCode().value() == 404) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "CV introuvable");
+            }
+            if (e.getStatusCode().value() == 403) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce CV ne vous appartient pas");
+            }
             throw indisponible();
         } catch (RestClientException e) {
             throw indisponible();
+        }
+        if (cv == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "CV introuvable");
+        }
+        if (userId == null || !userId.equals(cv.userId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce CV ne vous appartient pas");
         }
     }
 
