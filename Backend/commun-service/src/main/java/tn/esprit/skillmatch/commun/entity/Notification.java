@@ -38,16 +38,24 @@ public class Notification {
     @Column(nullable = false)
     private LocalDateTime date;
 
+    @Column(length = 255)
+    private String lien;
+
     public Notification() {
     }
 
     public Notification(Long userId, String type, String message, Canal canal, boolean lu, LocalDateTime date) {
+        this(userId, type, message, canal, lu, date, null);
+    }
+
+    public Notification(Long userId, String type, String message, Canal canal, boolean lu, LocalDateTime date, String lien) {
         this.userId = userId;
         this.type = type;
         this.message = message;
         this.canal = canal;
         this.lu = lu;
         this.date = date;
+        this.lien = lien;
     }
 
     public Long getId() {
@@ -104,5 +112,13 @@ public class Notification {
 
     public void setDate(LocalDateTime date) {
         this.date = date;
+    }
+
+    public String getLien() {
+        return lien;
+    }
+
+    public void setLien(String lien) {
+        this.lien = lien;
     }
 }

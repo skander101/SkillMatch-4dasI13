@@ -23,6 +23,11 @@ public class NotificationEventListener {
         handle("StatusChanged", envelope);
     }
 
+    @RabbitListener(queues = "commun.application-submitted")
+    public void onApplicationSubmitted(EventEnvelope envelope) {
+        handle("ApplicationSubmitted", envelope);
+    }
+
     @RabbitListener(queues = "commun.alert-matched")
     public void onAlertMatched(EventEnvelope envelope) {
         handle("AlertMatched", envelope);

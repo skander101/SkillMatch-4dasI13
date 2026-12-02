@@ -15,6 +15,7 @@ public class RabbitMQConfig {
 
     public static final String EXCHANGE = "skillmatch.events";
     public static final String STATUS_CHANGED_QUEUE = "commun.status-changed";
+    public static final String APPLICATION_SUBMITTED_QUEUE = "commun.application-submitted";
     public static final String ALERT_MATCHED_QUEUE = "commun.alert-matched";
     public static final String TEST_PASSED_QUEUE = "commun.test-passed";
     public static final String MESSAGE_SENT_QUEUE = "commun.message-sent";
@@ -27,6 +28,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue statusChangedQueue() {
         return QueueBuilder.durable(STATUS_CHANGED_QUEUE).build();
+    }
+
+    @Bean
+    public Queue applicationSubmittedQueue() {
+        return QueueBuilder.durable(APPLICATION_SUBMITTED_QUEUE).build();
     }
 
     @Bean
@@ -47,6 +53,11 @@ public class RabbitMQConfig {
     @Bean
     public Binding statusChangedBinding(Queue statusChangedQueue, TopicExchange skillmatchEventsExchange) {
         return BindingBuilder.bind(statusChangedQueue).to(skillmatchEventsExchange).with("StatusChanged");
+    }
+
+    @Bean
+    public Binding applicationSubmittedBinding(Queue applicationSubmittedQueue, TopicExchange skillmatchEventsExchange) {
+        return BindingBuilder.bind(applicationSubmittedQueue).to(skillmatchEventsExchange).with("ApplicationSubmitted");
     }
 
     @Bean

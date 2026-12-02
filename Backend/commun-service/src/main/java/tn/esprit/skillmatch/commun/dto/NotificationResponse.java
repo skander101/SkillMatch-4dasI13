@@ -11,6 +11,7 @@ public record NotificationResponse(
         String message,
         Canal canal,
         boolean lu,
-        LocalDateTime date
+        LocalDateTime date,
+        String lien
 ) {
 }
