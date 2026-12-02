@@ -12,6 +12,7 @@ export interface Candidature {
   dateEntretien: string | null;
   noteRecruteur: number | null;
   commentaireRecruteur: string | null;
+  transitionsAutorisees?: CandidatureStatut[];
 }
 
 export interface CandidatureCreation {

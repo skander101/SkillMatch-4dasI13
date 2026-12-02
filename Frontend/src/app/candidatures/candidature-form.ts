@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../user/auth.service';
@@ -17,7 +17,7 @@ import { SaisieValide } from '../saisie-valide';
   selector: 'app-candidature-form', standalone: true, imports: [CommonModule, FormsModule, SaisieValide],
   templateUrl: './candidature-form.html', styleUrls: ['../app.css', '../offres/offres.css']
 })
-export class CandidatureForm implements OnInit {
+export class CandidatureForm implements OnInit, OnChanges {
   @Input() candidature: Candidature | null = null;
   @Input() offreId: number | null = null;
   @Input() enCours = false;
@@ -37,6 +37,7 @@ export class CandidatureForm implements OnInit {
   readonly cvChoisi = signal<number | null>(null);
   readonly chargementCvs = signal(false);
   readonly erreurCv = signal('');
+  readonly enSoumission = signal(false);
   readonly statuts: CandidatureStatut[] = this.role === 'ADMIN'
     ? ['RECUE', 'PRESELECTIONNEE', 'ENTRETIEN_PLANIFIE', 'ACCEPTEE', 'REFUSEE', 'RETIREE']
     : ['PRESELECTIONNEE', 'ENTRETIEN_PLANIFIE', 'ACCEPTEE', 'REFUSEE'];
@@ -135,9 +136,37 @@ export class CandidatureForm implements OnInit {
     return body?.detail ?? body?.message ?? 'Impossible de charger vos CV. Réessayez dans un instant.';
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['enCours'] && !this.enCours) {
+      this.enSoumission.set(false);
+    }
+  }
+
+  statutsDisponibles(): CandidatureStatut[] {
+    const autorises = this.candidature?.transitionsAutorisees;
+    return Array.isArray(autorises) ? autorises : this.statuts;
+  }
+
+  libelleStatut(s: CandidatureStatut): string {
+    switch (s) {
+      case 'PRESELECTIONNEE': return 'Présélectionner';
+      case 'ENTRETIEN_PLANIFIE': return 'Planifier un entretien';
+      case 'ACCEPTEE': return 'Accepter';
+      case 'REFUSEE': return 'Refuser';
+      case 'RETIREE': return 'Retirer';
+      default: return s;
+    }
+  }
+
+  entretienRequis(): boolean {
+    return !!this.candidature && this.role !== 'CANDIDAT' && this.statut === 'ENTRETIEN_PLANIFIE';
+  }
+
   erreurEntretien(): string {
     if (!this.candidature || this.role === 'CANDIDAT') return '';
-    if (!this.entretien) return 'Choisissez une date et une heure pour l’entretien.';
+    if (!this.entretien) {
+      return this.entretienRequis() ? 'Choisissez une date et une heure pour l’entretien.' : '';
+    }
     if (!Number.isFinite(Date.parse(this.entretien)) || this.entretien.slice(0, 10) < this.aujourdHui) {
       return 'La date d’entretien doit être aujourd’hui ou dans le futur.';
     }
@@ -145,12 +174,13 @@ export class CandidatureForm implements OnInit {
   }
 
   enregistrer(valide = true): void {
-    if (!valide || this.enCours || this.chargement() || this.erreurChoix() || this.erreurEntretien()) return;
+    if (!valide || this.enCours || this.enSoumission() || this.chargement() || this.erreurChoix() || this.erreurEntretien()) return;
     if (this.role !== 'RECRUTEUR' && !this.lettre.trim()) return;
     if (!this.candidature) {
       if (!this.offreId || this.chargementCvs() || this.erreurCv()) return;
       const cvId = this.cvChoisi();
       if (this.aBesoinCv() && cvId === null) return;
+      this.enSoumission.set(true);
       this.valider.emit({
         offreId: this.offreId,
         lettre: this.lettre.trim(),
@@ -164,10 +194,13 @@ export class CandidatureForm implements OnInit {
     if (this.role !== 'CANDIDAT') {
       if (this.statut !== this.candidature.statut) demande.statut = this.statut;
       // Envoie les champs validés, y compris pour ADMIN.
-      demande.dateEntretien = this.entretien.length === 16 ? this.entretien + ':00' : this.entretien;
+      if (this.entretien) {
+        demande.dateEntretien = this.entretien.length === 16 ? this.entretien + ':00' : this.entretien;
+      }
       if (this.note !== null) demande.noteRecruteur = this.note;
       demande.commentaireRecruteur = this.commentaire.trim();
     }
+    this.enSoumission.set(true);
     this.valider.emit(demande);
   }
 }

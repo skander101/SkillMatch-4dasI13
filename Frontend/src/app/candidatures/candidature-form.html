@@ -35,10 +35,10 @@
         </label>
       }
       @if (candidature && role !== 'CANDIDAT') {
-        <label>Statut *<select name="statut" #etat="ngModel" [(ngModel)]="statut" required>@if (!statuts.includes(candidature.statut)) { <option [value]="candidature.statut" disabled>{{ candidature.statut }}</option> }@for (s of statuts; track s) { <option [value]="s">{{ s }}</option> }</select>
+        <label>Statut *<select name="statut" #etat="ngModel" [(ngModel)]="statut" required>@if (!statutsDisponibles().includes(candidature.statut)) { <option [value]="candidature.statut" disabled>{{ candidature.statut }}</option> }@for (s of statutsDisponibles(); track s) { <option [value]="s">{{ libelleStatut(s) }}</option> }</select>
           @if (etat.invalid && (etat.touched || form.submitted)) { <small class="champ-erreur" role="alert">Choisissez un statut autorisé.</small> }
         </label>
-        <label>Date d'entretien *<input name="entretien" #date="ngModel" type="datetime-local" [(ngModel)]="entretien" saisieValide="date" required [min]="aujourdHui + 'T00:00'" [attr.aria-invalid]="(date.invalid || !!erreurEntretien()) && (date.touched || form.submitted)">
+        <label>Date d'entretien {{ entretienRequis() ? '*' : '' }}<input name="entretien" #date="ngModel" type="datetime-local" [(ngModel)]="entretien" saisieValide="date" [required]="entretienRequis()" [min]="aujourdHui + 'T00:00'" [attr.aria-invalid]="(date.invalid || !!erreurEntretien()) && (date.touched || form.submitted)">
           @if ((date.invalid || erreurEntretien()) && (date.touched || form.submitted)) { <small class="champ-erreur" role="alert">{{ erreurEntretien() || 'Saisissez une date et une heure valides.' }}</small> }
           <small>Date obligatoire : aujourd’hui ou une date future.</small>
         </label>
@@ -51,7 +51,7 @@
       }
       @if (erreur) { <p class="auth-error large" role="alert">{{ erreur }}</p> }
       @if (form.submitted && (form.invalid || erreurEntretien())) { <p class="champ-erreur large" role="alert">Corrigez les champs signalés avant d'enregistrer.</p> }
-      <div class="offre-actions large"><button type="button" class="btn btn-outline" [disabled]="enCours" (click)="annuler.emit()">Annuler</button><button class="btn btn-solid" type="submit" [disabled]="enCours || chargement() || !!erreurChoix() || chargementCvs() || !!erreurCv() || (aBesoinCv() && cvChoisi() === null)" [title]="aBesoinCv() && cvChoisi() === null ? 'Déposez un CV dans votre profil pour postuler' : ''">{{ enCours ? 'Enregistrement…' : 'Enregistrer' }}</button></div>
+      <div class="offre-actions large"><button type="button" class="btn btn-outline" [disabled]="enCours || enSoumission()" (click)="annuler.emit()">Annuler</button><button class="btn btn-solid" type="submit" [disabled]="enCours || enSoumission() || chargement() || !!erreurChoix() || chargementCvs() || !!erreurCv() || (aBesoinCv() && cvChoisi() === null)" [title]="aBesoinCv() && cvChoisi() === null ? 'Déposez un CV dans votre profil pour postuler' : ''">{{ enCours || enSoumission() ? 'Enregistrement…' : 'Enregistrer' }}</button></div>
     </form>
   </section>
 </div>

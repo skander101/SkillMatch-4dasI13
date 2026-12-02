@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, OnDestroy, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -51,13 +52,23 @@ export class Candidatures implements OnDestroy {
   }
 
   enregistrer(demande: CandidatureCreation | CandidatureUpdate): void {
+    if (this.operation()) return;
     const c = this.edition();
     const requete = 'offreId' in demande ? this.api.creer(demande) : c ? this.api.modifier(c.id, demande) : null;
-    if (!requete || this.operation()) return;
+    if (!requete) return;
     this.operation.set(true); this.erreurFormulaire.set('');
     requete.subscribe({
       next: () => { this.operation.set(false); this.formulaire.set(false); this.message.set('Candidature enregistrée.'); this.charger(); },
-      error: erreur => { this.operation.set(false); this.erreurFormulaire.set(erreur.error?.message || 'Enregistrement impossible. Vérifiez votre connexion.'); }
+      error: (erreur: HttpErrorResponse) => {
+        this.operation.set(false);
+        const body = erreur.error as { detail?: string; message?: string } | null;
+        this.erreurFormulaire.set(
+          erreur.status === 0
+            ? 'Enregistrement impossible. Vérifiez votre connexion.'
+            : (body?.detail || body?.message || `Enregistrement impossible (erreur ${erreur.status}).`)
+        );
+        this.charger();
+      }
     });
   }
 
