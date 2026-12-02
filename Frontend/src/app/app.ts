@@ -95,6 +95,10 @@ export class App implements OnInit {
   ];
   readonly openNav = signal<string | null>(null);
   readonly mobileNavOpen = signal(false);
+  readonly mobileSection = signal<string | null>(null);
+  readonly userMenuOpen = signal(false);
+  private readonly activeSection = signal<'entreprises' | 'apropos' | null>(null);
+  private navCloseTimer?: number;
   readonly navMessage = signal('');
   readonly notificationsOpen = signal(false);
   readonly notifications = signal<NotificationItem[]>([]);
@@ -175,8 +179,9 @@ export class App implements OnInit {
     this.page.set(page);
     this.alertesView.set(null);
     this.testsView.set(null);
+    this.activeSection.set(null);
     location.hash = page;
-    this.closeNav(); this.mobileNavOpen.set(false);
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -186,6 +191,8 @@ export class App implements OnInit {
     if (page === 'offres' || page === 'candidatures' || page === 'accueil') {
       this.page.set(this.isLoggedIn() && page === 'accueil' ? 'offres' : page);
     }
+    this.activeSection.set(page === 'apropos' ? 'apropos' : page === 'entreprises' ? 'entreprises' : null);
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false);
   }
 
   libelleMenu(usage: string): string {
@@ -193,17 +200,74 @@ export class App implements OnInit {
     if (usage === 'Voir les candidatures') return this.currentUser()?.role === 'RECRUTEUR' ? 'Candidatures reçues' : 'Mes candidatures';
     return usage;
   }
-  toggleNav(id: string): void { this.openNav.update((current) => current === id ? null : id); }
+  navLabel(service: NavService): string {
+    return service.id === 'offres' ? 'Offres & candidatures' : service.label;
+  }
+  isAccueilActive(): boolean {
+    return this.page() === 'accueil' && !this.testsView() && !this.alertesView() && !this.messagerieOpen() && this.activeSection() === null;
+  }
+  isServiceActive(id: string): boolean {
+    switch (id) {
+      case 'offres': return this.activeSection() === null && !this.testsView() && !this.alertesView() && !this.messagerieOpen() && (this.page() === 'offres' || this.page() === 'candidatures');
+      case 'profils': return this.profileOpen() || this.cvOpen();
+      case 'entreprises': return this.activeSection() === 'entreprises';
+      case 'tests': return !!this.testsView();
+      case 'alertes': return !!this.alertesView();
+      case 'messagerie': return this.messagerieOpen();
+      default: return false;
+    }
+  }
+  isAproposActive(): boolean { return this.activeSection() === 'apropos'; }
+  onNavHover(id: string): void {
+    if (!window.matchMedia('(hover: hover) and (min-width: 1101px)').matches) return;
+    window.clearTimeout(this.navCloseTimer);
+    this.openNav.set(id);
+  }
+  onNavLeave(id: string): void {
+    if (this.openNav() !== id) return;
+    window.clearTimeout(this.navCloseTimer);
+    this.navCloseTimer = window.setTimeout(() => {
+      if (this.openNav() === id) this.openNav.set(null);
+    }, 180);
+  }
+  toggleNav(id: string): void {
+    window.clearTimeout(this.navCloseTimer);
+    this.openNav.update((current) => current === id ? null : id);
+    this.userMenuOpen.set(false);
+    this.notificationsOpen.set(false);
+  }
   closeNav(): void { this.openNav.set(null); }
-  toggleMobileNav(): void { this.mobileNavOpen.update((open) => !open);this.openNav.set(null); }
+  toggleMobileNav(): void {
+    this.mobileNavOpen.update((open) => !open);
+    this.mobileSection.set(null);
+    this.openNav.set(null);
+    this.userMenuOpen.set(false);
+    this.notificationsOpen.set(false);
+  }
+  toggleMobileSection(id: string): void {
+    this.mobileSection.update((current) => current === id ? null : id);
+  }
+  toggleUserMenu(): void {
+    this.userMenuOpen.update((open) => !open);
+    this.openNav.set(null);
+    this.notificationsOpen.set(false);
+    this.mobileNavOpen.set(false);
+    this.mobileSection.set(null);
+  }
+  onApropos(): void {
+    this.activeSection.set('apropos');
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false);
+  }
   @HostListener('document:click')
-  onDocumentClick(): void { this.closeNav();this.notificationsOpen.set(false); }
+  onDocumentClick(): void { this.closeNav(); this.notificationsOpen.set(false); this.userMenuOpen.set(false); }
   @HostListener('document:keydown.escape')
-  onEscape(): void { this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);this.closeModal(); }
+  onEscape(): void { this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false); this.notificationsOpen.set(false); this.closeModal(); }
   toggleNotifications(): void {
     this.notificationsOpen.update((open) => !open);
     this.closeNav();
     this.mobileNavOpen.set(false);
+    this.mobileSection.set(null);
+    this.userMenuOpen.set(false);
     if (this.notificationsOpen() && this.isLoggedIn()) {
       this.loadNotifications();
     }
@@ -236,7 +300,8 @@ export class App implements OnInit {
     this.showMessage(`${notif.type} — ${notif.message}`);
   }
   onNavAction(serviceId: string, label: string): void {
-    this.closeNav();this.mobileNavOpen.set(false);this.notificationsOpen.set(false);this.messagerieOpen.set(false);
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.notificationsOpen.set(false); this.userMenuOpen.set(false); this.messagerieOpen.set(false);
+    this.activeSection.set(serviceId === 'entreprises' ? 'entreprises' : null);
     if (serviceId === 'alertes') { this.onAlertesAction(label); return; }
     if (serviceId === 'tests') {
       const vue = label === 'Mes résultats' ? 'resultats'
@@ -285,6 +350,8 @@ export class App implements OnInit {
       return;
     }
     this.navMessage.set('');
+    this.activeSection.set(null);
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false);
     if (vue === 'catalogue') this.testsFrontoffice()?.fermerDetail();
     this.testsView.set(vue);
     window.scrollTo(0, 0);
@@ -293,6 +360,8 @@ export class App implements OnInit {
     this.alertesView.set(null);
     this.testsView.set(null);
     this.messagerieOpen.set(false);
+    this.activeSection.set(null);
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false); this.notificationsOpen.set(false);
     window.scrollTo(0, 0);
   }
   private onAlertesAction(label: string): void {
@@ -317,6 +386,8 @@ export class App implements OnInit {
     }
     this.alertesView.set(vue);
     this.testsView.set(null);
+    this.activeSection.set(null);
+    this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   showOffers(): void {
@@ -521,6 +592,9 @@ export class App implements OnInit {
     this.offresResume.set([]);
     this.testsView.set(null);
     this.messagerieOpen.set(false);
+    this.activeSection.set(null);
+    this.userMenuOpen.set(false);
+    this.mobileSection.set(null);
     this.naviguer('accueil');
     this.showMessage('Vous êtes déconnecté.');
   }
@@ -539,6 +613,8 @@ export class App implements OnInit {
     this.profileOpen.set(false);
     this.cvOpen.set(false);
     this.messagerieOpen.set(false);
+    this.userMenuOpen.set(false);
+    this.mobileSection.set(null);
   }
 
   closeBackOffice(): void { this.backOfficeOpen.set(false); }
@@ -546,7 +622,9 @@ export class App implements OnInit {
   openProfile(): void {
     this.closeNav();
     this.mobileNavOpen.set(false);
+    this.mobileSection.set(null);
     this.notificationsOpen.set(false);
+    this.userMenuOpen.set(false);
     if (!this.isLoggedIn()) {
       this.openAuth('connexion');
       this.infoMessage.set('Connectez-vous pour consulter votre profil.');
@@ -562,7 +640,9 @@ export class App implements OnInit {
   openCv(): void {
     this.closeNav();
     this.mobileNavOpen.set(false);
+    this.mobileSection.set(null);
     this.notificationsOpen.set(false);
+    this.userMenuOpen.set(false);
     if (!this.isLoggedIn()) {
       this.openAuth('connexion');
       this.infoMessage.set('Connectez-vous pour gérer votre CV.');
