@@ -101,6 +101,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - cf1570a feat(profils): limit to 3 CVs
 - 950f89f feat(offres): validate chosen CV on apply
 - c6ad986 feat(frontend): CV picker in the application form
+- ee09c27 fix(offres): correct tests-service URL and error mapping
 
 ## Audit 2026-12-01
 
