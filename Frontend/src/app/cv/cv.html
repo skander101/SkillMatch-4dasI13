@@ -39,13 +39,17 @@
       }
 
       <section class="cv-card">
-        <h2>Déposer un nouveau CV</h2>
+        <h2>Déposer un nouveau CV <span class="cv-count">{{ cvs().length }}/{{ maxCvs }} CV</span></h2>
+        @if (limiteAtteinte()) {
+          <p class="empty">Limite de 3 CV atteinte. Supprimez un CV pour en déposer un nouveau.</p>
+        }
         <div class="upload-row">
           <label class="file-input">
-            <input type="file" accept=".pdf,application/pdf" (change)="onFileChange($event)" />
+            <input type="file" accept=".pdf,application/pdf" [disabled]="limiteAtteinte()" (change)="onFileChange($event)" />
             <span>{{ selectedFile()?.name || 'Choisir un fichier PDF' }}</span>
           </label>
-          <button type="button" class="primary-btn" (click)="upload()" [disabled]="!selectedFile() || uploading()">
+          <button type="button" class="primary-btn" (click)="upload()" [disabled]="!selectedFile() || uploading() || limiteAtteinte()"
+                  [title]="limiteAtteinte() ? 'Limite de 3 CV atteinte : supprimez un CV pour en déposer un nouveau' : ''">
             {{ uploading() ? 'Envoi…' : 'Déposer le CV' }}
           </button>
         </div>

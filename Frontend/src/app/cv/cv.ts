@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, inject, Output, signal } from '@angular/core';
+import { Component, EventEmitter, computed, inject, Output, signal } from '@angular/core';
 import { AuthService } from '../user/auth.service';
 import { Cv } from './cv.model';
 import { CvService } from './cv.service';
@@ -27,6 +27,8 @@ export class CvPage {
   readonly error = signal('');
   readonly success = signal('');
   readonly maxSize = 5 * 1024 * 1024;
+  readonly maxCvs = 3;
+  readonly limiteAtteinte = computed(() => this.cvs().length >= this.maxCvs);
 
   constructor() {
     this.load();
@@ -148,6 +150,7 @@ export class CvPage {
     if (err.status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.';
     if (err.status === 403) return body?.detail ?? body?.message ?? 'Vous n’avez pas accès à ce CV.';
     if (err.status === 413) return 'Le fichier CV dépasse la taille maximale autorisée.';
+    if (err.status === 422) return body?.detail ?? 'Limite de 3 CV atteinte. Supprimez un CV avant d’en déposer un nouveau.';
     return body?.detail ?? body?.message ?? body?.error ?? err.message ?? "Une erreur est survenue lors de l'appel à l'API.";
   }
 }

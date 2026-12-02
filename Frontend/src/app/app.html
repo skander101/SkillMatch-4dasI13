@@ -100,7 +100,7 @@
   </section>
   }
   @if (page() === 'offres') {
-    <app-offres [search]="rechercheOffres()" [sort]="offreSort()" (connexion)="openAuth('connexion')" (candidatureEnvoyee)="candidaturesVersion.set(candidaturesVersion() + 1)" />
+    <app-offres [search]="rechercheOffres()" [sort]="offreSort()" (connexion)="openAuth('connexion')" (candidatureEnvoyee)="candidaturesVersion.set(candidaturesVersion() + 1)" (ouvrirCv)="openCv()" />
   }
   @if (page() === 'candidatures' && isLoggedIn()) { <app-candidatures [refresh]="candidaturesVersion()" /> }
   @if (!isLoggedIn() && page() === 'candidatures') { <div class="acces-connexion"><h2>Retrouvez vos candidatures</h2><button class="btn btn-solid" (click)="openAuth('connexion')">Se connecter</button></div> }

@@ -82,7 +82,7 @@
 @if (formulaireOuvert()) {
   <app-offre-form [admin]="auth.isAdmin()" [offre]="edition()" [enCours]="operation()" [erreur]="erreurFormulaire()" (valider)="enregistrer($event)" (annuler)="fermerFormulaire()" />
 }
-@if (postulation(); as offre) { <app-candidature-form [offreId]="offre.id" [enCours]="operation()" [erreur]="erreurPostulation()" (valider)="postuler($event)" (annuler)="fermer()" /> }
+@if (postulation(); as offre) { <app-candidature-form [offreId]="offre.id" [enCours]="operation()" [erreur]="erreurPostulation()" (valider)="postuler($event)" (annuler)="fermer()" (ouvrirCv)="ouvrirCv.emit()" /> }
 @if (suppression(); as offre) {
   <div class="overlay"><section class="modal confirmation" role="dialog" aria-modal="true" aria-labelledby="suppression-titre">
     <span class="section-overline">CONFIRMATION</span><h2 id="suppression-titre">Supprimer cette offre ?</h2><p>« {{ offre.titre }} » sera supprimée si elle ne possède aucune candidature.</p>

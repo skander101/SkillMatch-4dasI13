@@ -22,6 +22,10 @@ export class CvService {
     return this.http.get<Cv[]>(this.baseUrl);
   }
 
+  listByUser(userId: number): Observable<Cv[]> {
+    return this.http.get<Cv[]>(`${environment.apiUrl}/api/profiles/${userId}/cv`);
+  }
+
   upload(file: File): Observable<Cv> {
     const form = new FormData();
     form.append('file', file, file.name);

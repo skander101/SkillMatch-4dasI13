@@ -1,3 +1,5 @@
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
@@ -6,11 +8,13 @@ import { UserService } from '../user/user.service';
 import { User } from '../user/user.model';
 import { Offre } from '../offres/offre.model';
 import { OffreService } from '../offres/offre.service';
+import { Cv } from '../cv/cv.model';
+import { CvService } from '../cv/cv.service';
 import { Candidature, CandidatureCreation, CandidatureStatut, CandidatureUpdate } from './candidature.model';
 import { SaisieValide } from '../saisie-valide';
 
 @Component({
-  selector: 'app-candidature-form', standalone: true, imports: [FormsModule, SaisieValide],
+  selector: 'app-candidature-form', standalone: true, imports: [CommonModule, FormsModule, SaisieValide],
   templateUrl: './candidature-form.html', styleUrls: ['../app.css', '../offres/offres.css']
 })
 export class CandidatureForm implements OnInit {
@@ -20,13 +24,19 @@ export class CandidatureForm implements OnInit {
   @Input() erreur = '';
   @Output() valider = new EventEmitter<CandidatureCreation | CandidatureUpdate>();
   @Output() annuler = new EventEmitter<void>();
+  @Output() ouvrirCv = new EventEmitter<void>();
   readonly role = inject(AuthService).currentUser()?.role;
   private readonly utilisateurs = inject(UserService);
   private readonly apiOffres = inject(OffreService);
+  private readonly cvService = inject(CvService);
   readonly offres = signal<Offre[]>([]);
   readonly candidats = signal<User[]>([]);
   readonly chargement = signal(false);
   readonly erreurChoix = signal('');
+  readonly cvs = signal<Cv[]>([]);
+  readonly cvChoisi = signal<number | null>(null);
+  readonly chargementCvs = signal(false);
+  readonly erreurCv = signal('');
   readonly statuts: CandidatureStatut[] = this.role === 'ADMIN'
     ? ['RECUE', 'PRESELECTIONNEE', 'ENTRETIEN_PLANIFIE', 'ACCEPTEE', 'REFUSEE', 'RETIREE']
     : ['PRESELECTIONNEE', 'ENTRETIEN_PLANIFIE', 'ACCEPTEE', 'REFUSEE'];
@@ -45,6 +55,9 @@ export class CandidatureForm implements OnInit {
       this.entretien = c.dateEntretien?.slice(0, 16) || '';
       this.note = c.noteRecruteur; this.commentaire = c.commentaireRecruteur || '';
     }
+    if (!c && this.role === 'CANDIDAT') {
+      this.chargerCvs();
+    }
     if (this.role !== 'ADMIN' || c) return;
     this.chargement.set(true);
     forkJoin({ offres: this.apiOffres.lister(), users: this.utilisateurs.list() }).subscribe({
@@ -57,6 +70,69 @@ export class CandidatureForm implements OnInit {
       },
       error: () => { this.erreurChoix.set('Impossible de charger les offres et candidats. Fermez puis réessayez.'); this.chargement.set(false); }
     });
+  }
+
+  private chargerCvs(): void {
+    this.chargementCvs.set(true);
+    this.erreurCv.set('');
+    this.cvService.list().subscribe({
+      next: cvs => this.appliquerCvs(cvs),
+      error: (err: HttpErrorResponse) => {
+        this.chargementCvs.set(false);
+        this.erreurCv.set(this.messageCv(err));
+      }
+    });
+  }
+
+  chargerCvsAdmin(userId: number | null): void {
+    this.cvs.set([]);
+    this.cvChoisi.set(null);
+    this.erreurCv.set('');
+    if (this.candidature || this.role !== 'ADMIN' || !userId) {
+      this.chargementCvs.set(false);
+      return;
+    }
+    this.chargementCvs.set(true);
+    this.cvService.listByUser(userId).subscribe({
+      next: cvs => this.appliquerCvs(cvs),
+      error: (err: HttpErrorResponse) => {
+        this.chargementCvs.set(false);
+        this.erreurCv.set(this.messageCv(err));
+      }
+    });
+  }
+
+  private appliquerCvs(cvs: Cv[]): void {
+    this.cvs.set(cvs);
+    this.cvChoisi.set(cvs.length > 0 ? cvs[0].id : null);
+    this.chargementCvs.set(false);
+  }
+
+  aBesoinCv(): boolean {
+    return !this.candidature && this.role !== 'RECRUTEUR';
+  }
+
+  afficherCv(): boolean {
+    return this.aBesoinCv() && (this.role === 'CANDIDAT' || !!this.userId);
+  }
+
+  cvIndisponible(): boolean {
+    return this.afficherCv() && !this.chargementCvs() && this.cvs().length === 0;
+  }
+
+  fileName(cv: Cv): string {
+    return cv.nom || cv.fichierUri.split(/[\\/]/).pop() || 'CV';
+  }
+
+  allerAuCv(): void {
+    this.ouvrirCv.emit();
+  }
+
+  private messageCv(err: HttpErrorResponse): string {
+    const body = err.error as { detail?: string; message?: string } | null;
+    if (err.status === 401) return 'Votre session a expiré. Reconnectez-vous.';
+    if (err.status === 404) return 'Créez d’abord votre profil pour pouvoir choisir un CV.';
+    return body?.detail ?? body?.message ?? 'Impossible de charger vos CV. Réessayez dans un instant.';
   }
 
   erreurEntretien(): string {
@@ -72,8 +148,15 @@ export class CandidatureForm implements OnInit {
     if (!valide || this.enCours || this.chargement() || this.erreurChoix() || this.erreurEntretien()) return;
     if (this.role !== 'RECRUTEUR' && !this.lettre.trim()) return;
     if (!this.candidature) {
-      if (!this.offreId) return;
-      this.valider.emit({ offreId: this.offreId, lettre: this.lettre.trim(), ...(this.role === 'ADMIN' && this.userId ? { userId: this.userId } : {}) });
+      if (!this.offreId || this.chargementCvs() || this.erreurCv()) return;
+      const cvId = this.cvChoisi();
+      if (this.aBesoinCv() && cvId === null) return;
+      this.valider.emit({
+        offreId: this.offreId,
+        lettre: this.lettre.trim(),
+        ...(cvId !== null ? { cvId } : {}),
+        ...(this.role === 'ADMIN' && this.userId ? { userId: this.userId } : {})
+      });
       return;
     }
     const demande: CandidatureUpdate = {};

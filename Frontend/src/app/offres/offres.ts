@@ -25,6 +25,7 @@ export class Offres implements OnDestroy {
   readonly sort = input('dateExpiration');
   @Output() connexion = new EventEmitter<void>();
   @Output() candidatureEnvoyee = new EventEmitter<void>();
+  @Output() ouvrirCv = new EventEmitter<void>();
   readonly auth = inject(AuthService);
   private readonly api = inject(OffreService);
   private readonly candidatures = inject(CandidatureService);
@@ -110,8 +111,19 @@ export class Offres implements OnDestroy {
         this.dejaPostule.update(ids => new Set([...ids, demande.offreId]));
         this.operation.set(false); this.postulation.set(null); this.message.set('Candidature envoyée. Retrouvez-la dans Mes candidatures.'); this.candidatureEnvoyee.emit();
       },
-      error: erreur => { this.operation.set(false); this.erreurPostulation.set(this.lireErreur(erreur)); }
+      error: erreur => { this.operation.set(false); this.erreurPostulation.set(this.lireErreurCandidature(erreur)); }
     });
+  }
+
+  private lireErreurCandidature(erreur: HttpErrorResponse): string {
+    const detail = (erreur.error as { detail?: string } | null)?.detail;
+    if (erreur.status === 401) return 'Votre session a expiré. Reconnectez-vous.';
+    if (erreur.status === 404) return detail ?? 'CV introuvable. Choisissez un CV valide.';
+    if (erreur.status === 403) return detail ?? 'Ce CV ne vous appartient pas ou le test requis n’a pas été réussi.';
+    if (erreur.status === 409) return detail ?? 'Vous avez déjà postulé à cette offre.';
+    if (erreur.status === 422) return detail ?? 'Cette offre est expirée ou la limite de CV est atteinte.';
+    if (erreur.status === 503) return detail ?? 'Le service des profils est indisponible. Réessayez dans un instant.';
+    return detail ?? 'Impossible d’envoyer la candidature. Réessayez dans un instant.';
   }
 
   indisponible(offre: Offre): boolean {
