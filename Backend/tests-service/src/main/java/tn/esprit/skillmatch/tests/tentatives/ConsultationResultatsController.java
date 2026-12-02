@@ -32,8 +32,10 @@ public class ConsultationResultatsController {
     @GetMapping("/api/results/check")
     public ResultatTestVue verifierReussite(
             @RequestParam @Positive Long userId,
-            @RequestParam @Positive Long testId
+            @RequestParam @Positive Long testId,
+            @AuthenticationPrincipal OAuth2AuthenticatedPrincipal principal
     ) {
+        Identite.verifierAccesResultat(principal, userId);
         return service.verifierReussite(userId, testId);
     }
 }

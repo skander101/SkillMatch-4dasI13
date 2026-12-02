@@ -145,6 +145,49 @@ class CandidatureServiceTest {
         when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
         assertEquals(3L, service.creer(demande(), token).cvId());
         verify(profilsClient).verifierCv(1L, 3L, token);
+        verifyNoInteractions(testsClient); // Aucun test requis : le service tests n'est pas appelé.
+    }
+
+    @Test
+    void sansTestRequisNeContactePasLeServiceTests() {
+        connecter("CANDIDAT", 1L);
+        offre.setTestRequisId(null);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
+        assertEquals(3L, service.creer(demande(), token).cvId());
+        verify(testsClient, never()).aReussi(any(), any(), any());
+    }
+
+    @Test
+    void accepteQuandLeTestRequisEstReussi() {
+        connecter("CANDIDAT", 1L);
+        offre.setTestRequisId(77L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        when(testsClient.aReussi(1L, 77L, token)).thenReturn(true);
+        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
+        assertEquals(3L, service.creer(demande(), token).cvId());
+        verify(testsClient).aReussi(1L, 77L, token);
+    }
+
+    @Test
+    void refuseQuandLeTestRequisNEstPasReussi() {
+        connecter("CANDIDAT", 1L);
+        offre.setTestRequisId(77L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        when(testsClient.aReussi(1L, 77L, token)).thenReturn(false);
+        erreur(403, () -> service.creer(demande(), token));
+        verify(candidatures, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void retourne503SiTestsEstIndisponible() {
+        connecter("CANDIDAT", 1L);
+        offre.setTestRequisId(77L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service tests indisponible"))
+                .when(testsClient).aReussi(1L, 77L, token);
+        erreur(503, () -> service.creer(demande(), token));
+        verify(candidatures, never()).saveAndFlush(any());
     }
 
     @Test

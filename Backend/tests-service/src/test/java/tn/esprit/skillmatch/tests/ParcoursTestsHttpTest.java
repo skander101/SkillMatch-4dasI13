@@ -128,7 +128,8 @@ class ParcoursTestsHttpTest {
         assertThat(reponse(get(resultatsDuTest, ADMIN), HttpStatus.OK).size()).isEqualTo(5);
 
         String verification = "/api/results/check?testId=" + testId + "&userId=" + ID_CANDIDAT;
-        assertThat(get(verification, CANDIDAT).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(reponse(get(verification, CANDIDAT), HttpStatus.OK).path("reussi").asBoolean()).isTrue();
+        assertThat(get(verification, AUTRE_CANDIDAT).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(reponse(get(verification, RECRUTEUR), HttpStatus.OK).path("reussi").asBoolean()).isTrue();
         assertThat(get("/api/results/check?testId=9223372036854775807&userId=" + ID_CANDIDAT, RECRUTEUR)
                 .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
