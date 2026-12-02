@@ -105,6 +105,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 29f45c2 refactor(frontend): clean up and make the top navigation responsive
 - 961d97b fix(offres): status transitions and allowed-actions field
 - 6632ae2 fix(frontend): recruiter decision actions, error details, double submit
+- 775f020 feat(offres): publish ApplicationSubmitted and StatusChanged with notification data
+- d8a98c7 feat(commun): notify candidate on status change and recruiter on new application
+- c0ec8ee feat(frontend): notification links and bell for candidate and recruiter
 
 ### Status transition decision (2026-12-03)
 - Kept the existing `PUT /api/applications/{id}` and `GET /api/applications` endpoints in `offres-service` rather than adding parallel `/status`, `/me`, or `/offers/{id}/applications` routes; added `transitionsAutorisees` to `CandidatureResponse` and named the current and requested status in 409 `problem+json` details while keeping the strict `RECUE -> PRESELECTIONNEE -> ENTRETIEN_PLANIFIE -> ACCEPTEE` cycle.
@@ -126,4 +129,13 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - [x] **Phase 5 — Commun** (`PUT /api/users/{id}/role`, `PUT /api/users/{id}/active`, admin interceptor on `/api/users/**`): **DONE**
 - [x] **Phase 5 — Frontend role guards** (explicit view/action guards for unauthorized roles): **DONE**
 - [x] **Phase 6** (`scripts/smoke.sh`, `README.md`, CI): **DONE** — `scripts/smoke.sh`, `README.md`, and `.github/workflows/ci.yml` present
+
+## Audit notifications
+
+- `commun-service` entité `Notification` et endpoints `GET /api/notifications`, `PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`, contrôle 403 destinataire : **FAIT** (champ optionnel `lien` **MANQUANT**).
+- Échange RabbitMQ `skillmatch.events` et idempotence `processed_events` (`eventId`) : **FAIT**.
+- Enveloppe `{eventId, type, occurredAt, source, data}` dans `offres-service` (`EvenementOffres`) : **PARTIEL** (utilise `date`/`donnees` sans `source`, `StatutChange` sans `titreOffre`).
+- Publication `ApplicationSubmitted` et `StatusChanged` (`AFTER_COMMIT`, sans bloquer la transaction) : **FAIT** (`log.error` -> à passer en `log.warn`).
+- Consommateurs `commun-service` (`NotificationEventListener`, `NotificationService`) : **PARTIEL** (`ApplicationSubmitted` queue/binding/listener **MANQUANT** ; `StatusChanged` ne gère pas encore les messages par statut ni le routage vers `recruteurId` pour `RETIREE`).
+- Cloche Angular (`app.html`, `app.ts`, `notification.service.ts`) : **PARTIEL** (badge/liste/read/read-all présents ; **MANQUANT** : masquage visiteur non connecté, polling 30 s, états chargement/erreur, style lu/non lu, date relative, navigation via `lien`).
 
