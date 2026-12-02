@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.messagerie.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -56,6 +57,7 @@ public class ConversationController {
         return ResponseEntity.ok(conversationService.findByUser(user));
     }
 
+    @Hidden
     @GetMapping("/stream")
     @Operation(summary = "Flux temps réel des messages",
             description = "Flux SSE des nouveaux messages de toutes les conversations de l'utilisateur authentifié.")
@@ -82,6 +84,7 @@ public class ConversationController {
         return ResponseEntity.ok(conversationService.updateParticipants(id, request, user));
     }
 
+    @Hidden
     @PostMapping("/{id}/quitter")
     @Operation(summary = "Quitter un groupe",
             description = "Permet à un membre (y compris le créateur s'il reste au moins 2 membres) de quitter un groupe. 400 sur conversation directe.")
@@ -100,6 +103,7 @@ public class ConversationController {
         return ResponseEntity.noContent().build();
     }
 
+    @Hidden
     @PostMapping("/{id}/fichiers")
     @Operation(summary = "Joindre un fichier",
             description = "Joigne un fichier (pdf, jpg, png, doc, docx ; 10 Mo max) à une conversation. Seul un participant peut joindre un fichier.")
@@ -111,6 +115,7 @@ public class ConversationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Hidden
     @GetMapping("/{id}/fichiers/{filename:.+}")
     @Operation(summary = "Télécharger un fichier joint",
             description = "Télécharge un fichier joint protégé par JWT pour les participants de la conversation.")
@@ -129,6 +134,7 @@ public class ConversationController {
                 .body(resource);
     }
 
+    @Hidden
     @GetMapping("/{id}/messages")
     @Operation(summary = "Messages d'une conversation", description = "Liste les messages d'une conversation, triés par date croissante.")
     public ResponseEntity<List<MessageResponse>> getMessages(
@@ -137,6 +143,7 @@ public class ConversationController {
         return ResponseEntity.ok(messageService.listByConversation(id, user));
     }
 
+    @Hidden
     @PostMapping("/{id}/messages")
     @Operation(summary = "Envoyer un message", description = "Envoie un message dans une conversation. " +
             "Un Candidat ou Recruteur ne peut pas envoyer dans une conversation contenant un Admin.")
@@ -148,6 +155,7 @@ public class ConversationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Hidden
     @PutMapping("/{id}/read")
     @Operation(summary = "Marquer une conversation comme lue")
     public ResponseEntity<Void> markConversationAsRead(
@@ -157,6 +165,7 @@ public class ConversationController {
         return ResponseEntity.noContent().build();
     }
 
+    @Hidden
     @GetMapping("/{id}/unread-count")
     @Operation(summary = "Nombre de messages non lus dans une conversation")
     public ResponseEntity<java.util.Map<String, Long>> unreadCount(

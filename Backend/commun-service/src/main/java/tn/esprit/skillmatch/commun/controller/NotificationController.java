@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.commun.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -26,11 +27,13 @@ public class NotificationController {
         return notificationService.findByUserId(currentUser.utilisateur().getId());
     }
 
+    @Hidden
     @PutMapping("/{id}/read")
     public NotificationResponse markAsRead(@PathVariable Long id, CurrentUser currentUser) {
         return notificationService.markAsRead(id, currentUser.utilisateur().getId());
     }
 
+    @Hidden
     @PutMapping("/read-all")
     public void markAllAsRead(CurrentUser currentUser) {
         notificationService.markAllAsRead(currentUser.utilisateur().getId());

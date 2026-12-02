@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.messagerie.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -56,6 +57,7 @@ public class MessageController {
         return ResponseEntity.noContent().build();
     }
 
+    @Hidden
     @PatchMapping("/{id}/lu")
     @Operation(summary = "Marquer comme lu", description = "Marque un message comme lu. Seul un destinataire (pas l'expéditeur) peut marquer.")
     public ResponseEntity<MessageResponse> markAsRead(

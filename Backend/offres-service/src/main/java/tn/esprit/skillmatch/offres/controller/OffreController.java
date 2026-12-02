@@ -1,6 +1,7 @@
 
 package tn.esprit.skillmatch.offres.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -65,6 +66,7 @@ public class OffreController {
     // ========== 2. LISTER MES OFFRES ==========
 
     // Permet de récupérer les offres du recruteur connecté.
+    @Hidden
     @Operation(summary = "Lister les offres du recruteur connecté")
     @ApiResponse(responseCode = "200", description = "Opération réussie")
     @GetMapping("/recommended")

@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.constraints.Positive;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
@@ -11,6 +12,7 @@ import tn.esprit.skillmatch.tests.security.Identite;
 
 import java.util.List;
 
+@Hidden
 @RestController
 public class ConsultationResultatsController {
     private final ConsultationResultatsService service;

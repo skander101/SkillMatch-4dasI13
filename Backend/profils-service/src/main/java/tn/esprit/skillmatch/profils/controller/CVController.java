@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.profils.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +45,7 @@ public class CVController {
         profilService.supprimerCV(userId, cvId);
     }
 
+    @Hidden
     @GetMapping("/profiles/{userId}/cv")
     public List<CVResponse> cvsParUtilisateur(@RequestAttribute("role") String role,
                                               @PathVariable Long userId) {
@@ -51,6 +53,7 @@ public class CVController {
         return profilService.findCVs(userId);
     }
 
+    @Hidden
     @GetMapping("/profiles/{userId}/cv/{cvId}")
     public CVResponse cvParUtilisateur(@RequestAttribute("role") String role,
                                        @PathVariable Long userId,

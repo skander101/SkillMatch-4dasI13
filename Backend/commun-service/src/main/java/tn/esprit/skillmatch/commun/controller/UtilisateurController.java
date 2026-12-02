@@ -1,6 +1,7 @@
 package tn.esprit.skillmatch.commun.controller;
 
 import io.jsonwebtoken.JwtException;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +35,7 @@ public class UtilisateurController {
         return utilisateurService.findAll();
     }
 
+    @Hidden
     @GetMapping("/me")
     public UserResponse me(@RequestHeader(value = "Authorization", required = false) String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) {
@@ -63,11 +65,13 @@ public class UtilisateurController {
         return utilisateurService.update(id, request);
     }
 
+    @Hidden
     @PutMapping("/{id}/role")
     public UserResponse updateRole(@PathVariable Long id, @Valid @RequestBody RoleUpdateRequest request) {
         return utilisateurService.updateRole(id, request.role());
     }
 
+    @Hidden
     @PutMapping("/{id}/active")
     public UserResponse updateActive(@PathVariable Long id, @Valid @RequestBody ActiveUpdateRequest request) {
         return utilisateurService.updateActive(id, request.active());

@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.profils.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +50,7 @@ public class ProfilController {
         return profilService.modifier(userId, update);
     }
 
+    @Hidden
     @GetMapping("/me/completeness")
     public CompletenessResponse completude(@RequestAttribute("userId") Long userId) {
         return profilService.completude(userId);
@@ -60,12 +62,14 @@ public class ProfilController {
         return profilService.listerProfils();
     }
 
+    @Hidden
     @GetMapping("/cvs")
     public List<CVResponse> tousLesCVs(@RequestAttribute("role") String role) {
         exigerRole(role);
         return profilService.listerCVs();
     }
 
+    @Hidden
     @DeleteMapping("/cv/{cvId}")
     public ResponseEntity<Void> supprimerCv(@RequestAttribute("role") String role, @PathVariable Long cvId) {
         exigerAdmin(role);

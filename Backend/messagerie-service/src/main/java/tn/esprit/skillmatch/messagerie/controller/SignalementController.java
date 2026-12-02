@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.messagerie.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +23,7 @@ import tn.esprit.skillmatch.messagerie.service.SignalementService;
 
 import java.util.List;
 
+@Hidden
 @RestController
 @RequestMapping("/api")
 @Tag(name = "Signalements", description = "Signalement de messages et traitement par l'administrateur")

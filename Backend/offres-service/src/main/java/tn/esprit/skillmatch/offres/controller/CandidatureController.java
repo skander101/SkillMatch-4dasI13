@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.offres.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,6 +34,7 @@ public class CandidatureController {
         return service.lister(token);
     }
 
+    @Hidden
     @Operation(summary = "Vérifier l'existence d'une candidature")
     @ApiResponse(responseCode = "200", description = "Opération réussie")
     @GetMapping("/exists")
@@ -47,6 +49,7 @@ public class CandidatureController {
         return service.consulter(id, token);
     }
 
+    @Hidden
     @Operation(summary = "Consulter une candidature (interne)")
     @ApiResponse(responseCode = "200", description = "Opération réussie")
     @GetMapping("/internal/{id}")

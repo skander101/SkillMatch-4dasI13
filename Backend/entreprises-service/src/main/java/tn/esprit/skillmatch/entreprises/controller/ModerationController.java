@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.entreprises.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,12 +30,14 @@ public class ModerationController {
         this.avisService = avisService;
     }
 
+    @Hidden
     @GetMapping("/pending")
     @Operation(summary = "Lister les avis en attente de modération")
     public java.util.List<AvisResponse> pending() {
         return avisService.findPending();
     }
 
+    @Hidden
     @PutMapping("/{id}/status")
     @Operation(summary = "Approuver ou rejeter un avis")
     public AvisResponse moderate(@PathVariable Long id, @Valid @RequestBody ModerationRequest request) {

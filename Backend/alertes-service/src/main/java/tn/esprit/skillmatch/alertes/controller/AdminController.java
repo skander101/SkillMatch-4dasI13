@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.alertes.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,6 +19,7 @@ import tn.esprit.skillmatch.alertes.service.FavoriService;
 import java.util.List;
 
 /** Endpoints du back office « Alertes & Favoris » (rôle ADMIN, contrôlé par AdminInterceptor). */
+@Hidden
 @RestController
 public class AdminController {
 

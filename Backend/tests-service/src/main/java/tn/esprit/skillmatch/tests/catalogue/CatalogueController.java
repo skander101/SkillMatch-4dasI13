@@ -3,6 +3,7 @@ package tn.esprit.skillmatch.tests.catalogue;
 import java.net.URI;
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.CacheControl;
@@ -37,6 +38,7 @@ public class CatalogueController {
         return catalogue.lire(id);
     }
 
+    @Hidden
     @GetMapping("/{id}/definition")
     public ResponseEntity<DefinitionTest> lireDefinition(@PathVariable @Positive Long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(catalogue.lireDefinition(id));

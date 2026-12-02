@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -18,6 +19,7 @@ import tn.esprit.skillmatch.tests.security.Identite;
 
 import java.util.Map;
 
+@Hidden
 @RestController
 @RequestMapping("/api/tests/{testId}")
 public class TentativeController {

@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.messagerie.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +23,7 @@ import tn.esprit.skillmatch.messagerie.service.ConversationService;
 
 import java.nio.charset.StandardCharsets;
 
+@Hidden
 @RestController
 @RequestMapping("/api/messagerie/admin")
 @Tag(name = "Administration messagerie", description = "Supervision des conversations pour le backoffice")

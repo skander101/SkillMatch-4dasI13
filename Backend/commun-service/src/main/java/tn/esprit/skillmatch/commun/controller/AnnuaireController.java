@@ -1,6 +1,7 @@
 package tn.esprit.skillmatch.commun.controller;
 
 import io.jsonwebtoken.JwtException;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,7 @@ import java.util.Set;
  * Aucun fichier existant de commun-service n'est modifié : le filtrage se fait
  * en mémoire à partir de findAll(), comme précisé dans la mission.
  */
+@Hidden
 @RestController
 @RequestMapping("/api/annuaire")
 public class AnnuaireController {

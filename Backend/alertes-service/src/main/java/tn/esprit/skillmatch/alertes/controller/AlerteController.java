@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.alertes.controller;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -55,6 +56,7 @@ public class AlerteController {
         return alerteService.update(user.id(), id, request);
     }
 
+    @Hidden
     @PutMapping("/{id}/active")
     public AlerteResponse changeActive(@RequestAttribute(CurrentUser.REQUEST_ATTRIBUTE) CurrentUser user,
                                        @PathVariable Long id,
