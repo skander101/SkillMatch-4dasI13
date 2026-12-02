@@ -98,6 +98,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 3dba066 fix(entreprises): map avis columns, fix reviews listing
 - 0fd47db fix(frontend): render company reviews from the /api response
 - 70eac68 fix(messagerie): notify recipients on MessageSent
+- cf1570a feat(profils): limit to 3 CVs
+- 950f89f feat(offres): validate chosen CV on apply
+- c6ad986 feat(frontend): CV picker in the application form
 
 ## Audit 2026-12-01
 
