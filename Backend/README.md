@@ -101,7 +101,12 @@ Endpoints implémentés :
 
 - Point d'entrée public du frontend : `http://localhost:8080`.
 - Route `/skillmatch/auth/**` vers `commun-service` sur `http://localhost:8087`.
+- Route les Tests & Compétences via l’identifiant Eureka `tests-service` et expose son contrat à [Swagger UI](http://localhost:8080/swagger-ui.html).
 - CORS autorisé en développement ; à restreindre en production.
+
+### Découverte des services
+
+Le module [`discovery-service`](discovery-service/README.md) démarre Eureka sur le port `8761`. Le service Tests et la passerelle s’y enregistrent par défaut. Le tableau de bord liste leurs instances.
 
 ## Créer un microservice
 

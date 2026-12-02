@@ -142,7 +142,7 @@ curl -X POST http://localhost:8080/skillmatch/auth/register \
 
 ## Tests & Compétences
 
-Démarrer `commun-service`, `tests-service` et l’[API Gateway](../Backend/api-gateway/README.md) avant de lancer Angular. La configuration et les prérequis du service sont détaillés dans le [README de `tests-service`](../Backend/tests-service/README.md).
+Démarrer [Eureka](../Backend/discovery-service/README.md), `commun-service`, `tests-service` et l’[API Gateway](../Backend/api-gateway/README.md) avant de lancer Angular. Le catalogue et les résultats passent par la passerelle. Le contrat est consultable dans [Swagger](http://localhost:8080/swagger-ui.html), et les prérequis figurent dans le [README de `tests-service`](../Backend/tests-service/README.md).
 
 - Avec un compte `CANDIDAT`, ouvrir « Tests & Compétences » pour consulter le catalogue, passer un test et retrouver ses résultats et tentatives.
 - Avec un compte `RECRUTEUR`, ouvrir « Vérifier une réussite » pour rechercher un résultat réussi pour un candidat et un test.

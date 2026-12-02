@@ -4,9 +4,9 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 
 ## Rôle
 
-- Point d'entrée HTTP du frontend : `http://localhost:8080`.
-- Route les appels d'authentification vers `commun-service` sur `http://localhost:8087`.
-- Route le catalogue, les soumissions et les résultats vers `tests-service` sur `http://localhost:8084`.
+- Le frontend utilise `http://localhost:8080`.
+- L’authentification et les utilisateurs sont routés vers `commun-service` sur `http://localhost:8087`.
+- Le catalogue, les soumissions et les résultats passent par `lb://tests-service`. Eureka fournit l’adresse des instances.
 - Autorise les requêtes CORS en développement ; à restreindre en production.
 
 ## Routes actuelles
@@ -16,6 +16,8 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 | `/skillmatch/auth/**` | `commun-service` |
 | `/skillmatch/utilisateurs/**` | `commun-service` |
 | `/api/tests`, `/api/tests/**`, `/api/results/me`, `/api/results/check` | `tests-service` |
+| `/v3/api-docs/tests-service` | Description OpenAPI de `tests-service` |
+| `/swagger-ui.html` | Swagger UI de la passerelle |
 
 ## Configuration
 
@@ -27,10 +29,12 @@ Variables possibles :
 
 - `SERVER_PORT`
 - `COMMUN_SERVICE_URL`
-- `TESTS_SERVICE_URL` (par défaut `http://localhost:8084`)
-- `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
+- `TESTS_SERVICE_URL` vaut `lb://tests-service` par défaut. Pour un essai sans registre, le définir à `http://localhost:8084`.
+- `EUREKA_URL` vaut `http://localhost:8761/eureka/` par défaut. La passerelle s’enregistre et consulte le registre avec `EUREKA_REGISTER` et `EUREKA_FETCH`, toutes deux à `true` par défaut.
 
 ## Démarrage
+
+Démarrer d’abord [Eureka](../discovery-service/README.md), puis `commun-service` et `tests-service`.
 
 ```bash
 cd Backend/api-gateway
@@ -47,4 +51,4 @@ Puis adapter `Frontend/src/environments/environment.development.ts`.
 
 Le service commun valide les JWT via `/skillmatch/auth/me`. Le service Tests utilise ce point d’accès pour identifier l’utilisateur puis vérifie les rôles requis pour chaque opération.
 
-Le port `8080` doit être libre avant le démarrage ; tout autre serveur (par exemple Apache) doit être arrêté ou la passerelle lancée sur un autre port via `SERVER_PORT`.
+Ouvrir [Swagger UI](http://localhost:8080/swagger-ui.html) et sélectionner **Tests & Compétences**. Pour essayer une route métier, utiliser **Authorize** avec le JWT d’un compte ayant le rôle requis. Les requêtes de Swagger passent par la passerelle.

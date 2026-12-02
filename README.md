@@ -119,7 +119,7 @@ Les dossiers de microservices sont créés par leurs responsables sur leurs bran
 2. Créer les bases `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `alertes_db`, `messagerie_db` et `commun_db`.
 3. Copier `.env.example` vers `.env` et adapter les valeurs locales.
 4. Démarrer RabbitMQ. Le fichier `docker-compose.yml` sera ajouté par le responsable Docker/CI.
-5. Démarrer `discovery-service`, `config-service`, les microservices, puis `api-gateway`.
+5. Démarrer `discovery-service`, `commun-service` et `tests-service`, puis `api-gateway`.
 6. Démarrer le frontend avec `npm install` puis `npm start` (ou `ng serve`).
 
 Chaque service est un projet Maven indépendant. Depuis son dossier :
@@ -127,6 +127,8 @@ Chaque service est un projet Maven indépendant. Depuis son dossier :
 ```bash
 mvn spring-boot:run
 ```
+
+Ouvrir le [registre Eureka](http://localhost:8761/), puis [Swagger via la passerelle](http://localhost:8080/swagger-ui.html) pour vérifier l’API Tests & Compétences. Les deux interfaces Angular utilisent cette même passerelle.
 
 ### Démarrage minimal de l'authentification
 
@@ -144,7 +146,7 @@ cd Backend/commun-service && mvn spring-boot:run
 ```
 
 ```bash
-cd Backend/api-gateway && mvn spring-boot:run
+cd Backend/api-gateway && EUREKA_REGISTER=false EUREKA_FETCH=false mvn spring-boot:run
 ```
 
 ```bash

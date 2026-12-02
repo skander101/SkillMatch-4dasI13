@@ -29,16 +29,32 @@ spring:
           predicates:
             - Path=/skillmatch/utilisateurs/**
         - id: tests-service
-          uri: ${TESTS_SERVICE_URL:http://localhost:8084}
+          uri: ${TESTS_SERVICE_URL:lb://tests-service}
           predicates:
             - Path=/api/tests,/api/tests/**,/api/results/me,/api/results/check
+        - id: tests-service-openapi
+          uri: ${TESTS_SERVICE_URL:lb://tests-service}
+          predicates:
+            - Path=/v3/api-docs/tests-service
+            - Method=GET
+          filters:
+            - SetPath=/v3/api-docs
+
+springdoc:
+  swagger-ui:
+    disable-swagger-default-url: true
+    urls:
+      - name: Tests & Compétences
+        url: /v3/api-docs/tests-service
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
-    register-with-eureka: ${EUREKA_REGISTER:false}
-    fetch-registry: ${EUREKA_FETCH:false}
+    register-with-eureka: ${EUREKA_REGISTER:true}
+    fetch-registry: ${EUREKA_FETCH:true}
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP_ADDRESS:true}
 
 management:
   endpoints:

@@ -4,7 +4,7 @@
 
 ## Démarrage local
 
-1. Démarrer MySQL dans XAMPP et créer `tests_db` si le compte MySQL ne possède pas le droit `CREATE DATABASE`.
+1. Démarrer [Eureka](../discovery-service/README.md), puis MySQL dans XAMPP. Créer `tests_db` si le compte MySQL ne possède pas le droit `CREATE DATABASE`.
 2. Démarrer le service commun sur `8087` pour les appels métier et RabbitMQ sur `5672` pour la publication des réussites.
 3. Depuis `Backend/tests-service`, exécuter `mvn spring-boot:run`. Dans IntelliJ, ouvrir le `pom.xml` du service sous JDK 17 puis lancer `TestsServiceApplication`.
 4. Vérifier `GET http://localhost:8084/actuator/health`. Consulter le point d’accès de santé sans jeton, puis utiliser un jeton SkillMatch pour les routes métier.
@@ -19,7 +19,15 @@
 | `RABBITMQ_HOST`, `RABBITMQ_PORT` | `localhost`, `5672` |
 | `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | `guest`, `guest` |
 | `RABBITMQ_EXCHANGE`, `RABBITMQ_PUBLICATION_ENABLED` | `skillmatch.events`, `true` |
-| `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH` | `http://localhost:8761/eureka/`, `false`, `false` |
+| `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH` | `http://localhost:8761/eureka/`, `true`, `false` |
+
+## Swagger UI
+
+- En direct, ouvrir [Swagger UI sur le port 8084](http://localhost:8084/swagger-ui.html). Le [contrat OpenAPI JSON](http://localhost:8084/v3/api-docs) est également disponible.
+- Via la passerelle, ouvrir [Swagger UI sur le port 8080](http://localhost:8080/swagger-ui.html) et sélectionner **Tests & Compétences**. Le [contrat du service sur la passerelle](http://localhost:8080/v3/api-docs/tests-service) utilise la même origine pour les appels.
+- Pour exécuter une route métier, récupérer le champ `token` reçu de `POST /skillmatch/auth/login`, puis coller sa valeur dans **Authorize**. Swagger envoie l’en-tête `Authorization: Bearer <jeton>`.
+
+Swagger UI et le contrat OpenAPI sont accessibles sans jeton. Les requêtes métier suivent la matrice des rôles ci-dessous.
 
 ## Contrat REST
 
@@ -71,4 +79,4 @@ La tentative reste enregistrée si le broker est indisponible. L’échec d’en
 
 ## Vérification
 
-`mvn verify` compile, assemble le JAR et exécute les tests. Ils démarrent un serveur HTTP sur un port aléatoire, avec H2 uniquement sur le classpath de test. Ils couvrent la persistance JSON, les autorisations, le calcul du score, les essais concurrents, le contrat de consultation et le message RabbitMQ. Le profil de test n’exige aucun service externe.
+`mvn verify` compile, assemble le JAR et exécute les tests. Ils démarrent un serveur HTTP sur un port aléatoire, avec H2 uniquement sur le classpath de test. Ils couvrent la persistance JSON, les autorisations, le calcul du score, les essais concurrents, le contrat de consultation, le message RabbitMQ et l’accès au contrat OpenAPI. Le profil de test n’exige aucun service externe.
