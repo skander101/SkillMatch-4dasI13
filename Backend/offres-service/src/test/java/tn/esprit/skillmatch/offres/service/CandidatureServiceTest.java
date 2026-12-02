@@ -104,6 +104,15 @@ class CandidatureServiceTest {
     }
 
     @Test
+    void candidatPeutPostulerSansReferenceCv() {
+        connecter("CANDIDAT", 1L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
+        assertNull(service.creer(new CandidatureRequest(10L, "Lettre de motivation sans CV", null, null), token).cvId());
+        verify(profilsClient, never()).cvExiste(anyLong(), anyLong(), anyString());
+    }
+
+    @Test
     void adminVerifieLeCandidatAvantDeCreer() {
         connecter("ADMIN", 9L);
         when(offres.findById(10L)).thenReturn(Optional.of(offre));

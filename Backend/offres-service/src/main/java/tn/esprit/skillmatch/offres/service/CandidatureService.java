@@ -84,7 +84,7 @@ public class CandidatureService {
         if (offre.getStatut() != OffreStatut.PUBLIEE) throw erreur(409, "Cette offre n'est pas ouverte");
         if (offreService.estExpiree(offre)) throw erreur(422, "Cette offre est expirée");
         if (candidatures.existsByUserIdAndOffreId(candidat, offre.getId())) throw erreur(409, "Vous avez déjà postulé à cette offre");
-        if (!profils.cvExiste(candidat, d.cvId(), token)) throw erreur(404, "CV introuvable");
+        if (d.cvId() != null && !profils.cvExiste(candidat, d.cvId(), token)) throw erreur(404, "CV introuvable");
         if (offre.getTestRequisId() != null && !tests.aReussi(candidat, offre.getTestRequisId(), token))
             throw erreur(403, "Le test requis n'a pas été réussi");
 
