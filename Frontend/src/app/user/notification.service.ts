@@ -10,6 +10,7 @@ export interface NotificationItem {
   canal: 'IN_APP' | 'EMAIL';
   lu: boolean;
   date: string;
+  lien?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

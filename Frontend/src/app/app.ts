@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, HostListener, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './user/auth.service';
 import { NotificationItem, NotificationService } from './user/notification.service';
@@ -32,7 +32,7 @@ interface NavService {
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App implements OnInit {
+export class App implements OnInit, OnDestroy {
   readonly navServices: NavService[] = [
     {
       id: 'offres',
@@ -102,7 +102,10 @@ export class App implements OnInit {
   readonly navMessage = signal('');
   readonly notificationsOpen = signal(false);
   readonly notifications = signal<NotificationItem[]>([]);
+  readonly notificationsLoading = signal(false);
+  readonly notificationsError = signal('');
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.lu).length);
+  private notifPollTimer?: number;
   private navMessageTimer?: number;
   readonly searchTerm = signal('');
   readonly rechercheOffres = signal('');
@@ -169,9 +172,20 @@ export class App implements OnInit {
     if (this.isLoggedIn()) {
       this.loadNotifications();
     }
+    this.notifPollTimer = window.setInterval(() => {
+      if (this.isLoggedIn()) {
+        this.loadNotifications(false);
+      }
+    }, 30000);
     if (this.isCandidat()) {
       this.loadFavorites();
       this.loadOffresResume();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.notifPollTimer) {
+      clearInterval(this.notifPollTimer);
     }
   }
 
@@ -272,14 +286,26 @@ export class App implements OnInit {
       this.loadNotifications();
     }
   }
-  loadNotifications(): void {
+  loadNotifications(showLoading = true): void {
     if (!this.isLoggedIn()) {
       this.notifications.set([]);
+      this.notificationsLoading.set(false);
+      this.notificationsError.set('');
       return;
     }
+    this.notificationsError.set('');
+    if (showLoading && this.notifications().length === 0) {
+      this.notificationsLoading.set(true);
+    }
     this.notificationService.getMyNotifications().subscribe({
-      next: (items) => this.notifications.set(items),
-      error: () => {}
+      next: (items) => {
+        this.notifications.set(items);
+        this.notificationsLoading.set(false);
+      },
+      error: () => {
+        this.notificationsLoading.set(false);
+        this.notificationsError.set('Impossible de charger les notifications.');
+      }
     });
   }
   markAllRead(): void {
@@ -297,7 +323,26 @@ export class App implements OnInit {
         error: () => {}
       });
     }
+    if (notif.lien === '/candidatures' || notif.lien === '#candidatures') {
+      this.naviguer('candidatures');
+      this.candidaturesVersion.set(this.candidaturesVersion() + 1);
+      return;
+    }
     this.showMessage(`${notif.type} — ${notif.message}`);
+  }
+  formatRelativeDate(iso: string): string {
+    if (!iso) return '';
+    const parsed = Date.parse(iso);
+    if (!Number.isFinite(parsed)) return iso.slice(0, 16).replace('T', ' ');
+    const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+    if (diffSec < 60) return "À l'instant";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `Il y a ${diffMin} min`;
+    const diffH = Math.floor(diffMin / 60);
+    if (diffH < 24) return `Il y a ${diffH} h`;
+    const diffD = Math.floor(diffH / 24);
+    if (diffD < 7) return `Il y a ${diffD} j`;
+    return new Date(parsed).toLocaleDateString('fr-FR');
   }
   onNavAction(serviceId: string, label: string): void {
     this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.notificationsOpen.set(false); this.userMenuOpen.set(false); this.messagerieOpen.set(false);
