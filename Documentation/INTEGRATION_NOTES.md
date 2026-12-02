@@ -102,6 +102,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 950f89f feat(offres): validate chosen CV on apply
 - c6ad986 feat(frontend): CV picker in the application form
 - ee09c27 fix(offres): correct tests-service URL and error mapping
+- 29f45c2 refactor(frontend): clean up and make the top navigation responsive
 
 ## Audit 2026-12-01
 
