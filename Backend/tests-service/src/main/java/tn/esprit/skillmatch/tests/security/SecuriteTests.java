@@ -25,6 +25,7 @@ class SecuriteTests {
                 .authorizeHttpRequests(routes -> routes
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tests/*/submit").hasRole("CANDIDAT")
                         .requestMatchers(HttpMethod.GET, "/api/results/me").hasRole("CANDIDAT")
                         .requestMatchers(HttpMethod.GET, "/api/tests/*/results", "/api/tests/*/definition").hasRole("ADMIN")
