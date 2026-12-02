@@ -46,6 +46,7 @@ class CandidatureServiceTest {
         service = new CandidatureService(candidatures, offres, identites, evenements, new tn.esprit.skillmatch.offres.service.OffreService(null, null, null, null, null), profilsClient, testsClient);
         offre = new Offre();
         offre.setId(10L);
+        offre.setTitre("Développeur Java");
         offre.setRecruteurId(2L);
         offre.setStatut(OffreStatut.PUBLIEE);
         offre.setDateExpiration(LocalDate.now().plusDays(10));
@@ -197,7 +198,13 @@ class CandidatureServiceTest {
         when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
         assertEquals(7L, service.creer(new CandidatureRequest(10L, "Lettre", 3L, 7L), token).userId());
         verify(identites).verifierCandidat(7L, token); // Vérification serveur exigée.
-        verify(evenements).publishEvent(argThat((Object e) -> e instanceof EvenementOffres v && v.type().equals("ApplicationSubmitted")));
+        verify(evenements).publishEvent(argThat((Object e) -> e instanceof EvenementOffres v
+                && v.type().equals("ApplicationSubmitted")
+                && v.donnees() instanceof EvenementOffres.CandidatureDeposee d
+                && d.offreId().equals(10L)
+                && d.recruteurId().equals(2L)
+                && d.candidatId().equals(7L)
+                && "Développeur Java".equals(d.titreOffre())));
     }
 
 

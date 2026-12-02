@@ -1,6 +1,8 @@
 
 package tn.esprit.skillmatch.offres.event;
 
+import com.fasterxml.jackson.annotation.JsonGetter;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import tn.esprit.skillmatch.offres.entity.*;
 import tn.esprit.skillmatch.offres.enums.CandidatureStatut;
 import java.time.*;
@@ -11,7 +13,17 @@ import java.util.*;
 
 // Représente un événement contenant les informations utiles
 // à transmettre aux autres microservices.
-public record EvenementOffres(UUID eventId, String type, Instant date, Object donnees) {
+public record EvenementOffres(
+        UUID eventId,
+        String type,
+        @JsonProperty("occurredAt") Instant date,
+        @JsonProperty("data") Object donnees
+) {
+
+    @JsonGetter("source")
+    public String source() {
+        return "offres-service";
+    }
 
 
     // ========== 1. OFFRE PUBLIÉE ==========
@@ -48,8 +60,9 @@ public record EvenementOffres(UUID eventId, String type, Instant date, Object do
         // Crée l'événement StatusChanged avec les informations de la candidature.
         return creer("StatusChanged", new StatutChange(c.getId(), c.getOffre().getId(), c.getUserId(),
 
-            // Ajoute l'ancien statut, le nouveau statut et la date d'entretien.
-            c.getOffre().getRecruteurId(), ancien.name(), c.getStatut().name(), c.getDateEntretien()));
+            // Ajoute le titre de l'offre, l'ancien statut, le nouveau statut et la date d'entretien.
+            c.getOffre().getRecruteurId(), c.getOffre().getTitre(), ancien.name(), c.getStatut().name(),
+            c.getStatut() == CandidatureStatut.ENTRETIEN_PLANIFIE ? c.getDateEntretien() : null));
     }
 
 
@@ -73,12 +86,12 @@ public record EvenementOffres(UUID eventId, String type, Instant date, Object do
     // ========== 6. DONNÉES D'UNE CANDIDATURE DÉPOSÉE ==========
 
     // Définit les informations à transmettre lorsqu'un candidat postule.
-    public record CandidatureDeposee(Long candidatureId, Long offreId, Long candidatId, Long recruteurId, String titreOffre) {}
+    public record CandidatureDeposee(@JsonProperty("applicationId") Long candidatureId, Long offreId, Long candidatId, Long recruteurId, String titreOffre) {}
 
 
     // ========== 7. DONNÉES D'UN CHANGEMENT DE STATUT ==========
 
     // Définit les informations à transmettre lorsqu'une candidature change de statut.
-    public record StatutChange(Long candidatureId, Long offreId, Long candidatId, Long recruteurId,
-                               String ancienStatut, String nouveauStatut, LocalDateTime dateEntretien) {}
+    public record StatutChange(@JsonProperty("applicationId") Long candidatureId, Long offreId, Long candidatId, Long recruteurId,
+                               String titreOffre, String ancienStatut, String nouveauStatut, LocalDateTime dateEntretien) {}
 }

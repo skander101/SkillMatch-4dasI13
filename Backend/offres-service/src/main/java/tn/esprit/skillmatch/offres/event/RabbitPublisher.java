@@ -96,14 +96,14 @@ public class RabbitPublisher {
             Thread.currentThread().interrupt();
 
             // Affiche l'erreur d'interruption dans les logs.
-            log.error("RabbitMQ interrompu : {} eventId={}", evenement.type(), evenement.eventId(), erreur);
+            log.warn("RabbitMQ interrompu : {} eventId={}", evenement.type(), evenement.eventId(), erreur);
 
             // Récupère les autres erreurs d'envoi.
         } catch (Exception erreur) {
 
             // Affiche l'échec de RabbitMQ dans les logs.
             // L'opération MySQL reste enregistrée.
-            log.error("RabbitMQ NON ENVOYE : {} eventId={} ; opération MySQL conservée", evenement.type(), evenement.eventId(), erreur);
+            log.warn("RabbitMQ NON ENVOYE : {} eventId={} ; opération MySQL conservée", evenement.type(), evenement.eventId(), erreur);
         }
     }
 }
