@@ -103,6 +103,11 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - c6ad986 feat(frontend): CV picker in the application form
 - ee09c27 fix(offres): correct tests-service URL and error mapping
 - 29f45c2 refactor(frontend): clean up and make the top navigation responsive
+- 961d97b fix(offres): status transitions and allowed-actions field
+- 6632ae2 fix(frontend): recruiter decision actions, error details, double submit
+
+### Status transition decision (2026-12-03)
+- Kept the existing `PUT /api/applications/{id}` and `GET /api/applications` endpoints in `offres-service` rather than adding parallel `/status`, `/me`, or `/offers/{id}/applications` routes; added `transitionsAutorisees` to `CandidatureResponse` and named the current and requested status in 409 `problem+json` details while keeping the strict `RECUE -> PRESELECTIONNEE -> ENTRETIEN_PLANIFIE -> ACCEPTEE` cycle.
 
 ## Audit 2026-12-01
 
