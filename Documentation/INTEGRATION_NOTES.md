@@ -92,6 +92,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 4d8d45d docs(swagger): unhide message and CV endpoints
 - ceb0d49 feat(gateway): auto-auth for local Swagger calls
 - 2fb9cd7 feat(commun): seed SUPERUSER test account for Swagger
 - f8051db fix(messagerie): complete SUPERUSER bypass
