@@ -17,6 +17,7 @@ import tn.esprit.skillmatch.profils.service.ProfilService;
 
 import java.util.List;
 
+@Hidden
 @RestController
 @RequestMapping("/api")
 public class CVController {

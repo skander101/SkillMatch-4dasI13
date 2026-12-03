@@ -38,6 +38,7 @@ public class AlerteController {
         return alerteService.create(user.id(), request);
     }
 
+    @Hidden
     @GetMapping("/me")
     public List<AlerteResponse> findMine(@RequestAttribute(CurrentUser.REQUEST_ATTRIBUTE) CurrentUser user) {
         return alerteService.findMine(user.id());
