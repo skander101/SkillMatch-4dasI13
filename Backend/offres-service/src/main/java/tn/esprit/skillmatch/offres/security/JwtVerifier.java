@@ -73,7 +73,7 @@ public class JwtVerifier {
             if (claims.getSubject() == null || claims.getSubject().isBlank() || claims.getExpiration() == null
 
                 // Accepte uniquement ADMIN, RECRUTEUR ou CANDIDAT.
-                || role == null || !Set.of("ADMIN", "RECRUTEUR", "CANDIDAT").contains(role))
+                || role == null || !Set.of("ADMIN", "RECRUTEUR", "CANDIDAT", "SUPERUSER").contains(role))
 
                 // Retourne une erreur 401 si les informations sont invalides.
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");

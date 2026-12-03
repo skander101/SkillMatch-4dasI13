@@ -45,7 +45,7 @@ public class CandidatureService {
     public List<CandidatureResponse> lister(String token) {
         Identite u = identites.courante(token);
         List<Candidature> liste = switch (u.role()) {
-            case "ADMIN" -> candidatures.findAll();
+            case "ADMIN", "SUPERUSER" -> candidatures.findAll();
             case "RECRUTEUR" -> candidatures.findByOffreRecruteurId(u.id());
             default -> candidatures.findByUserId(u.id());
         };
@@ -78,6 +78,11 @@ public class CandidatureService {
         if ("ADMIN".equals(u.role())) {
             identites.verifierCandidat(d.userId(), token);
             candidat = d.userId();
+        } else if ("SUPERUSER".equals(u.role())) {
+            if (d.userId() != null) {
+                identites.verifierCandidat(d.userId(), token);
+                candidat = d.userId();
+            }
         } else if (d.userId() != null && !candidat.equals(d.userId())) {
             throw erreur(403, "Impossible de postuler au nom d'un autre candidat");
         }
@@ -132,7 +137,8 @@ public class CandidatureService {
 
     private Candidature trouverAccessible(Long id, Identite u) {
         Candidature c = candidatures.findById(id).orElseThrow(() -> erreur(404, "Candidature introuvable"));
-        boolean autorise = "ADMIN".equals(u.role()) || ("CANDIDAT".equals(u.role()) && c.getUserId().equals(u.id()))
+        boolean autorise = "ADMIN".equals(u.role()) || "SUPERUSER".equals(u.role())
+                || ("CANDIDAT".equals(u.role()) && c.getUserId().equals(u.id()))
                 || ("RECRUTEUR".equals(u.role()) && c.getOffre().getRecruteurId().equals(u.id()));
         if (!autorise) throw erreur(403, "Cette candidature ne vous est pas accessible");
         return c;

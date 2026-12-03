@@ -17,8 +17,8 @@ class JwtVerifierTest {
     private final JwtVerifier verifier = new JwtVerifier(secret);
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "RECRUTEUR", "CANDIDAT"})
-    void accepteLesTroisRolesAvecUnJwtValide(String role) {
+    @ValueSource(strings = {"ADMIN", "RECRUTEUR", "CANDIDAT", "SUPERUSER"})
+    void accepteLesRolesConnusAvecUnJwtValide(String role) {
         var claims = verifier.verifier(token(role, Instant.now().plusSeconds(120), "test@example.invalid", secret));
         assertEquals(role, claims.get("role", String.class));
         assertEquals("test@example.invalid", claims.getSubject()); // L'email est le subject, comme dans commun-service.
@@ -42,7 +42,7 @@ class JwtVerifierTest {
 
     @Test
     void exigeRoleEmailEtExpiration() {
-        refuse(token("SUPERUSER", Instant.now().plusSeconds(120), "test@example.invalid", secret));
+        refuse(token("INCONNU", Instant.now().plusSeconds(120), "test@example.invalid", secret));
         refuse(token(null, Instant.now().plusSeconds(120), "test@example.invalid", secret));
         refuse(token("ADMIN", null, "test@example.invalid", secret)); // Pas de jeton sans limite.
         refuse(token("ADMIN", Instant.now().plusSeconds(120), null, secret));

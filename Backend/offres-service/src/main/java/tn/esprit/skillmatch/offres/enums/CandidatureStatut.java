@@ -31,7 +31,7 @@ public enum CandidatureStatut {
                     .filter(cible -> cible != RETIREE && peutPasserA(cible))
                     .toList();
         }
-        if ("ADMIN".equals(role)) {
+        if ("ADMIN".equals(role) || "SUPERUSER".equals(role)) {
             return Arrays.stream(values())
                     .filter(this::peutPasserA)
                     .toList();

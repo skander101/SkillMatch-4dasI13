@@ -87,7 +87,7 @@ public class OffreService {
     @Transactional(readOnly = true)
     public List<Offre> lister(String authorization) {
         Identite utilisateur = identites.courante(authorization);
-        if ("ADMIN".equals(utilisateur.role())) return offres.findAll();
+        if ("ADMIN".equals(utilisateur.role()) || "SUPERUSER".equals(utilisateur.role())) return offres.findAll();
         if ("RECRUTEUR".equals(utilisateur.role())) return offres.findByRecruteurId(utilisateur.id());
         return offres.findByStatutAndDateExpirationGreaterThanEqual(OffreStatut.PUBLIEE, LocalDate.now());
     }
@@ -101,7 +101,7 @@ public class OffreService {
     @Transactional(readOnly = true)
     public List<OffreRecommandeeResponse> recommander(String authorization) {
         Identite utilisateur = identites.courante(authorization);
-        if (!"CANDIDAT".equals(utilisateur.role()))
+        if (!"CANDIDAT".equals(utilisateur.role()) && !"SUPERUSER".equals(utilisateur.role()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Opération réservée aux candidats");
         List<Offre> ouvertes = offres.findByStatutAndDateExpirationGreaterThanEqual(OffreStatut.PUBLIEE, LocalDate.now());
         ProfilsClient.ProfilResponse profil;
@@ -138,6 +138,11 @@ public class OffreService {
         if ("ADMIN".equals(utilisateur.role())) {
             identites.verifierRecruteur(demande.recruteurId(), authorization);
             proprietaire = demande.recruteurId();
+        } else if ("SUPERUSER".equals(utilisateur.role())) {
+            if (demande.recruteurId() != null) {
+                identites.verifierRecruteur(demande.recruteurId(), authorization);
+                proprietaire = demande.recruteurId();
+            }
         } else if (demande.recruteurId() != null && !proprietaire.equals(demande.recruteurId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Impossible de choisir un autre recruteur");
         }
@@ -179,7 +184,7 @@ public class OffreService {
             if (offre.getStatut() != OffreStatut.PUBLIEE || estExpiree(offre)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette offre n'est pas ouverte");
             }
-        } else if (!"ADMIN".equals(utilisateur.role()) && !offre.getRecruteurId().equals(utilisateur.id())) {
+        } else if (!"ADMIN".equals(utilisateur.role()) && !"SUPERUSER".equals(utilisateur.role()) && !offre.getRecruteurId().equals(utilisateur.id())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette offre appartient à un autre recruteur");
         }
         return offre;
@@ -187,7 +192,7 @@ public class OffreService {
 
     private Identite exigerGestionnaire(String authorization) {
         Identite utilisateur = identites.courante(authorization);
-        if (!"ADMIN".equals(utilisateur.role()) && !"RECRUTEUR".equals(utilisateur.role())) {
+        if (!"ADMIN".equals(utilisateur.role()) && !"SUPERUSER".equals(utilisateur.role()) && !"RECRUTEUR".equals(utilisateur.role())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Opération réservée aux recruteurs et administrateurs");
         }
         return utilisateur;

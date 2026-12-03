@@ -105,6 +105,34 @@ class CandidatureServiceTest {
     }
 
     @Test
+    void superuserVoitToutesLesCandidatures() {
+        connecter("SUPERUSER", 9L);
+        when(candidatures.findAll()).thenReturn(List.of(candidature));
+        assertEquals(1, service.lister(token).size());
+        verify(candidatures).findAll();
+    }
+
+    @Test
+    void superuserCreePourUnCandidatVerifie() {
+        connecter("SUPERUSER", 9L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
+        assertEquals(7L, service.creer(new CandidatureRequest(10L, "Lettre", 3L, 7L), token).userId());
+        verify(identites).verifierCandidat(7L, token);
+        verify(profilsClient).verifierCv(7L, 3L, token);
+    }
+
+    @Test
+    void superuserSansCandidatExpliciteUtiliseSonPropreId() {
+        connecter("SUPERUSER", 9L);
+        when(offres.findById(10L)).thenReturn(Optional.of(offre));
+        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
+        assertEquals(9L, service.creer(demande(), token).userId());
+        verify(identites, never()).verifierCandidat(any(), any());
+        verify(profilsClient).verifierCv(9L, 3L, token);
+    }
+
+    @Test
     void refuseUneCandidatureSansCv() {
         connecter("CANDIDAT", 1L);
         erreur(400, () -> service.creer(new CandidatureRequest(10L, "Lettre de motivation avec CV", null, null), token));

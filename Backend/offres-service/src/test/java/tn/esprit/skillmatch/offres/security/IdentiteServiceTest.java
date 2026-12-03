@@ -77,7 +77,7 @@ class IdentiteServiceTest { // JWT réellement signé ; le serveur commun est si
 
     @Test // Réponse incohérente.
     void roleInconnuOuIdentiteVideSontRefuses() { // Refuse de fabriquer un utilisateur.
-        reponse = "{\"id\":7,\"role\":\"SUPERUSER\"}"; // Rôle non autorisé.
+        reponse = "{\"id\":7,\"role\":\"INCONNU\"}"; // Rôle non autorisé.
         erreur(401, () -> service.courante(authorization)); // Refus.
         reponse = "{}"; // Identifiant et rôle absents.
         erreur(401, () -> service.courante(authorization)); // Refus.

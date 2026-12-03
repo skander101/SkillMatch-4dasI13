@@ -98,7 +98,7 @@ public class IdentiteService {
         if (identite == null || identite.id() == null || identite.id() <= 0 || identite.role() == null
 
             // Vérifie que le rôle est ADMIN, RECRUTEUR ou CANDIDAT.
-            || !Set.of("ADMIN", "RECRUTEUR", "CANDIDAT").contains(identite.role())) {
+            || !Set.of("ADMIN", "RECRUTEUR", "CANDIDAT", "SUPERUSER").contains(identite.role())) {
 
             // Refuse une identité invalide avec une erreur 401.
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identité invalide");

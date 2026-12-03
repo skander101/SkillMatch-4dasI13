@@ -45,6 +45,32 @@ class OffreServiceTest { // Vérifie les règles indépendamment de HTTP.
         verify(offres).findAll(); // Vérifie l'absence de filtre propriétaire.
     } // Fin du test.
 
+    @Test // Lecture SUPERUSER.
+    void superuserVoitToutesLesOffres() { // Le rôle super-administrateur a le périmètre global.
+        connecter("SUPERUSER");
+        service.lister(TOKEN);
+        verify(offres).findAll();
+    }
+
+    @Test // Écriture SUPERUSER.
+    void superuserPeutGererUneOffreDautrui() { // Le bypass couvre aussi la propriété.
+        connecter("SUPERUSER");
+        Offre offre = existante();
+        offre.setRecruteurId(7L);
+        when(offres.save(offre)).thenReturn(offre);
+        service.modifier(10L, demande(OffreStatut.FERMEE, null), TOKEN);
+        assertEquals(OffreStatut.FERMEE, offre.getStatut());
+    }
+
+    @Test // Création SUPERUSER pour un recruteur réel.
+    void superuserCreePourUnRecruteurVerifie() { // Une référence explicite reste contrôlée.
+        connecter("SUPERUSER");
+        when(offres.save(any())).thenAnswer(appel -> appel.getArgument(0));
+        Offre offre = service.creer(demande(OffreStatut.BROUILLON, 7L), TOKEN);
+        verify(identites).verifierRecruteur(7L, TOKEN);
+        assertEquals(7L, offre.getRecruteurId());
+    }
+
     @Test // Lecture RECRUTEUR.
     void recruteurVoitSeulementSesOffres() { // Vérifie le filtre de propriétaire.
         connecter("RECRUTEUR"); // Utilisateur numéro 1.
