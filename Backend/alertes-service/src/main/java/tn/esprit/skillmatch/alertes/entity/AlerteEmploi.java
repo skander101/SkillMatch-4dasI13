@@ -34,7 +34,7 @@ public class AlerteEmploi {
 
     /** Liste sans cycle de vie propre : colonne JSON. */
     @Convert(converter = StringListJsonConverter.class)
-    @Column(name = "mots_cles", nullable = false, columnDefinition = "json")
+    @Column(name = "mots_cles", nullable = false, columnDefinition = "text")
     private List<String> motsCles = new ArrayList<>();
 
     @Column(length = 100)

@@ -6,10 +6,10 @@ spring:
     name: alertes-service
 
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:alertes_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:alertes_db}
+    username: ${POSTGRES_USER:skillmatch}
+    password: ${POSTGRES_PASSWORD:skillmatch}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
@@ -46,7 +46,7 @@ alertes:
     exchange: ${RABBITMQ_EXCHANGE:skillmatch.events}
     queue-offer-published: ${ALERTES_QUEUE:alertes.offer-published}
     routing-key-offer-published: offer.published
-    routing-key-alert-matched: alert.matched
+    routing-key-alert-matched: ${ALERTES_ROUTING_KEY_ALERT_MATCHED:AlertMatched}
 
 eureka:
   client:
