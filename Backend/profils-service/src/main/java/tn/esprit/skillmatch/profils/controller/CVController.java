@@ -64,7 +64,7 @@ public class CVController {
     }
 
     private void exigerAccesInterne(String role) {
-        if (!"INTERNAL".equals(role) && !"ADMIN".equals(role) && !"RECRUTEUR".equals(role)) {
+        if (!"INTERNAL".equals(role) && !"ADMIN".equals(role) && !"SUPERUSER".equals(role) && !"RECRUTEUR".equals(role)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN, "Accès réservé aux appels internes");
         }

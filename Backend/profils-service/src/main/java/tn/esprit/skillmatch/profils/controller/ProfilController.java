@@ -87,7 +87,7 @@ public class ProfilController {
 
     @GetMapping("/{userId}")
     public ProfilResponse parUtilisateur(@RequestAttribute("role") String role, @PathVariable Long userId) {
-        if (!"RECRUTEUR".equals(role) && !"ADMIN".equals(role) && !"INTERNAL".equals(role)) {
+        if (!"RECRUTEUR".equals(role) && !"ADMIN".equals(role) && !"SUPERUSER".equals(role) && !"INTERNAL".equals(role)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Accès réservé aux recruteurs ou appels internes");
         }
@@ -95,14 +95,14 @@ public class ProfilController {
     }
 
     private void exigerAdmin(String role) {
-        if (!"ADMIN".equals(role)) {
+        if (!"ADMIN".equals(role) && !"SUPERUSER".equals(role)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Accès réservé aux administrateurs");
         }
     }
 
     private void exigerRole(String role) {
-        if (!"RECRUTEUR".equals(role) && !"ADMIN".equals(role)) {
+        if (!"RECRUTEUR".equals(role) && !"ADMIN".equals(role) && !"SUPERUSER".equals(role)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Accès réservé aux recruteurs et administrateurs");
         }
