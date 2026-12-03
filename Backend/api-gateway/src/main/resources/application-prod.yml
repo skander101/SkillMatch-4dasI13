@@ -1,0 +1,3 @@
+swagger:
+  dev-auth:
+    enabled: false

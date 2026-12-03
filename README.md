@@ -60,6 +60,8 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 
 > **Gateway dev port is 8090. Do not use 10080: browsers block it (restricted port list), requests fail with status 0 even though curl works.**
 
+> **Swagger auto-auth (dev uniquement) :** en local, `api-gateway` injecte automatiquement un JWT `SUPERUSER` (`tester@swagger.tn`) pour les appels émis depuis Swagger UI sur `http://localhost:8090` (`Referer` `/webjars/swagger-ui` ou `/swagger-ui`, adresse loopback uniquement, sans `Authorization` existant ; les appels Angular `localhost:4200` et externes ne sont pas touchés). Désactiver avant toute démo ou déploiement avec `swagger.dev-auth.enabled=false` (gateway) et `swagger.tester.enabled=false` (`commun-service`, désactivés par défaut sous le profil `prod`).
+
 ### Persistance polyglotte
 
 | Base | Moteur | Port hôte | Conteneur Compose | Utilisée par |

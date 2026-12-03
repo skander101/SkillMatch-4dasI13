@@ -170,3 +170,10 @@ info:
   app:
     name: ${spring.application.name}
     description: Supervision du microservice SkillMatch
+
+swagger:
+  dev-auth:
+    enabled: ${SWAGGER_DEV_AUTH_ENABLED:true}
+  tester:
+    email: ${SWAGGER_TESTER_EMAIL:tester@swagger.tn}
+    password: ${SWAGGER_TESTER_PASSWORD:111111}
