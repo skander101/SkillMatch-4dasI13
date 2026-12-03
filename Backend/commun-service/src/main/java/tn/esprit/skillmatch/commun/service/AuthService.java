@@ -33,8 +33,8 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
-        if (request.role() == Role.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La création d'un administrateur n'est pas autorisée depuis l'inscription publique");
+        if (request.role() != Role.CANDIDAT && request.role() != Role.RECRUTEUR) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seuls les rôles CANDIDAT et RECRUTEUR sont autorisés depuis l'inscription publique");
         }
         if (utilisateurRepository.existsByEmail(request.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cet email est déjà utilisé");

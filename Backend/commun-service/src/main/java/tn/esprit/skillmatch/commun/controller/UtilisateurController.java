@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import tn.esprit.skillmatch.commun.dto.CreateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UpdateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UserResponse;
+import tn.esprit.skillmatch.commun.security.CurrentUser;
 import tn.esprit.skillmatch.commun.security.JwtService;
 import tn.esprit.skillmatch.commun.service.AuthService;
 import tn.esprit.skillmatch.commun.service.UtilisateurService;
@@ -60,25 +61,28 @@ public class UtilisateurController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@Valid @RequestBody CreateUtilisateurRequest request) {
-        return utilisateurService.create(request);
+    public UserResponse create(@Valid @RequestBody CreateUtilisateurRequest request, CurrentUser currentUser) {
+        return utilisateurService.create(currentUser.utilisateur(), request);
     }
 
     @PutMapping("/{id}")
-    public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUtilisateurRequest request) {
-        return utilisateurService.update(id, request);
+    public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUtilisateurRequest request,
+                               CurrentUser currentUser) {
+        return utilisateurService.update(currentUser.utilisateur(), id, request);
     }
 
     @Hidden
     @PutMapping("/{id}/role")
-    public UserResponse updateRole(@PathVariable Long id, @Valid @RequestBody RoleUpdateRequest request) {
-        return utilisateurService.updateRole(id, request.role());
+    public UserResponse updateRole(@PathVariable Long id, @Valid @RequestBody RoleUpdateRequest request,
+                                   CurrentUser currentUser) {
+        return utilisateurService.updateRole(currentUser.utilisateur(), id, request.role());
     }
 
     @Hidden
     @PutMapping("/{id}/active")
-    public UserResponse updateActive(@PathVariable Long id, @Valid @RequestBody ActiveUpdateRequest request) {
-        return utilisateurService.updateActive(id, request.active());
+    public UserResponse updateActive(@PathVariable Long id, @Valid @RequestBody ActiveUpdateRequest request,
+                                     CurrentUser currentUser) {
+        return utilisateurService.updateActive(currentUser.utilisateur(), id, request.active());
     }
 
     public record RoleUpdateRequest(@jakarta.validation.constraints.NotNull tn.esprit.skillmatch.commun.entity.Role role) {}
@@ -86,7 +90,7 @@ public class UtilisateurController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        utilisateurService.delete(id);
+    public void delete(@PathVariable Long id, CurrentUser currentUser) {
+        utilisateurService.delete(currentUser.utilisateur(), id);
     }
 }

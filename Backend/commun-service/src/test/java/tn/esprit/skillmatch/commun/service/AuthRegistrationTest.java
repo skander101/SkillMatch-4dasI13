@@ -1,6 +1,5 @@
 package tn.esprit.skillmatch.commun.service;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,11 +18,12 @@ class AuthRegistrationTest {
     private final JwtService jwt = mock(JwtService.class);
     private final AuthService service = new AuthService(users, passwords, jwt);
 
-    @Test
-    void refuseAdminAvantToutEnregistrement() {
-        var erreur = assertThrows(ResponseStatusException.class, () -> service.register(demande(Role.ADMIN)));
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"ADMIN", "SUPERUSER"})
+    void refuseLesRolesNonPublicsAvantToutEnregistrement(Role role) {
+        var erreur = assertThrows(ResponseStatusException.class, () -> service.register(demande(role)));
         assertEquals(403, erreur.getStatusCode().value());
-        verifyNoInteractions(users, passwords, jwt); // Aucun compte ni token ADMIN créé.
+        verifyNoInteractions(users, passwords, jwt); // Aucun compte ni token privilégié créé.
     }
 
     @ParameterizedTest

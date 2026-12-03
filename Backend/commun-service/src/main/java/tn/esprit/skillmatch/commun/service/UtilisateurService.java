@@ -8,10 +8,12 @@ import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.commun.dto.CreateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UpdateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UserResponse;
+import tn.esprit.skillmatch.commun.entity.Role;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;
 import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -40,7 +42,8 @@ public class UtilisateurService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
     }
 
-    public UserResponse create(CreateUtilisateurRequest request) {
+    public UserResponse create(Utilisateur acteur, CreateUtilisateurRequest request) {
+        verifierAttributionRole(acteur, request.role());
         if (utilisateurRepository.existsByEmail(request.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cet email est déjà utilisé");
         }
@@ -53,9 +56,9 @@ public class UtilisateurService {
         return toUserResponse(utilisateurRepository.save(utilisateur));
     }
 
-    public UserResponse update(Long id, UpdateUtilisateurRequest request) {
-        Utilisateur utilisateur = utilisateurRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    public UserResponse update(Utilisateur acteur, Long id, UpdateUtilisateurRequest request) {
+        Utilisateur utilisateur = findByIdOrThrow(id);
+        verifierModificationRole(acteur, utilisateur, request.role());
 
         utilisateurRepository.findByEmail(request.email())
                 .filter(other -> !other.getId().equals(id))
@@ -72,25 +75,53 @@ public class UtilisateurService {
         return toUserResponse(utilisateurRepository.save(utilisateur));
     }
 
-    public UserResponse updateRole(Long id, tn.esprit.skillmatch.commun.entity.Role role) {
-        Utilisateur utilisateur = utilisateurRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    public UserResponse updateRole(Utilisateur acteur, Long id, Role role) {
+        Utilisateur utilisateur = findByIdOrThrow(id);
+        verifierModificationRole(acteur, utilisateur, role);
         utilisateur.setRole(role);
         return toUserResponse(utilisateurRepository.save(utilisateur));
     }
 
-    public UserResponse updateActive(Long id, boolean active) {
-        Utilisateur utilisateur = utilisateurRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    public UserResponse updateActive(Utilisateur acteur, Long id, boolean active) {
+        Utilisateur utilisateur = findByIdOrThrow(id);
+        if (acteur.getRole() == Role.SUPERUSER && Objects.equals(acteur.getId(), utilisateur.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un SUPERUSER ne peut pas désactiver son propre compte");
+        }
+        if (acteur.getRole() == Role.ADMIN && utilisateur.getRole() == Role.SUPERUSER && !active) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Un administrateur ne peut pas désactiver un SUPERUSER");
+        }
         utilisateur.setActive(active);
         return toUserResponse(utilisateurRepository.save(utilisateur));
     }
 
-    public void delete(Long id) {
-        if (!utilisateurRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable");
+    public void delete(Utilisateur acteur, Long id) {
+        Utilisateur utilisateur = findByIdOrThrow(id);
+        if (acteur.getRole() == Role.ADMIN && utilisateur.getRole() == Role.SUPERUSER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Un administrateur ne peut pas supprimer un SUPERUSER");
         }
         utilisateurRepository.deleteById(id);
+    }
+
+    private Utilisateur findByIdOrThrow(Long id) {
+        return utilisateurRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+    }
+
+    private void verifierAttributionRole(Utilisateur acteur, Role role) {
+        if (acteur.getRole() == Role.ADMIN && role == Role.SUPERUSER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Un administrateur ne peut pas créer un SUPERUSER");
+        }
+    }
+
+    private void verifierModificationRole(Utilisateur acteur, Utilisateur cible, Role nouveauRole) {
+        if (acteur.getRole() == Role.SUPERUSER && Objects.equals(acteur.getId(), cible.getId())
+                && cible.getRole() != nouveauRole) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un SUPERUSER ne peut pas changer son propre rôle");
+        }
+        if (acteur.getRole() == Role.ADMIN && cible.getRole() != nouveauRole
+                && (cible.getRole() == Role.SUPERUSER || nouveauRole == Role.SUPERUSER)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Un administrateur ne peut pas attribuer ou retirer le rôle SUPERUSER");
+        }
     }
 
     private UserResponse toUserResponse(Utilisateur utilisateur) {

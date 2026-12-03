@@ -38,7 +38,7 @@ public class AdminInterceptor implements HandlerInterceptor {
         try {
             jwtService.extractEmail(token);
             String role = jwtService.extractRole(token);
-            if (!"ADMIN".equals(role)) {
+            if (!"ADMIN".equals(role) && !"SUPERUSER".equals(role)) {
                 writeError(response, 403, "Accès réservé aux administrateurs");
                 return false;
             }
