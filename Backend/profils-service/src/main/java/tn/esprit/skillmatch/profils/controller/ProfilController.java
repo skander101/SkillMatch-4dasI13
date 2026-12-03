@@ -39,6 +39,7 @@ public class ProfilController {
         return profilService.creer(request);
     }
 
+    @Hidden
     @GetMapping("/me")
     public ProfilResponse monProfil(@RequestAttribute("userId") Long userId) {
         return profilService.findByUserId(userId);
