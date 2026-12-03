@@ -92,6 +92,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- ceb0d49 feat(gateway): auto-auth for local Swagger calls
+- 2fb9cd7 feat(commun): seed SUPERUSER test account for Swagger
+- f8051db fix(messagerie): complete SUPERUSER bypass
 - b74778f feat(messagerie): SUPERUSER bypass for role and ownership checks
 - 589092d feat(alertes): SUPERUSER bypass for role and ownership checks
 - fe292a3 feat(tests): SUPERUSER bypass for role and ownership checks
