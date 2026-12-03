@@ -89,11 +89,11 @@ if [[ "$BACKGROUND" == "false" ]]; then
   trap cleanup INT TERM
 fi
 
-# Optionally ensure RabbitMQ is running if docker compose is available
+# Ensure data stores are healthy before starting services (postgres -> alertes, mongo -> commun)
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-  if ! (cd "$ROOT_DIR" && docker compose ps --status running rabbitmq 2>/dev/null | grep -q rabbitmq); then
-    echo "[INFRA] Starting RabbitMQ via docker compose..."
-    (cd "$ROOT_DIR" && docker compose up -d rabbitmq) || echo "[WARN] Could not start RabbitMQ via docker compose; continuing anyway."
+  echo "[INFRA] Starting Postgres, MongoDB and RabbitMQ via docker compose (waiting for health)..."
+  if ! (cd "$ROOT_DIR" && docker compose up -d --wait postgres mongo rabbitmq); then
+    echo "[WARN] Could not start/verify PostgreSQL, MongoDB or RabbitMQ; continuing anyway."
   fi
 fi
 

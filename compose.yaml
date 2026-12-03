@@ -21,6 +21,7 @@ services:
       retries: 12
       start_period: 30s
 
+  # Required by alertes-service (start it after this service is healthy)
   postgres:
     image: postgres:16
     restart: unless-stopped
@@ -39,6 +40,7 @@ services:
       retries: 10
       start_period: 10s
 
+  # Required by commun-service notifications (start it after this service is healthy)
   mongo:
     image: mongo:7
     restart: unless-stopped

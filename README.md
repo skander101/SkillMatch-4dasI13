@@ -38,7 +38,7 @@ L'application suit une architecture microservices :
 - six **microservices métier** indépendants ;
 - un **service commun** pour l'authentification, l'annuaire et les notifications ;
 - **RabbitMQ dans Docker** pour les événements asynchrones, configuré dans [`compose.yaml`](compose.yaml). Démarrage depuis la racine : `docker compose up -d --wait rabbitmq`. Le profil `mysql` peut aussi fournir MySQL et phpMyAdmin. Voir le [guide RabbitMQ](Backend/offres-service/RABBITMQ.md).
-- **MySQL sous XAMPP ou Docker** pour la persistance, avec une base distincte par service ;
+- persistance polyglotte : **MySQL** pour la majorité des services, **PostgreSQL 16** pour `alertes-service` et **MongoDB 7** pour les notifications de `commun-service` (une base distincte par service) ;
 - un **frontend** unique qui consomme l'API via la gateway.
 
 Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Documentation/Diagrams/`](Documentation/Diagrams/).
@@ -51,14 +51,33 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `profils-service` | 8082 | `profils_db` | Profils, CV, compétences, expériences et badges |
 | `entreprises-service` | 8083 | `entreprises_db` | Entreprises et avis modérés |
 | `tests-service` | 8084 | `tests_db` | Tests techniques, résultats et tentatives |
-| `alertes-service` | 8085 | `alertes_db` | Alertes emploi et offres sauvegardées |
-| `messagerie-service` | 8086 | `messagerie_db` | Conversations et messages |
-| `commun-service` | 8087 | `commun_db` | Utilisateur, authentification JWT, annuaire et notifications |
+| `alertes-service` | 8085 | `alertes_db` (PostgreSQL) | Alertes emploi et offres sauvegardées |
+| `messagerie-service` | 8086 | `messagerie_db` (MySQL) | Conversations et messages |
+| `commun-service` | 8087 | `commun_db` (MySQL, identité) + `commun_notifications` (MongoDB) | Utilisateur, authentification JWT, annuaire et notifications |
 | `api-gateway` | 8090 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
 | `discovery-service` | 8761 | — | Serveur Eureka |
 | `Frontend` | 4200 | — | Interface candidat, recruteur et administrateur |
 
 > **Gateway dev port is 8090. Do not use 10080: browsers block it (restricted port list), requests fail with status 0 even though curl works.**
+
+### Persistance polyglotte
+
+| Base | Moteur | Port hôte | Conteneur Compose | Utilisée par |
+|---|---|---:|---|---|
+| `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `messagerie_db`, `commun_db` | MySQL 8.0 | 3306 | XAMPP ou `mysql` (profil `mysql`) | Services métier, identité et messagerie |
+| `alertes_db` | PostgreSQL 16 | 5432 | `postgres` | `alertes-service` |
+| `commun_notifications` | MongoDB 7 | 27017 | `mongo` | Notifications de `commun-service` |
+| Événements | RabbitMQ 4 | 5673 (UI 15673) | `rabbitmq` | Tous les services |
+
+`messagerie-service` reste sur MySQL : la migration MongoDB ne concerne que les notifications et l'idempotence de `commun-service`. Les anciennes lignes `notifications` / `processed_events` de `commun_db` ne sont plus lues (pas de migration de données historique).
+
+```bash
+docker compose up -d --wait postgres mongo rabbitmq
+# Variante sans XAMPP : ajouter MySQL et phpMyAdmin
+docker compose --profile mysql up -d --wait
+```
+
+PostgreSQL et MongoDB sont initialisés automatiquement par Compose. Les services doivent démarrer après que les bases sont `healthy`.
 
 Le détail des contrats, des entités, des appels synchrones et des événements est dans [`Backend/README.md`](Backend/README.md).
 
@@ -69,14 +88,16 @@ Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la p
 ## Technologies
 
 - Java 17, Spring Boot 3.3.x, Spring Cloud 2023.x
-- Spring Data JPA, Spring Web, Spring AMQP
+- Spring Data JPA, Spring Data MongoDB, Spring Web, Spring AMQP
 - MySQL sous XAMPP
+- PostgreSQL 16
+- MongoDB 7
 - RabbitMQ
 - API Gateway, Eureka
 - JWT
 - springdoc-openapi et Swagger UI pour la documentation des API
 - Angular et TypeScript pour le frontend
-- Docker Compose pour RabbitMQ et les outils d'infrastructure
+- Docker Compose pour PostgreSQL, MongoDB, RabbitMQ et les outils d'infrastructure
 - Git et GitHub pour la gestion de version
 
 ## Structure du dépôt
@@ -112,17 +133,16 @@ Les dossiers de microservices sont créés par leurs responsables sur leurs bran
 - Node.js 20+ et npm
 - Angular CLI
 - XAMPP avec MySQL démarré sur le port 3306
-- RabbitMQ (via Docker Compose ou installation locale)
+- Docker (PostgreSQL, MongoDB et RabbitMQ via Compose)
 - Git
 
 ## Démarrage local
 
-1. Démarrer MySQL dans XAMPP.
-2. Créer les bases `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `alertes_db`, `messagerie_db` et `commun_db`.
+1. Démarrer MySQL dans XAMPP et créer les bases `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `messagerie_db` et `commun_db` (ou utiliser le profil `mysql` de Compose).
+2. Démarrer PostgreSQL, MongoDB et RabbitMQ : `docker compose up -d --wait postgres mongo rabbitmq` (UI RabbitMQ sur http://localhost:15673, `skillmatch`/`skillmatch-local` par défaut). `alertes_db` et `commun_notifications` sont créées automatiquement.
 3. Copier `.env.example` vers `.env` et adapter les valeurs locales.
-4. Démarrer RabbitMQ : `docker compose up -d rabbitmq` (interface sur http://localhost:15673, `skillmatch`/`skillmatch-local` par défaut). Sans XAMPP : `docker compose --profile mysql up -d` démarre aussi MySQL et phpMyAdmin (http://localhost:8000).
-5. Démarrer `discovery-service`, les microservices, puis `api-gateway`.
-6. Démarrer le frontend avec `npm install` puis `npm start` (ou `ng serve`).
+4. Démarrer `discovery-service`, les microservices, puis `api-gateway` une fois les bases `healthy`.
+5. Démarrer le frontend avec `npm install` puis `npm start` (ou `ng serve`).
 
 Chaque service est un projet Maven indépendant. Depuis son dossier :
 

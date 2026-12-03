@@ -115,6 +115,19 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 5f98101 merge: Koussay_Test+Competences update
 - 3657398 feat(messagerie): richer MessageSent event data
 - 766ffe9 fix(commun): notify only recipients and group message notifications
+- 6dc0410 feat(alertes): migrate to PostgreSQL
+- 83f3a24 feat(commun): store notifications in MongoDB
+
+## Persistance polyglotte (2026-12-03)
+
+- **alertes-service -> PostgreSQL 16** (`alertes_db`) : datasource `POSTGRES_*`, driver PostgreSQL, `mots_cles` conservé en `text` + converter JSON, `compose.yaml` service `postgres` avec healthcheck `pg_isready`. Vérifié via la gateway 8090 : CRUD alertes, favoris `PUBLIEE`, événement `OfferPublished` -> `AlertMatched` -> notification.
+- **commun-service -> MongoDB 7** (`commun_notifications`) pour `notifications` et `processed_events` uniquement ; l'identité, l'authentification JWT et l'annuaire restent sur MySQL (`commun_db`, JPA). Index `notif_user_lu_date` et index unique `uk_processed_event_event_id` ; création applicative idempotente au démarrage (`MongoIndexInitializer`, désactivable par `MONGO_ENSURE_INDEXES=false`).
+- L'idempotence utilise désormais l'insertion en premier et ignore `DuplicateKeyException` (plus de lecture préalable `existsByEventId`).
+- L'API notifications expose des identifiants MongoDB `String` (frontend `NotificationItem.id` et `markAsRead` mis à jour).
+- **messagerie-service reste sur MySQL** (`messagerie_db`) : la migration MongoDB ne concerne pas la messagerie.
+- Les anciennes lignes MySQL `notifications` et `processed_events` ne sont **pas migrées** (volumes historiques faibles, <15 min non garanti) ; elles ne sont plus lues et peuvent être conservées pour audit.
+- Correction au passage : la routing key `AlertMatched` de `alertes-service` était `alert.matched`, ce qui empêchait la consommation par `commun-service` ; elle est maintenant `AlertMatched` par défaut.
+- Infrastructure : `docker compose up -d --wait postgres mongo rabbitmq` ; `scripts/start-all.sh` attend la santé des trois avant de lancer les services. Ports inchangés (gateway 8090, alertes 8085, commun 8087).
 
 ## Koussay update review (2026-12-03)
 
