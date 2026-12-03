@@ -117,6 +117,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 766ffe9 fix(commun): notify only recipients and group message notifications
 - 6dc0410 feat(alertes): migrate to PostgreSQL
 - 83f3a24 feat(commun): store notifications in MongoDB
+- 97cf091 docs: document polyglot persistence
 
 ## Persistance polyglotte (2026-12-03)
 
