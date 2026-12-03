@@ -34,7 +34,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - [x] `commun-service` role, guards, self-protection, tests
 - [x] `offres-service` role and ownership bypasses
 - [x] `profils-service` role and ownership bypasses
-- [ ] `entreprises-service` role gates
+- [x] `entreprises-service` role gates
 - [ ] `tests-service` role gates
 - [ ] `alertes-service` admin/candidate gates
 - [ ] `messagerie-service` admin-equivalent bypasses
@@ -81,6 +81,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 77e9bb6 feat(entreprises): SUPERUSER bypass for role and ownership checks
 - 42bcad1 feat(profils): SUPERUSER bypass for role and ownership checks
 - 5320be1 feat(offres): SUPERUSER bypass for role and ownership checks
 - 700a62f feat(commun): add SUPERUSER role
