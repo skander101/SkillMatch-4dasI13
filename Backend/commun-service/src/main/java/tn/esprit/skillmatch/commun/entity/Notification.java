@@ -41,6 +41,15 @@ public class Notification {
     @Column(length = 255)
     private String lien;
 
+    @Column(length = 255)
+    private String titre;
+
+    @Column
+    private Integer count;
+
+    @Column
+    private Long avatarUserId;
+
     public Notification() {
     }
 
@@ -120,5 +129,29 @@ public class Notification {
 
     public void setLien(String lien) {
         this.lien = lien;
+    }
+
+    public String getTitre() {
+        return titre;
+    }
+
+    public void setTitre(String titre) {
+        this.titre = titre;
+    }
+
+    public Integer getCount() {
+        return count;
+    }
+
+    public void setCount(Integer count) {
+        this.count = count;
+    }
+
+    public Long getAvatarUserId() {
+        return avatarUserId;
+    }
+
+    public void setAvatarUserId(Long avatarUserId) {
+        this.avatarUserId = avatarUserId;
     }
 }

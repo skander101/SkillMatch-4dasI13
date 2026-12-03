@@ -19,8 +19,11 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -88,6 +91,11 @@ public class NotificationService {
         }
 
         String eventType = envelope.type() == null || envelope.type().isBlank() ? "UNKNOWN" : envelope.type();
+        if ("MessageSent".equals(eventType)) {
+            handleMessageSent(envelope.data());
+            return;
+        }
+
         NotificationSpec spec = resolveNotification(eventType, envelope.data());
         if (spec == null || spec.userId() == null) {
             log.warn("Ignored event {} without target userId", eventId);
@@ -96,20 +104,95 @@ public class NotificationService {
 
         Notification notification = new Notification(
                 spec.userId(), spec.type(), spec.message(), Canal.IN_APP, false, LocalDateTime.now(), spec.lien());
+        notification.setTitre(spec.titre());
         Notification saved = notificationRepository.save(notification);
         if (saved.getCanal() == Canal.EMAIL) {
             emailSender.send(saved);
         }
     }
 
-    private record NotificationSpec(Long userId, String type, String message, String lien) {}
+    private void handleMessageSent(Map<String, Object> data) {
+        if (data == null) {
+            return;
+        }
+        String conversationId = stringOr(data.get("conversationId"), null);
+        Long senderId = toLong(data.get("senderId"));
+        String senderName = stringOr(data.get("senderName"), "Quelqu'un");
+        String preview = stringOr(data.get("preview"), "");
+        if (preview.isBlank()) {
+            preview = stringOr(data.get("contenu"), "");
+        }
+        boolean isGroup = toBoolean(data.get("isGroup"));
+        String conversationTitle = stringOr(data.get("conversationTitle"), null);
+        LocalDateTime sentAt = parseEventDate(data.get("sentAt"));
+        if (sentAt == null) {
+            sentAt = parseEventDate(data.get("date"));
+        }
+        if (sentAt == null) {
+            sentAt = LocalDateTime.now();
+        }
+
+        List<Long> recipients = toLongList(data.get("recipientIds"));
+        if (recipients.isEmpty()) {
+            Long recipientId = toLong(data.get("recipientId"));
+            if (recipientId == null) {
+                recipientId = extractUserId(data);
+            }
+            if (recipientId != null) {
+                recipients = List.of(recipientId);
+            }
+        }
+        String lien = conversationId != null && !conversationId.isBlank()
+                ? "/messagerie/" + conversationId
+                : null;
+
+        for (Long recipientId : new LinkedHashSet<>(recipients)) {
+            if (recipientId == null || recipientId <= 0 || recipientId.equals(senderId)) {
+                continue;
+            }
+            String titre = isGroup ? stringOr(conversationTitle, senderName) : senderName;
+            String baseMessage = isGroup && !preview.isBlank() ? senderName + " : " + preview : preview;
+            if (baseMessage.isBlank()) {
+                baseMessage = "Nouveau message";
+            }
+
+            Optional<Notification> existing = lien != null
+                    ? notificationRepository.findFirstByUserIdAndLienAndLuFalseOrderByDateDesc(recipientId, lien)
+                    : Optional.empty();
+            if (existing.isPresent()) {
+                Notification notification = existing.get();
+                int count = (notification.getCount() == null ? 1 : notification.getCount()) + 1;
+                notification.setType("MessageSent");
+                notification.setTitre(titre);
+                notification.setMessage(countPrefix(count) + baseMessage);
+                notification.setCount(count);
+                notification.setAvatarUserId(senderId);
+                notification.setDate(sentAt);
+                notification.setLu(false);
+                notificationRepository.save(notification);
+            } else {
+                Notification notification = new Notification(recipientId, "MessageSent", baseMessage,
+                        Canal.IN_APP, false, sentAt, lien);
+                notification.setTitre(titre);
+                notification.setCount(1);
+                notification.setAvatarUserId(senderId);
+                notificationRepository.save(notification);
+            }
+        }
+    }
+
+    private String countPrefix(int count) {
+        return count > 1 ? count + " nouveaux messages · " : "";
+    }
+
+    private record NotificationSpec(Long userId, String type, String titre, String message, String lien) {}
 
     private NotificationSpec resolveNotification(String eventType, Map<String, Object> data) {
         if ("ApplicationSubmitted".equals(eventType)) {
             Long recruteurId = toLong(data != null ? data.get("recruteurId") : null);
             if (recruteurId == null) recruteurId = extractUserId(data);
             String titre = stringOr(data != null ? data.get("titreOffre") : null, "cette offre");
-            return new NotificationSpec(recruteurId, "APPLICATION_RECEIVED",
+            return new NotificationSpec(recruteurId, "APPLICATION_RECEIVED", "Nouvelle candidature",
                     "Nouvelle candidature reçue pour « " + titre + " »", "/candidatures");
         }
         if ("StatusChanged".equals(eventType)) {
@@ -118,15 +201,25 @@ public class NotificationService {
             if ("RETIREE".equals(nouveauStatut)) {
                 Long recruteurId = toLong(data != null ? data.get("recruteurId") : null);
                 String nomCandidat = stringOr(data != null ? data.get("nomCandidat") : null, "Un candidat");
-                return new NotificationSpec(recruteurId, "APPLICATION_STATUS",
+                return new NotificationSpec(recruteurId, "APPLICATION_STATUS", "Candidature retirée",
                         nomCandidat + " a retiré sa candidature pour « " + titre + " »", "/candidatures");
             }
             Long candidatId = toLong(data != null ? data.get("candidatId") : null);
             if (candidatId == null) candidatId = extractUserId(data);
             String message = statusMessage(nouveauStatut, titre, data != null ? data.get("dateEntretien") : null);
-            return new NotificationSpec(candidatId, "APPLICATION_STATUS", message, "/candidatures");
+            return new NotificationSpec(candidatId, "APPLICATION_STATUS", "Candidature", message, "/candidatures");
         }
-        return new NotificationSpec(extractUserId(data), eventType, buildMessage(eventType, data), null);
+        return new NotificationSpec(extractUserId(data), eventType, titleForEvent(eventType),
+                buildMessage(eventType, data), null);
+    }
+
+    private String titleForEvent(String eventType) {
+        return switch (eventType) {
+            case "AlertMatched" -> "Nouvelle offre pour vous";
+            case "TestPassed" -> "Test réussi";
+            case "MessageSent" -> "Nouveau message";
+            default -> "Notification";
+        };
     }
 
     private String statusMessage(String nouveauStatut, String titre, Object dateEntretienRaw) {
@@ -189,6 +282,57 @@ public class NotificationService {
         return null;
     }
 
+    private List<Long> toLongList(Object value) {
+        if (value instanceof List<?> list) {
+            List<Long> result = new ArrayList<>();
+            for (Object item : list) {
+                Long id = toLong(item);
+                if (id != null) {
+                    result.add(id);
+                }
+            }
+            return result;
+        }
+        return List.of();
+    }
+
+    private boolean toBoolean(Object value) {
+        if (value instanceof Boolean bool) {
+            return bool;
+        }
+        if (value instanceof String string) {
+            return Boolean.parseBoolean(string);
+        }
+        return false;
+    }
+
+    private LocalDateTime parseEventDate(Object raw) {
+        if (raw instanceof String string && !string.isBlank()) {
+            try {
+                return LocalDateTime.parse(string);
+            } catch (DateTimeParseException ignored) {
+                try {
+                    return OffsetDateTime.parse(string).toLocalDateTime();
+                } catch (DateTimeParseException ignored2) {
+                    return null;
+                }
+            }
+        }
+        if (raw instanceof List<?> parts && parts.size() >= 5) {
+            try {
+                return LocalDateTime.of(
+                        ((Number) parts.get(0)).intValue(),
+                        ((Number) parts.get(1)).intValue(),
+                        ((Number) parts.get(2)).intValue(),
+                        ((Number) parts.get(3)).intValue(),
+                        ((Number) parts.get(4)).intValue());
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     private Long extractUserId(Map<String, Object> data) {
         if (data == null) {
             return null;
@@ -228,7 +372,10 @@ public class NotificationService {
                 notification.getCanal(),
                 notification.isLu(),
                 notification.getDate(),
-                notification.getLien()
+                notification.getLien(),
+                notification.getTitre(),
+                notification.getCount(),
+                notification.getAvatarUserId()
         );
     }
 }

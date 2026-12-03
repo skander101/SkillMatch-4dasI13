@@ -14,6 +14,7 @@ import tn.esprit.skillmatch.commun.repository.NotificationRepository;
 import tn.esprit.skillmatch.commun.repository.ProcessedEventRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -48,6 +49,7 @@ class NotificationServiceTest {
         Notification n = cap.getValue();
         assertEquals(22L, n.getUserId());
         assertEquals("APPLICATION_RECEIVED", n.getType());
+        assertEquals("Nouvelle candidature", n.getTitre());
         assertEquals("Nouvelle candidature reçue pour « Dev Java »", n.getMessage());
         assertEquals("/candidatures", n.getLien());
         assertFalse(n.isLu());
@@ -109,5 +111,115 @@ class NotificationServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.markAsRead(99L, 77L));
         assertEquals(403, ex.getStatusCode().value());
         verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void messageSentNotifiesRecipientsButNeverSender() {
+        service.handleEvent(new EventEnvelope("evt-msg-1", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
+                Map.of("conversationId", "conv-1", "messageId", "m1", "senderId", 22L, "senderName", "Sara",
+                        "recipientIds", List.of(22L, 11L), "preview", "Bonjour", "isGroup", false,
+                        "sentAt", "2030-01-01T10:00:00")));
+
+        ArgumentCaptor<Notification> cap = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository, times(1)).save(cap.capture());
+        Notification n = cap.getValue();
+        assertEquals(11L, n.getUserId());
+        assertEquals("MessageSent", n.getType());
+        assertEquals("Sara", n.getTitre());
+        assertEquals("Bonjour", n.getMessage());
+        assertEquals("/messagerie/conv-1", n.getLien());
+        assertEquals(1, n.getCount());
+        assertEquals(22L, n.getAvatarUserId());
+        assertFalse(n.isLu());
+        assertEquals(Canal.IN_APP, n.getCanal());
+    }
+
+    @Test
+    void messageSentGroupNotifiesEveryRecipientWithGroupTitle() {
+        service.handleEvent(new EventEnvelope("evt-msg-2", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
+                Map.of("conversationId", "conv-2", "messageId", "m2", "senderId", 1L, "senderName", "Sara",
+                        "recipientIds", List.of(1L, 2L, 3L), "preview", "Salut", "isGroup", true,
+                        "conversationTitle", "Équipe", "sentAt", "2030-01-01T10:00:00")));
+
+        ArgumentCaptor<Notification> cap = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository, times(2)).save(cap.capture());
+        var list = cap.getAllValues();
+        assertTrue(list.stream().allMatch(n -> "Équipe".equals(n.getTitre())
+                && "Sara : Salut".equals(n.getMessage())
+                && "/messagerie/conv-2".equals(n.getLien())
+                && n.getCount() == 1
+                && n.getAvatarUserId().equals(1L)));
+        assertEquals(List.of(2L, 3L), list.stream().map(Notification::getUserId).toList());
+    }
+
+    @Test
+    void messageSentUpdatesExistingUnreadConversationNotification() {
+        Notification existing = new Notification(11L, "MessageSent", "Bonjour", Canal.IN_APP, false,
+                LocalDateTime.of(2030, 1, 1, 9, 0), "/messagerie/conv-1");
+        existing.setTitre("Sara");
+        existing.setCount(1);
+        existing.setAvatarUserId(22L);
+        when(notificationRepository.findFirstByUserIdAndLienAndLuFalseOrderByDateDesc(11L, "/messagerie/conv-1"))
+                .thenReturn(Optional.of(existing));
+
+        service.handleEvent(new EventEnvelope("evt-msg-3", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
+                Map.of("conversationId", "conv-1", "messageId", "m3", "senderId", 22L, "senderName", "Sara",
+                        "recipientIds", List.of(11L), "preview", "Deuxième", "isGroup", false,
+                        "sentAt", "2030-01-01T10:00:00")));
+
+        ArgumentCaptor<Notification> cap = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository, times(1)).save(cap.capture());
+        Notification n = cap.getValue();
+        assertSame(existing, n);
+        assertEquals(2, n.getCount());
+        assertEquals("2 nouveaux messages · Deuxième", n.getMessage());
+        assertEquals("Sara", n.getTitre());
+        assertFalse(n.isLu());
+    }
+
+    @Test
+    void messageSentDoesNotReuseReadConversationNotification() {
+        when(notificationRepository.findFirstByUserIdAndLienAndLuFalseOrderByDateDesc(11L, "/messagerie/conv-1"))
+                .thenReturn(Optional.empty());
+
+        service.handleEvent(new EventEnvelope("evt-msg-4", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
+                Map.of("conversationId", "conv-1", "messageId", "m4", "senderId", 22L, "senderName", "Sara",
+                        "recipientIds", List.of(11L), "preview", "Nouveau sujet", "isGroup", false,
+                        "sentAt", "2030-01-01T10:00:00")));
+
+        ArgumentCaptor<Notification> cap = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository, times(1)).save(cap.capture());
+        Notification n = cap.getValue();
+        assertEquals(1, n.getCount());
+        assertEquals("Nouveau sujet", n.getMessage());
+        assertFalse(n.isLu());
+    }
+
+    @Test
+    void replayedMessageSentEventDoesNotDuplicate() {
+        when(processedEventRepository.existsByEventId("evt-msg-dup")).thenReturn(false).thenReturn(true);
+        var env = new EventEnvelope("evt-msg-dup", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
+                Map.of("conversationId", "conv-1", "messageId", "m5", "senderId", 22L, "senderName", "Sara",
+                        "recipientIds", List.of(11L), "preview", "Bonjour", "isGroup", false,
+                        "sentAt", "2030-01-01T10:00:00"));
+
+        service.handleEvent(env);
+        service.handleEvent(env);
+
+        verify(notificationRepository, times(1)).save(any());
+    }
+
+    @Test
+    void otherEventsGetHumanReadableTitles() {
+        service.handleEvent(new EventEnvelope("evt-alert", "AlertMatched", "2030-01-01T10:00:00Z", "alertes-service",
+                Map.of("userId", 11L)));
+        service.handleEvent(new EventEnvelope("evt-test", "TestPassed", "2030-01-01T10:00:00Z", "tests-service",
+                Map.of("userId", 11L)));
+
+        ArgumentCaptor<Notification> cap = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository, times(2)).save(cap.capture());
+        var list = cap.getAllValues();
+        assertEquals("Nouvelle offre pour vous", list.get(0).getTitre());
+        assertEquals("Test réussi", list.get(1).getTitre());
     }
 }

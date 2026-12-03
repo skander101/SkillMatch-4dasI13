@@ -12,6 +12,9 @@ public record NotificationResponse(
         Canal canal,
         boolean lu,
         LocalDateTime date,
-        String lien
+        String lien,
+        String titre,
+        Integer count,
+        Long avatarUserId
 ) {
 }
