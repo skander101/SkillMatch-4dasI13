@@ -4,8 +4,11 @@ import {
   ElementRef,
   EventEmitter,
   HostListener,
+  Input,
+  OnChanges,
   OnDestroy,
   Output,
+  SimpleChanges,
   ViewChild,
   computed,
   inject,
@@ -42,8 +45,10 @@ const ALLOWED_UPLOAD_EXTENSIONS = new Set(['pdf', 'jpg', 'jpeg', 'png', 'doc', '
   templateUrl: './messagerie.html',
   styleUrl: './messagerie.css'
 })
-export class MessagerieComponent implements OnDestroy {
+export class MessagerieComponent implements OnDestroy, OnChanges {
+  @Input() initialConversationId: string | null = null;
   @Output() close = new EventEmitter<void>();
+  @Output() conversationOpened = new EventEmitter<string>();
   @ViewChild('thread') private thread?: ElementRef<HTMLElement>;
   @ViewChild('groupModalEl') private groupModalEl?: ElementRef<HTMLElement>;
   @ViewChild('newModalEl') private newModalEl?: ElementRef<HTMLElement>;
@@ -64,6 +69,7 @@ export class MessagerieComponent implements OnDestroy {
   private liveRefreshTimer?: number;
   private destroyed = false;
   private lastFocusedElement: HTMLElement | null = null;
+  private pendingConversationId: string | null = null;
 
   private readonly directoryCache = new Map<number, UserSummary>();
   private readonly directoryPending = new Set<number>();
@@ -253,6 +259,13 @@ export class MessagerieComponent implements OnDestroy {
     this.startMessageStream();
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['initialConversationId']) {
+      this.pendingConversationId = this.initialConversationId;
+      this.applyPendingConversation();
+    }
+  }
+
   ngOnDestroy(): void {
     this.destroyed = true;
     this.streamController?.abort();
@@ -313,6 +326,7 @@ export class MessagerieComponent implements OnDestroy {
         this.syncSelected(data);
         this.enrichMissingParticipants(data);
         this.loading.set(false);
+        this.applyPendingConversation();
       },
       error: (err) => {
         this.loading.set(false);
@@ -321,8 +335,33 @@ export class MessagerieComponent implements OnDestroy {
     });
   }
 
+  private applyPendingConversation(): void {
+    const id = this.pendingConversationId;
+    if (!id) return;
+    const conversation = this.conversations().find((item) => item.id === id);
+    if (conversation) {
+      this.pendingConversationId = null;
+      if (this.selected()?.id !== id) {
+        this.selectConversation(conversation);
+      }
+      return;
+    }
+    if (!this.loading()) {
+      this.pendingConversationId = null;
+      this.api.getConversation(id).subscribe({
+        next: (loaded) => {
+          if (this.selected()?.id !== loaded.id) {
+            this.selectConversation(loaded);
+          }
+        },
+        error: () => {}
+      });
+    }
+  }
+
   selectConversation(conversation: Conversation): void {
     this.selected.set(conversation);
+    this.conversationOpened.emit(conversation.id);
     this.mobileThread.set(true);
     this.messages.set([]);
     this.editingMessageId.set(null);

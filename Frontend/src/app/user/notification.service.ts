@@ -11,6 +11,9 @@ export interface NotificationItem {
   lu: boolean;
   date: string;
   lien?: string | null;
+  titre?: string | null;
+  count?: number | null;
+  avatarUserId?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

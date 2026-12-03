@@ -139,6 +139,7 @@ export class App implements OnInit, OnDestroy {
     return ['Tests disponibles'];
   });
   readonly messagerieOpen = signal(false);
+  readonly messagerieTarget = signal<string | null>(null);
   readonly authEmail = signal('');
   readonly authPassword = signal('');
   readonly authName = signal('');
@@ -318,31 +319,88 @@ export class App implements OnInit, OnDestroy {
   }
   onNotification(notif: NotificationItem): void {
     this.notificationsOpen.set(false);
-    if (!notif.lu) {
-      this.notificationService.markAsRead(notif.id).subscribe({
-        next: (updated) => this.notifications.update((list) => list.map((n) => (n.id === updated.id ? updated : n))),
-        error: () => {}
-      });
+    this.markNotificationsRead([notif]);
+    const conversationId = this.messagerieConversationId(notif.lien ?? null);
+    if (conversationId) {
+      this.ouvrirConversationDepuisNotification(conversationId);
+      return;
     }
     if (notif.lien === '/candidatures' || notif.lien === '#candidatures') {
       this.naviguer('candidatures');
       this.candidaturesVersion.set(this.candidaturesVersion() + 1);
       return;
     }
-    this.showMessage(`${notif.type} — ${notif.message}`);
+    this.showMessage(`${this.notificationTitle(notif)} — ${notif.message}`);
+  }
+  onConversationOpened(conversationId: string): void {
+    this.markConversationNotificationsRead(conversationId);
+  }
+  notificationTitle(notif: NotificationItem): string {
+    const titre = notif.titre?.trim();
+    return titre ? titre : this.notificationTypeLabel(notif.type);
+  }
+  notificationTypeLabel(type: string | null | undefined): string {
+    switch ((type ?? '').toUpperCase()) {
+      case 'MESSAGESENT':
+      case 'MESSAGE_RECEIVED':
+        return 'Nouveau message';
+      case 'APPLICATIONSUBMITTED':
+      case 'APPLICATION_RECEIVED':
+        return 'Nouvelle candidature';
+      case 'STATUSCHANGED':
+      case 'APPLICATION_STATUS':
+        return 'Candidature';
+      case 'ALERTMATCHED':
+      case 'ALERT_MATCHED':
+        return 'Nouvelle offre pour vous';
+      case 'TESTPASSED':
+      case 'TEST_PASSED':
+        return 'Test réussi';
+      default:
+        return 'Notification';
+    }
+  }
+  notificationInitials(notif: NotificationItem): string {
+    const parts = this.notificationTitle(notif).trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || '?';
+  }
+  private messagerieConversationId(lien: string | null): string | null {
+    if (!lien) return null;
+    const match = /^\/messagerie\/([^/?#]+)/.exec(lien);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+  private ouvrirConversationDepuisNotification(conversationId: string): void {
+    this.markConversationNotificationsRead(conversationId);
+    this.messagerieTarget.set(conversationId);
+    this.backOfficeOpen.set(false);
+    this.closeNav();
+    this.mobileNavOpen.set(false);
+    this.mobileSection.set(null);
+    this.userMenuOpen.set(false);
+    this.messagerieOpen.set(true);
+  }
+  private markConversationNotificationsRead(conversationId: string): void {
+    const lien = `/messagerie/${conversationId}`;
+    this.markNotificationsRead(this.notifications().filter((n) => !n.lu && n.lien === lien));
+  }
+  private markNotificationsRead(notifications: NotificationItem[]): void {
+    const ids = new Set(notifications.filter((n) => !n.lu).map((n) => n.id));
+    if (!ids.size) return;
+    this.notifications.update((list) => list.map((n) => (ids.has(n.id) ? { ...n, lu: true } : n)));
+    ids.forEach((id) => this.notificationService.markAsRead(id).subscribe({ error: () => {} }));
   }
   formatRelativeDate(iso: string): string {
     if (!iso) return '';
     const parsed = Date.parse(iso);
     if (!Number.isFinite(parsed)) return iso.slice(0, 16).replace('T', ' ');
     const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
-    if (diffSec < 60) return "À l'instant";
+    if (diffSec < 60) return "à l'instant";
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `Il y a ${diffMin} min`;
+    if (diffMin < 60) return `il y a ${diffMin} min`;
     const diffH = Math.floor(diffMin / 60);
-    if (diffH < 24) return `Il y a ${diffH} h`;
+    if (diffH < 24) return `il y a ${diffH} h`;
     const diffD = Math.floor(diffH / 24);
-    if (diffD < 7) return `Il y a ${diffD} j`;
+    if (diffD < 7) return `il y a ${diffD} j`;
     return new Date(parsed).toLocaleDateString('fr-FR');
   }
   onNavAction(serviceId: string, label: string): void {
@@ -378,6 +436,7 @@ export class App implements OnInit, OnDestroy {
         return;
       }
       this.backOfficeOpen.set(false);
+      this.messagerieTarget.set(null);
       this.messagerieOpen.set(true);
       return;
     }
@@ -408,6 +467,7 @@ export class App implements OnInit, OnDestroy {
     this.alertesView.set(null);
     this.testsView.set(null);
     this.messagerieOpen.set(false);
+    this.messagerieTarget.set(null);
     this.activeSection.set(null);
     this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false); this.notificationsOpen.set(false);
     window.scrollTo(0, 0);
@@ -644,6 +704,7 @@ export class App implements OnInit, OnDestroy {
     this.offresResume.set([]);
     this.testsView.set(null);
     this.messagerieOpen.set(false);
+    this.messagerieTarget.set(null);
     this.activeSection.set(null);
     this.userMenuOpen.set(false);
     this.mobileSection.set(null);
@@ -665,6 +726,7 @@ export class App implements OnInit, OnDestroy {
     this.profileOpen.set(false);
     this.cvOpen.set(false);
     this.messagerieOpen.set(false);
+    this.messagerieTarget.set(null);
     this.userMenuOpen.set(false);
     this.mobileSection.set(null);
   }

@@ -114,6 +114,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - a5bff22 chore(frontend): add landing page assets and ignore runtime uploads
 - 5f98101 merge: Koussay_Test+Competences update
 - 3657398 feat(messagerie): richer MessageSent event data
+- 766ffe9 fix(commun): notify only recipients and group message notifications
 
 ## Koussay update review (2026-12-03)
 

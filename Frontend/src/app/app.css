@@ -180,3 +180,7 @@
   .notif-btn,.nav-burger{width:34px;height:34px}
   .login-btn,.signup-btn{padding:8px 6px!important;font-size:10px!important}
 }
+.notif-avatar{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#eaf7ef;color:#078445;display:grid;place-items:center;font-size:12px;font-weight:800;text-transform:uppercase}
+.notif-body{min-width:0;flex:1}
+.notif-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.notif-count{flex:0 0 auto;font-size:10px;font-weight:800;color:#fff;background:#078347;border-radius:9px;padding:1px 6px}

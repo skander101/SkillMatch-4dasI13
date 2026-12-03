@@ -49,7 +49,7 @@
                 <div class="notif-item"><span><small class="notif-error">{{ notificationsError() }}</small></span></div>
               } @else {
                 @for (notif of notifications(); track notif.id) {
-                  <button type="button" class="notif-item" [class.unread]="!notif.lu" [class.read]="notif.lu" (click)="onNotification(notif)"><span class="notif-tag">{{ notif.type }}</span><span><b>{{ notif.lu ? notif.type : 'Nouveau · ' + notif.type }}</b><small>{{ notif.message }}</small><em>{{ formatRelativeDate(notif.date) }}</em></span></button>
+                  <button type="button" class="notif-item" [class.unread]="!notif.lu" [class.read]="notif.lu" (click)="onNotification(notif)"><span class="notif-avatar" [attr.data-avatar]="notif.avatarUserId ?? null">{{ notificationInitials(notif) }}</span><span class="notif-body"><span class="notif-title"><b>{{ notificationTitle(notif) }}</b>@if ((notif.count ?? 0) > 1) {<span class="notif-count">×{{ notif.count }}</span>}</span><small>{{ notif.message }}</small><em>{{ formatRelativeDate(notif.date) }}</em></span></button>
                 } @empty {
                   <div class="notif-item"><span><small>Aucune notification</small></span></div>
                 }
@@ -105,7 +105,7 @@
 </header>
 <main>
   @if (messagerieOpen()) {
-    <app-messagerie />
+    <app-messagerie [initialConversationId]="messagerieTarget()" (conversationOpened)="onConversationOpened($event)" />
   } @else if (alertesView(); as vue) {
     <app-alertes-frontoffice [vue]="vue" [offres]="offresResume()" (vueChange)="alertesView.set($event)" (connexion)="openAuth('connexion')" (voirOffres)="showOffers()" />
   } @else if (testsView(); as vue) {
