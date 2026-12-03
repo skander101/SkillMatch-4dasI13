@@ -40,6 +40,12 @@ jwt:
   secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
   expiration-ms: ${JWT_EXPIRATION_MS:3600000}
 
+swagger:
+  tester:
+    enabled: ${SWAGGER_TESTER_ENABLED:true}
+    email: ${SWAGGER_TESTER_EMAIL:tester@swagger.tn}
+    password: ${SWAGGER_TESTER_PASSWORD:111111}
+
 eureka:
   client:
     service-url:

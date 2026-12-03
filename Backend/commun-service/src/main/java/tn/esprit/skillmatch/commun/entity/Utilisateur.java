@@ -27,7 +27,7 @@ public class Utilisateur {
     private String password;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "VARCHAR(30)")
     private Role role;
 
     @Column(nullable = false)
