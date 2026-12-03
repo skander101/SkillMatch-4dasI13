@@ -218,7 +218,7 @@ public class ConversationService {
         String normalizedRole = (role != null && !role.isBlank() && !"ALL".equalsIgnoreCase(role))
                 ? role.trim().toUpperCase(Locale.ROOT)
                 : null;
-        if (!user.isAdmin() && "ADMIN".equals(normalizedRole)) {
+        if (!user.isAdmin() && AuthenticatedUser.isAdminRole(normalizedRole)) {
             return List.of();
         }
 
@@ -240,7 +240,7 @@ public class ConversationService {
             return recentIds.stream()
                     .map(usersMap::get)
                     .filter(Objects::nonNull)
-                    .filter(p -> user.isAdmin() || !"ADMIN".equalsIgnoreCase(p.role()))
+                    .filter(p -> user.isAdmin() || !AuthenticatedUser.isAdminRole(p.role()))
                     .filter(p -> normalizedRole == null || normalizedRole.equalsIgnoreCase(p.role()))
                     .filter(p -> normFilter.isEmpty() || normalizeAccentFree(p.nom()).contains(normFilter))
                     .limit(10)
@@ -254,7 +254,7 @@ public class ConversationService {
         List<UserClient.UserProfile> found = userClient.searchUsers(trimmedQuery, normalizedRole, user.token());
         return found.stream()
                 .filter(p -> p.id() != null && !p.id().equals(user.id()))
-                .filter(p -> user.isAdmin() || !"ADMIN".equalsIgnoreCase(p.role()))
+                .filter(p -> user.isAdmin() || !AuthenticatedUser.isAdminRole(p.role()))
                 .filter(p -> normalizedRole == null || normalizedRole.equalsIgnoreCase(p.role()))
                 .sorted(Comparator.comparing(p -> normalizeAccentFree(p.nom())))
                 .limit(10)
@@ -371,7 +371,7 @@ public class ConversationService {
                 null,
                 user.id(),
                 adminName,
-                "ADMIN",
+                user.role(),
                 "CONSULTATION_DETAILS",
                 "Consultation de la fiche conversation",
                 now
@@ -388,7 +388,7 @@ public class ConversationService {
                         null,
                         user.id(),
                         adminName,
-                        "ADMIN",
+                        user.role(),
                         "CONSULTATION_MESSAGE_SIGNALE",
                         "Consultation du contenu d'un message signalé",
                         now
@@ -467,7 +467,7 @@ public class ConversationService {
                 null,
                 user.id(),
                 adminProfile != null ? adminProfile.nom() : "Administrateur",
-                "ADMIN",
+                user.role(),
                 actionName,
                 Boolean.TRUE.equals(request.archivee()) ? "Conversation archivée" : "Statut de modération mis à jour",
                 now
@@ -492,7 +492,7 @@ public class ConversationService {
                 null,
                 user.id(),
                 adminProfile != null ? adminProfile.nom() : "Administrateur",
-                "ADMIN",
+                user.role(),
                 "EXPORT_CSV",
                 "Export CSV de la conversation",
                 LocalDateTime.now()
@@ -829,7 +829,7 @@ public class ConversationService {
                     role = userClient.resolveRole(candidateId, token);
                 } catch (Exception ignored) {}
             }
-            if (!"ADMIN".equalsIgnoreCase(role)) {
+            if (!AuthenticatedUser.isAdminRole(role)) {
                 return candidateId;
             }
         }
@@ -843,7 +843,7 @@ public class ConversationService {
         for (Long participantId : ids) {
             if (participantId.equals(user.id())) continue;
             String role = userClient.resolveRole(participantId, user.token());
-            if ("ADMIN".equalsIgnoreCase(role)) {
+            if (AuthenticatedUser.isAdminRole(role)) {
                 throw new AccessForbiddenException(MSG_FORBIDDEN_ADMIN);
             }
         }

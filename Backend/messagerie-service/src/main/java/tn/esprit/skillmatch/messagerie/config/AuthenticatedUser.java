@@ -15,6 +15,11 @@ public record AuthenticatedUser(
     }
 
     public boolean isAdmin() {
-        return "ADMIN".equalsIgnoreCase(role);
+        return isAdminRole(role);
+    }
+
+    public static boolean isAdminRole(String role) {
+        return role != null
+                && ("ADMIN".equalsIgnoreCase(role) || "SUPERUSER".equalsIgnoreCase(role));
     }
 }

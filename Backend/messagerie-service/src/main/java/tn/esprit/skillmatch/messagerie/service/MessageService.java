@@ -86,7 +86,7 @@ public class MessageService {
             for (Long participantId : conversation.getParticipantIds()) {
                 if (participantId.equals(user.id())) continue;
                 String role = userClient.resolveRole(participantId, user.token());
-                if ("ADMIN".equalsIgnoreCase(role)) {
+                if (AuthenticatedUser.isAdminRole(role)) {
                     throw new AccessForbiddenException(ConversationService.MSG_FORBIDDEN_ADMIN);
                 }
             }

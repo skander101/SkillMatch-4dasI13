@@ -259,6 +259,31 @@ class ConversationAdminDashboardServiceTest {
     }
 
     @Test
+    @DisplayName("Recherche utilisateurs — masque aussi les SUPERUSER pour Candidat et Recruteur")
+    void searchUsers_hidesSuperusersForNonAdmin() {
+        AuthenticatedUser candidatAvecToken = new AuthenticatedUser(1L, "c@test.com", "CANDIDAT", "tok-c");
+        AuthenticatedUser recruteur = new AuthenticatedUser(2L, "r@test.com", "RECRUTEUR", "tok-r");
+        AuthenticatedUser superuser = new AuthenticatedUser(77L, "super@test.com", "SUPERUSER", "tok-s");
+        UserClient.UserProfile profilSuperuser = new UserClient.UserProfile(77L, "Super User", "SUPERUSER");
+        UserClient.UserProfile profilCandidat = new UserClient.UserProfile(5L, "Ali Ben", "CANDIDAT");
+        when(userClient.searchUsers("ali", null, "tok-c")).thenReturn(List.of(profilCandidat, profilSuperuser));
+        when(userClient.searchUsers("ali", null, "tok-r")).thenReturn(List.of(profilCandidat, profilSuperuser));
+        when(userClient.searchUsers("ali", null, "tok-admin")).thenReturn(List.of(profilCandidat, profilSuperuser));
+        when(userClient.searchUsers("ali", "SUPERUSER", "tok-admin")).thenReturn(List.of(profilCandidat, profilSuperuser));
+
+        var resCandidat = conversationService.searchUsers("ali", null, candidatAvecToken);
+        var resRecruteur = conversationService.searchUsers("ali", null, recruteur);
+        var resAdmin = conversationService.searchUsers("ali", null, admin);
+        var resAdminSuperuser = conversationService.searchUsers("ali", "SUPERUSER", admin);
+
+        assertEquals(1, resCandidat.size());
+        assertEquals(1, resRecruteur.size());
+        assertEquals(2, resAdmin.size());
+        assertTrue(resAdminSuperuser.stream().anyMatch(p -> p.id().equals(superuser.id())));
+        assertTrue(conversationService.searchUsers("ali", "SUPERUSER", candidatAvecToken).isEmpty());
+    }
+
+    @Test
     @DisplayName("Détail admin conversation — refuse non admin (403) et introuvable (404)")
     void getAdminConversationDetail_checksRoleAndExistence() {
         assertThrows(AccessForbiddenException.class,

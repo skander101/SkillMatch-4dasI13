@@ -164,7 +164,7 @@ public class SignalementService {
                 signalement.getId(),
                 user.id(),
                 adminProfile != null ? adminProfile.nom() : "Administrateur",
-                "ADMIN",
+                user.role(),
                 "CONSULTATION_MESSAGE_SIGNALE",
                 "Consultation du contenu du message signalé (motif : " + signalement.getMotif() + ")",
                 LocalDateTime.now()
@@ -248,7 +248,7 @@ public class SignalementService {
                 saved.getId(),
                 user.id(),
                 adminProfile != null ? adminProfile.nom() : "Administrateur",
-                "ADMIN",
+                user.role(),
                 "SIGNALEMENT_TRAITE",
                 "Action : " + actionLabel(action) + (note != null ? " — " + note : ""),
                 now

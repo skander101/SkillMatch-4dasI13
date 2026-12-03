@@ -67,6 +67,7 @@ class ConversationServiceAdminRuleTest {
     private AuthenticatedUser candidat2;
     private AuthenticatedUser recruteur;
     private AuthenticatedUser admin;
+    private AuthenticatedUser superuser;
 
     @BeforeEach
     void setUp() {
@@ -74,6 +75,7 @@ class ConversationServiceAdminRuleTest {
         candidat2 = new AuthenticatedUser(3L, "candidat2@test.com", "CANDIDAT", "tok-c2");
         recruteur = new AuthenticatedUser(2L, "recruteur@test.com", "RECRUTEUR", "tok-r1");
         admin = new AuthenticatedUser(99L, "admin@test.com", "ADMIN", "tok-a1");
+        superuser = new AuthenticatedUser(77L, "superuser@test.com", "SUPERUSER", "tok-s1");
         messageService = new MessageService(messageRepository, conversationService, eventPublisher, userClient);
     }
 
@@ -110,6 +112,30 @@ class ConversationServiceAdminRuleTest {
         assertDoesNotThrow(() -> conversationService.create(new CreateConversationRequest(List.of(99L, 1L)), admin));
         assertDoesNotThrow(() -> conversationService.create(new CreateConversationRequest(List.of(99L, 2L)), admin));
         assertDoesNotThrow(() -> conversationService.create(new CreateConversationRequest(List.of(99L, 100L)), admin));
+    }
+
+    @Test
+    @DisplayName("Création directe : Superuser → tous autorisé")
+    void createDirect_superuserVersTous_autorise() {
+        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertDoesNotThrow(() -> conversationService.create(
+                new CreateConversationRequest(List.of(77L, 1L)), superuser));
+        assertDoesNotThrow(() -> conversationService.create(
+                new CreateConversationRequest(List.of(77L, 2L)), superuser));
+    }
+
+    @Test
+    @DisplayName("Création directe : Candidat → Superuser refusé (403)")
+    void createDirect_candidatVersSuperuser_refuse403() {
+        when(userClient.resolveRole(77L, "tok-c1")).thenReturn("SUPERUSER");
+
+        CreateConversationRequest req = new CreateConversationRequest(List.of(1L, 77L));
+        AccessForbiddenException ex = assertThrows(AccessForbiddenException.class,
+                () -> conversationService.create(req, candidat));
+        assertEquals(EXPECTED_ADMIN_MSG, ex.getMessage());
+        verify(conversationRepository, never()).save(any());
     }
 
     @Test
@@ -306,6 +332,16 @@ class ConversationServiceAdminRuleTest {
         when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertDoesNotThrow(() -> messageService.send("c1", new SendMessageRequest("Message admin"), admin));
+    }
+
+    @Test
+    @DisplayName("Envoi de message : Superuser → tous autorisé")
+    void sendMessage_superuserVersTous_autorise() {
+        Conversation conv = new Conversation("c1", List.of(1L, 2L, 77L), 77L, "Support", Conversation.Type.GROUPE);
+        when(conversationRepository.findById("c1")).thenReturn(Optional.of(conv));
+        when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertDoesNotThrow(() -> messageService.send("c1", new SendMessageRequest("Message superviseur"), superuser));
     }
 
     @Test
