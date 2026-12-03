@@ -20,7 +20,6 @@ import java.util.List;
 
 // Indique que cette classe gère les requêtes REST et retourne du JSON.
 @Tag(name = "Offres", description = "Gestion des offres")
-@SecurityRequirement(name = "bearerAuth")
 @ApiResponse(responseCode = "401", description = "JWT absent, invalide ou expiré")
 @ApiResponse(responseCode = "403", description = "Droits insuffisants")
 @RestController
@@ -100,6 +99,7 @@ public class OffreController {
     @Operation(summary = "Créer une offre")
     @ApiResponse(responseCode = "201", description = "Opération réussie")
     @PostMapping
+    @SecurityRequirement(name = "bearerAuth")
 
     // Retourne le code HTTP 201 si la création réussit.
     @ResponseStatus(HttpStatus.CREATED)
@@ -118,6 +118,7 @@ public class OffreController {
     @Operation(summary = "Modifier une offre")
     @ApiResponse(responseCode = "200", description = "Opération réussie")
     @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
 
     // Reçoit et valide les informations à modifier.
     public Offre modifier(@PathVariable Long id, @Valid @RequestBody OffreRequest demande, @Parameter(hidden = true) @RequestHeader(value = "Authorization", required = false) String token) {
@@ -133,6 +134,7 @@ public class OffreController {
     @Operation(summary = "Supprimer une offre")
     @ApiResponse(responseCode = "204", description = "Opération réussie")
     @DeleteMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
 
     // Retourne le code HTTP 204 si l'opération réussit.
     @ResponseStatus(HttpStatus.NO_CONTENT)

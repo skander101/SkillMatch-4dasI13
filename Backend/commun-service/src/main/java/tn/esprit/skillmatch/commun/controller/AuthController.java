@@ -1,7 +1,6 @@
 package tn.esprit.skillmatch.commun.controller;
 
 import io.jsonwebtoken.JwtException;
-import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +18,6 @@ import tn.esprit.skillmatch.commun.dto.UserResponse;
 import tn.esprit.skillmatch.commun.security.JwtService;
 import tn.esprit.skillmatch.commun.service.AuthService;
 
-@Hidden
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

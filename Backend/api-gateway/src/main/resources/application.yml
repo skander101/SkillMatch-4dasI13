@@ -26,7 +26,7 @@ spring:
             allowCredentials: false
             maxAge: 3600
       default-filters:
-        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers, RETAIN_FIRST
       routes:
         - id: OFFRES-SWAGGER
           uri: lb://offres-service

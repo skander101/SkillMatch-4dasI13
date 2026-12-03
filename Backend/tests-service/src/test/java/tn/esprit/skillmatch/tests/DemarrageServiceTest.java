@@ -34,7 +34,7 @@ class DemarrageServiceTest {
         assertThat(reponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         var contrat = reponse.getBody();
         assertThat(contrat).isNotNull();
-        assertThat(contrat.at("/servers/0/url").asText()).isEqualTo("/");
+        assertThat(contrat.at("/servers/0/url").asText()).isEqualTo("http://localhost:8090");
         assertThat(contrat.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
         assertThat(contrat.at("/security/0").has("bearerAuth")).isTrue();
 
