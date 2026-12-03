@@ -254,6 +254,6 @@ public class UserClient {
     }
 
     public enum Role {
-        CANDIDAT, RECRUTEUR, ADMIN
+        CANDIDAT, RECRUTEUR, ADMIN, SUPERUSER
     }
 }

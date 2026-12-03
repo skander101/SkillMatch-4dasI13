@@ -41,6 +41,17 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - [ ] Frontend type, guards, menus, back-office role handling
 - [ ] Full module tests, frontend build, gateway verification, README note
 
+## SUPERUSER audit
+
+- `commun-service`: DONE (`Role.SUPERUSER` present, `@Enumerated(EnumType.STRING)`, public `register` rejects non-CANDIDAT/RECRUTEUR, `AdminInterceptor` and `UtilisateurService` allow `SUPERUSER`, `ADMIN` cannot grant/remove/disable/delete `SUPERUSER`).
+- `offres-service`: DONE (`JwtVerifier`, `IdentiteService`, `OffreService`, `CandidatureService`, `CandidatureStatut` allow `SUPERUSER` while preserving business validation/transitions).
+- `profils-service`: DONE (`ProfilController` and `CVController` allow `SUPERUSER`).
+- `entreprises-service`: DONE (`AuthInterceptor` `PUBLISH_ROLES` and `ADMIN_ROLES` include `SUPERUSER`).
+- `tests-service`: DONE (`SecuriteTests`, `ClientIdentite`, `Identite.verifierAccesResultat` allow `SUPERUSER`).
+- `alertes-service`: DONE (`AdminInterceptor` and `CandidatInterceptor` allow `SUPERUSER`).
+- `messagerie-service`: GAP FIXED (`UserClient.Role` enum was missing `SUPERUSER`, causing annuaire deserialization to fail for `SUPERUSER` users; added `SUPERUSER` + test in `UserClientTest`).
+- `api-gateway`: DONE (pure WebFlux proxy; forwards `Authorization` header unchanged without blocking `SUPERUSER`).
+
 ## Deferred work
 
 - None remaining for Phase 2: all gateway routes and frontend service URLs now use the dossier's `/api`/gateway contract via `lb://<service-name>` Eureka routes; messagerie is routed through the gateway (no more direct `http://localhost:8086`).

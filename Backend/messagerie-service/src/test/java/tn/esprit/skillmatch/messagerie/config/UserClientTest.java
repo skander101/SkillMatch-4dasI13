@@ -56,4 +56,19 @@ class UserClientTest {
         assertEquals("RECRUTEUR", userClient.resolveRole(2L, "jwt-token"));
         verify(httpClient, times(1)).send(any(HttpRequest.class), any());
     }
+
+    @Test
+    @DisplayName("resolveUsers — désérialise le rôle SUPERUSER depuis l'annuaire")
+    @SuppressWarnings("unchecked")
+    void resolveUsers_acceptsSuperuserRole() throws Exception {
+        when(httpResponse.statusCode()).thenReturn(200);
+        when(httpResponse.body()).thenReturn(
+                "[{\"id\":99,\"nom\":\"Swagger Tester\",\"role\":\"SUPERUSER\"}]"
+        );
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
+
+        Map<Long, UserClient.UserProfile> resolved = userClient.resolveUsers(List.of(99L), "jwt-token");
+        assertEquals(1, resolved.size());
+        assertEquals("SUPERUSER", resolved.get(99L).role());
+    }
 }
