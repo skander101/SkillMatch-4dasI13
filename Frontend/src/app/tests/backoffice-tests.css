@@ -3,6 +3,12 @@
   color: var(--text);
 }
 
+@media (max-width: 1180px) {
+  :host {
+    padding-block-start: 44px;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

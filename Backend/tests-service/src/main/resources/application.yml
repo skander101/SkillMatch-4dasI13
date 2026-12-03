@@ -50,3 +50,9 @@ management:
     web:
       exposure:
         include: health,info
+
+springdoc:
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
+  swagger-ui:
+    tags-sorter: alpha
