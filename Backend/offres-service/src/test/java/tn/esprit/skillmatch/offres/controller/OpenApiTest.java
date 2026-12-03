@@ -34,10 +34,13 @@ class OpenApiTest {
     void exposeLesOperationsEtLeJwtSurLeServeurCourant() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.servers[0].url").value("/"))
-                .andExpect(jsonPath("$.paths.length()").value(7))
+                .andExpect(jsonPath("$.paths.length()").value(5))
                 .andExpect(jsonPath("$.paths['/api/offers'].get.parameters").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/offers/recommended'].get.operationId").exists())
                 .andExpect(jsonPath("$.paths['/api/offers/recommended'].get.parameters").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/applications'].get.parameters").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/applications/exists']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/applications/internal/{id}']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/offers'].get.security[0].bearerAuth").isArray())
                 .andExpect(jsonPath("$.paths['/api/applications'].post.responses.201").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
