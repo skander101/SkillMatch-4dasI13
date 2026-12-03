@@ -37,7 +37,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - [x] `entreprises-service` role gates
 - [x] `tests-service` role gates
 - [x] `alertes-service` admin/candidate gates
-- [ ] `messagerie-service` admin-equivalent bypasses
+- [x] `messagerie-service` admin-equivalent bypasses
 - [ ] Frontend type, guards, menus, back-office role handling
 - [ ] Full module tests, frontend build, gateway verification, README note
 
@@ -81,6 +81,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- b74778f feat(messagerie): SUPERUSER bypass for role and ownership checks
 - 589092d feat(alertes): SUPERUSER bypass for role and ownership checks
 - fe292a3 feat(tests): SUPERUSER bypass for role and ownership checks
 - 77e9bb6 feat(entreprises): SUPERUSER bypass for role and ownership checks
