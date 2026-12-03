@@ -33,7 +33,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - [ ] Frontend role/ownership inventory
 - [x] `commun-service` role, guards, self-protection, tests
 - [x] `offres-service` role and ownership bypasses
-- [ ] `profils-service` role and ownership bypasses
+- [x] `profils-service` role and ownership bypasses
 - [ ] `entreprises-service` role gates
 - [ ] `tests-service` role gates
 - [ ] `alertes-service` admin/candidate gates
@@ -81,6 +81,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 42bcad1 feat(profils): SUPERUSER bypass for role and ownership checks
 - 5320be1 feat(offres): SUPERUSER bypass for role and ownership checks
 - 700a62f feat(commun): add SUPERUSER role
 - 4eccd78 refactor(commun): migrate to canonical /api paths
