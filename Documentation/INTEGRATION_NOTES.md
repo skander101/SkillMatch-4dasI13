@@ -25,6 +25,21 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-12-01: Added `/skillmatch/annuaire/**` gateway route for the new `commun-service` annuaire API while keeping all existing `/skillmatch` routes, springdoc, Eureka, and management settings.
 - 2026-12-01: Kept messagerie calling `messagerie-service` directly at `http://localhost:8086` as designed in the branch; routing it through the gateway remains deferred to the API unification phase.
 - 2026-12-01: Kept the messagerie backup SQL ignore rule and the local SQLite/backup artifacts out of version control.
+- 2026-12-03: Added a DB-provisioned `SUPERUSER` role. It passes every role gate and ownership gate; candidate-only actions use its own user id unless an endpoint explicitly accepts another user id. Public registration remains limited to `CANDIDAT`/`RECRUTEUR`. A `SUPERUSER` cannot change its own role or deactivate itself, and an `ADMIN` cannot create, grant, remove, deactivate, or delete a `SUPERUSER`. The gateway has no dedicated auth filter: each downstream service still validates the JWT and accepts the new role claim.
+
+## SUPERUSER implementation checklist (temporary)
+
+- [x] Backend role/ownership inventory
+- [ ] Frontend role/ownership inventory
+- [x] `commun-service` role, guards, self-protection, tests
+- [x] `offres-service` role and ownership bypasses
+- [ ] `profils-service` role and ownership bypasses
+- [ ] `entreprises-service` role gates
+- [ ] `tests-service` role gates
+- [ ] `alertes-service` admin/candidate gates
+- [ ] `messagerie-service` admin-equivalent bypasses
+- [ ] Frontend type, guards, menus, back-office role handling
+- [ ] Full module tests, frontend build, gateway verification, README note
 
 ## Deferred work
 
@@ -66,6 +81,8 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 5320be1 feat(offres): SUPERUSER bypass for role and ownership checks
+- 700a62f feat(commun): add SUPERUSER role
 - 4eccd78 refactor(commun): migrate to canonical /api paths
 - 514f567 refactor(offres): migrate to canonical /api paths
 - 3e7a4fc refactor(infra): remove config-server and fix offres-service build
