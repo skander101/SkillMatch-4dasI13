@@ -55,7 +55,7 @@ public class AdminInterceptor implements HandlerInterceptor {
         }
 
         String role = claims.get("role", String.class);
-        if (!"ADMIN".equals(role)) {
+        if (!"ADMIN".equals(role) && !"SUPERUSER".equals(role)) {
             writeError(response, 403, "Accès réservé aux administrateurs");
             return false;
         }

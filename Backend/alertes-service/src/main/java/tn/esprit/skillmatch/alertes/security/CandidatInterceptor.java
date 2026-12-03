@@ -63,7 +63,7 @@ public class CandidatInterceptor implements HandlerInterceptor {
 
         String email = claims.getSubject();
         String role = claims.get("role", String.class);
-        if (!"CANDIDAT".equals(role)) {
+        if (!"CANDIDAT".equals(role) && !"SUPERUSER".equals(role)) {
             writeError(response, 403, "Accès réservé aux candidats");
             return false;
         }
