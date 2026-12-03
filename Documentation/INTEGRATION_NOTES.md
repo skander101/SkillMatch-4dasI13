@@ -111,6 +111,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 17dc9a4 fix(tests): allow OpenAPI docs endpoint
 - 4f9065f fix(openapi): add springdoc-openapi dependency to commun, profils, alertes
 - 6ce44bc feat(frontend): add landing page
+- a5bff22 chore(frontend): add landing page assets and ignore runtime uploads
 
 ### Status transition decision (2026-12-03)
 - Kept the existing `PUT /api/applications/{id}` and `GET /api/applications` endpoints in `offres-service` rather than adding parallel `/status`, `/me`, or `/offers/{id}/applications` routes; added `transitionsAutorisees` to `CandidatureResponse` and named the current and requested status in 409 `problem+json` details while keeping the strict `RECUE -> PRESELECTIONNEE -> ENTRETIEN_PLANIFIE -> ACCEPTEE` cycle.
