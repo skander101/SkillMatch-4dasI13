@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 
 export interface NotificationItem {
-  id: number;
+  id: string;
   userId: number;
   type: string;
   message: string;
@@ -25,7 +25,7 @@ export class NotificationService {
     return this.http.get<NotificationItem[]>(this.baseUrl);
   }
 
-  markAsRead(id: number) {
+  markAsRead(id: string) {
     return this.http.put<NotificationItem>(`${this.baseUrl}/${id}/read`, {});
   }
 

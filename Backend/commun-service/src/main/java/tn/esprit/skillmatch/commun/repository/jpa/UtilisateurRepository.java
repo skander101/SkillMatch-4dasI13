@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.repository;
+package tn.esprit.skillmatch.commun.repository.jpa;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;

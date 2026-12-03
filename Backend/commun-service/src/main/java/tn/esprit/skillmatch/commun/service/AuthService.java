@@ -11,7 +11,7 @@ import tn.esprit.skillmatch.commun.dto.RegisterRequest;
 import tn.esprit.skillmatch.commun.dto.UserResponse;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;
 import tn.esprit.skillmatch.commun.entity.Role;
-import tn.esprit.skillmatch.commun.repository.UtilisateurRepository;
+import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 import tn.esprit.skillmatch.commun.security.JwtService;
 
 @Service

@@ -19,7 +19,7 @@ import tn.esprit.skillmatch.commun.dto.AnnuaireBatchRequest;
 import tn.esprit.skillmatch.commun.dto.AnnuaireUserResponse;
 import tn.esprit.skillmatch.commun.entity.Role;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;
-import tn.esprit.skillmatch.commun.repository.UtilisateurRepository;
+import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 import tn.esprit.skillmatch.commun.security.JwtService;
 
 import java.text.Normalizer;

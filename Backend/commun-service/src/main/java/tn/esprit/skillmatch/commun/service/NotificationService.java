@@ -2,18 +2,17 @@ package tn.esprit.skillmatch.commun.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.commun.dto.EventEnvelope;
 import tn.esprit.skillmatch.commun.dto.NotificationResponse;
 import tn.esprit.skillmatch.commun.entity.Canal;
 import tn.esprit.skillmatch.commun.entity.Notification;
 import tn.esprit.skillmatch.commun.entity.ProcessedEvent;
-import tn.esprit.skillmatch.commun.repository.NotificationRepository;
-import tn.esprit.skillmatch.commun.repository.ProcessedEventRepository;
+import tn.esprit.skillmatch.commun.repository.mongo.NotificationRepository;
+import tn.esprit.skillmatch.commun.repository.mongo.ProcessedEventRepository;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -26,7 +25,6 @@ import java.util.Map;
 import java.util.Optional;
 
 @Service
-@Transactional
 public class NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
@@ -44,7 +42,6 @@ public class NotificationService {
         this.emailSender = emailSender;
     }
 
-    @Transactional(readOnly = true)
     public List<NotificationResponse> findByUserId(Long userId) {
         return notificationRepository.findByUserIdOrderByDateDesc(userId)
                 .stream()
@@ -52,7 +49,7 @@ public class NotificationService {
                 .toList();
     }
 
-    public NotificationResponse markAsRead(Long notificationId, Long currentUserId) {
+    public NotificationResponse markAsRead(String notificationId, Long currentUserId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification introuvable"));
         if (!notification.getUserId().equals(currentUserId)) {
@@ -78,15 +75,10 @@ public class NotificationService {
             log.warn("Ignored event without eventId: {}", envelope);
             return;
         }
-        if (processedEventRepository.existsByEventId(eventId)) {
-            log.info("Ignored duplicate event {}", eventId);
-            return;
-        }
-
         try {
             processedEventRepository.save(new ProcessedEvent(eventId, LocalDateTime.now()));
-        } catch (DataIntegrityViolationException exception) {
-            log.info("Ignored duplicate event {} due to concurrent insert", eventId);
+        } catch (DuplicateKeyException exception) {
+            log.info("Ignored duplicate event {}", eventId);
             return;
         }
 

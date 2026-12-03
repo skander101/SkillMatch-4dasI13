@@ -6,12 +6,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.commun.dto.EventEnvelope;
 import tn.esprit.skillmatch.commun.entity.Canal;
 import tn.esprit.skillmatch.commun.entity.Notification;
-import tn.esprit.skillmatch.commun.repository.NotificationRepository;
-import tn.esprit.skillmatch.commun.repository.ProcessedEventRepository;
+import tn.esprit.skillmatch.commun.repository.mongo.NotificationRepository;
+import tn.esprit.skillmatch.commun.repository.mongo.ProcessedEventRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -92,7 +93,8 @@ class NotificationServiceTest {
 
     @Test
     void duplicateEventIdIsIgnored() {
-        when(processedEventRepository.existsByEventId("evt-dup")).thenReturn(false).thenReturn(true);
+        when(processedEventRepository.save(any())).thenReturn(new tn.esprit.skillmatch.commun.entity.ProcessedEvent())
+                .thenThrow(new DuplicateKeyException("evt-dup"));
         var env = new EventEnvelope("evt-dup", "ApplicationSubmitted", "2030-01-01T10:00:00Z", "offres-service",
                 Map.of("recruteurId", 22L, "titreOffre", "Dev Java"));
 
@@ -105,10 +107,10 @@ class NotificationServiceTest {
     @Test
     void markAsReadForbidsOtherUser() {
         Notification notif = new Notification(11L, "APPLICATION_STATUS", "Test", Canal.IN_APP, false, LocalDateTime.now());
-        notif.setId(99L);
-        when(notificationRepository.findById(99L)).thenReturn(Optional.of(notif));
+        notif.setId("99");
+        when(notificationRepository.findById("99")).thenReturn(Optional.of(notif));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.markAsRead(99L, 77L));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.markAsRead("99", 77L));
         assertEquals(403, ex.getStatusCode().value());
         verify(notificationRepository, never()).save(any());
     }
@@ -197,7 +199,8 @@ class NotificationServiceTest {
 
     @Test
     void replayedMessageSentEventDoesNotDuplicate() {
-        when(processedEventRepository.existsByEventId("evt-msg-dup")).thenReturn(false).thenReturn(true);
+        when(processedEventRepository.save(any())).thenReturn(new tn.esprit.skillmatch.commun.entity.ProcessedEvent())
+                .thenThrow(new DuplicateKeyException("evt-msg-dup"));
         var env = new EventEnvelope("evt-msg-dup", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
                 Map.of("conversationId", "conv-1", "messageId", "m5", "senderId", 22L, "senderName", "Sara",
                         "recipientIds", List.of(11L), "preview", "Bonjour", "isGroup", false,

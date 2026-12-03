@@ -9,7 +9,7 @@ import tn.esprit.skillmatch.commun.dto.CreateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UpdateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UserResponse;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;
-import tn.esprit.skillmatch.commun.repository.UtilisateurRepository;
+import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 
 import java.util.List;
 

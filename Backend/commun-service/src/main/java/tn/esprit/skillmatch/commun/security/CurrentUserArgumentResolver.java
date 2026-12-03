@@ -10,7 +10,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.server.ResponseStatusException;
-import tn.esprit.skillmatch.commun.repository.UtilisateurRepository;
+import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 
 @Component
 public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolver {

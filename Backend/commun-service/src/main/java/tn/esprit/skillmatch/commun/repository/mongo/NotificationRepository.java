@@ -1,12 +1,12 @@
-package tn.esprit.skillmatch.commun.repository;
+package tn.esprit.skillmatch.commun.repository.mongo;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 import tn.esprit.skillmatch.commun.entity.Notification;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface NotificationRepository extends JpaRepository<Notification, Long> {
+public interface NotificationRepository extends MongoRepository<Notification, String> {
 
     List<Notification> findByUserIdOrderByDateDesc(Long userId);
 

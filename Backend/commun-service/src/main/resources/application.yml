@@ -27,6 +27,15 @@ spring:
       hibernate:
         format_sql: true
 
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://${MONGO_USER:skillmatch}:${MONGO_PASSWORD:skillmatch}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DATABASE:commun_notifications}?authSource=${MONGO_AUTH_DATABASE:admin}&serverSelectionTimeoutMS=${MONGO_SERVER_SELECTION_TIMEOUT_MS:3000}}
+      auto-index-creation: false
+
+commun:
+  mongo:
+    ensure-indexes: ${MONGO_ENSURE_INDEXES:true}
+
 jwt:
   secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}

@@ -7,7 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.commun.dto.RegisterRequest;
 import tn.esprit.skillmatch.commun.entity.*;
-import tn.esprit.skillmatch.commun.repository.UtilisateurRepository;
+import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 import tn.esprit.skillmatch.commun.security.JwtService;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
