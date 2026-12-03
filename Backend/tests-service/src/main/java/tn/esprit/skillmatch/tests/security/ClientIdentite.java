@@ -20,7 +20,7 @@ import org.springframework.web.client.RestClientException;
 @Component
 class ClientIdentite implements OpaqueTokenIntrospector {
 
-    private static final Set<String> ROLES = Set.of("CANDIDAT", "RECRUTEUR", "ADMIN");
+    private static final Set<String> ROLES = Set.of("CANDIDAT", "RECRUTEUR", "ADMIN", "SUPERUSER");
     private final RestClient commun;
 
     ClientIdentite(RestClient.Builder builder, @Value("${app.commun.url}") String adresse) {

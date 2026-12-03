@@ -32,8 +32,10 @@ class ParcoursTestsHttpTest {
     private static final String CANDIDAT = "candidat-verification";
     private static final String AUTRE_CANDIDAT = "second-candidat-verification";
     private static final String RECRUTEUR = "recruteur-verification";
+    private static final String SUPERUSER = "superuser-verification";
     private static final long ID_CANDIDAT = 41;
     private static final long ID_AUTRE_CANDIDAT = 42;
+    private static final long ID_SUPERUSER = 44;
 
     private static final String CATALOGUE = "/api/tests";
     private static final String RESULTATS_PERSONNELS = "/api/results/me";
@@ -112,6 +114,8 @@ class ParcoursTestsHttpTest {
         assertThat(envoyer(HttpMethod.POST, soumission, AUTRE_CANDIDAT, AU_SEUIL).getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
 
+        verifierResultat(envoyer(HttpMethod.POST, soumission, SUPERUSER, ECHEC), ID_SUPERUSER, 1, 0, false);
+
         JsonNode historique = reponse(get(RESULTATS_PERSONNELS, CANDIDAT), HttpStatus.OK);
         assertThat(historique.size()).isEqualTo(2);
         assertThat(historique.findValues("userId"))
@@ -122,15 +126,22 @@ class ParcoursTestsHttpTest {
         assertThat(autreHistorique.findValues("userId"))
                 .extracting(JsonNode::asLong)
                 .containsExactly(ID_AUTRE_CANDIDAT, ID_AUTRE_CANDIDAT, ID_AUTRE_CANDIDAT);
+        JsonNode superHistorique = reponse(get(RESULTATS_PERSONNELS, SUPERUSER), HttpStatus.OK);
+        assertThat(superHistorique.size()).isEqualTo(1);
+        assertThat(superHistorique.findValues("userId"))
+                .extracting(JsonNode::asLong)
+                .containsExactly(ID_SUPERUSER);
 
         String resultatsDuTest = cheminTest + "/results";
         assertThat(get(resultatsDuTest, CANDIDAT).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(reponse(get(resultatsDuTest, ADMIN), HttpStatus.OK).size()).isEqualTo(5);
+        assertThat(reponse(get(resultatsDuTest, ADMIN), HttpStatus.OK).size()).isEqualTo(6);
+        assertThat(reponse(get(resultatsDuTest, SUPERUSER), HttpStatus.OK).size()).isEqualTo(6);
 
         String verification = "/api/results/check?testId=" + testId + "&userId=" + ID_CANDIDAT;
         assertThat(reponse(get(verification, CANDIDAT), HttpStatus.OK).path("reussi").asBoolean()).isTrue();
         assertThat(get(verification, AUTRE_CANDIDAT).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(reponse(get(verification, RECRUTEUR), HttpStatus.OK).path("reussi").asBoolean()).isTrue();
+        assertThat(reponse(get(verification, SUPERUSER), HttpStatus.OK).path("reussi").asBoolean()).isTrue();
         assertThat(get("/api/results/check?testId=9223372036854775807&userId=" + ID_CANDIDAT, RECRUTEUR)
                 .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -144,6 +155,8 @@ class ParcoursTestsHttpTest {
         assertThat(get(cheminDefinition, null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(get(cheminDefinition, CANDIDAT).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(get(cheminDefinition, RECRUTEUR).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        var definitionSuperuser = get(cheminDefinition, SUPERUSER);
+        assertThat(definitionSuperuser.getStatusCode()).isEqualTo(HttpStatus.OK);
         var definition = get(cheminDefinition, ADMIN);
         assertThat(definition.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(reponse(definition, HttpStatus.OK).findValues("indexBonneReponse"))
@@ -152,14 +165,26 @@ class ParcoursTestsHttpTest {
 
         assertThat(envoyer(HttpMethod.PUT, chemin, CANDIDAT, nouvelleDefinition).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
-        JsonNode modifie = reponse(envoyer(HttpMethod.PUT, chemin, ADMIN, nouvelleDefinition), HttpStatus.OK);
+        JsonNode modifie = reponse(envoyer(HttpMethod.PUT, chemin, SUPERUSER, nouvelleDefinition), HttpStatus.OK);
         assertThat(modifie.path("titre").asText()).isEqualTo("Java express");
         assertThat(envoyer(HttpMethod.DELETE, chemin, ADMIN, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(get(chemin, CANDIDAT).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void permetAuSuperuserDeCreerEtSupprimerUnTest() {
+        String chemin = CATALOGUE + "/" + creerTest(SUPERUSER);
+
+        assertThat(envoyer(HttpMethod.DELETE, chemin, SUPERUSER, null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(get(chemin, SUPERUSER).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
     private long creerTest() {
-        var creation = envoyer(HttpMethod.POST, CATALOGUE, ADMIN, DEFINITION);
+        return creerTest(ADMIN);
+    }
+
+    private long creerTest(String token) {
+        var creation = envoyer(HttpMethod.POST, CATALOGUE, token, DEFINITION);
         long id = reponse(creation, HttpStatus.CREATED).path("id").asLong();
         assertThat(id).isPositive();
         assertThat(creation.getHeaders().getLocation()).hasToString(CATALOGUE + "/" + id);
@@ -210,6 +235,7 @@ class ParcoursTestsHttpTest {
                         case "Bearer " + CANDIDAT -> compte(ID_CANDIDAT, "CANDIDAT");
                         case "Bearer " + AUTRE_CANDIDAT -> compte(ID_AUTRE_CANDIDAT, "CANDIDAT");
                         case "Bearer " + RECRUTEUR -> compte(43, "RECRUTEUR");
+                        case "Bearer " + SUPERUSER -> compte(ID_SUPERUSER, "SUPERUSER");
                         default -> null;
                     };
                     if (compte == null) {
