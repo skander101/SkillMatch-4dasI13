@@ -112,6 +112,30 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 4f9065f fix(openapi): add springdoc-openapi dependency to commun, profils, alertes
 - 6ce44bc feat(frontend): add landing page
 - a5bff22 chore(frontend): add landing page assets and ignore runtime uploads
+- 5f98101 merge: Koussay_Test+Competences update
+
+## Koussay update review (2026-12-03)
+
+New commit on `origin/Koussay_Test+Competences` after the first merge: `7de348f feat(skillmatch): intégrer Eureka et Swagger à la passerelle` (the only commit not already in `main` per `git cherry`).
+
+Accepted (SAFE, tests-service):
+- Swagger `@Operation`/`@ApiResponse`/`@Tag` annotations plus the new `OpenApiTests` bearerAuth definition on the tests-service controllers.
+- Re-exposed the previously `@Hidden` tests controllers/endpoints so `/api/tests`, `/api/tests/{id}/definition`, `/api/tests/{testId}/submit`, `/api/results/me`, and `/api/results/check` appear in the tests-service OpenAPI contract.
+- `springdoc` block in `tests-service/application.yml` (`paths-to-match: /api/**`).
+- New public-Swagger test in `DemarrageServiceTest`, the `SecuriteTests` Swagger permit, and the `backoffice-tests.css` responsive tweak.
+
+Rejected (PROTECTED, main wins):
+- `.env.example`, `README.md`, `Backend/README.md`, `Backend/api-gateway/README.md`, `Frontend/README.md`, `Backend/tests-service/README.md` (ports/run docs; the branch still referenced `8080`/`/skillmatch`, main uses `8090` and canonical `/api`).
+- `api-gateway/pom.xml`, `api-gateway/application.yml`, `ApiGatewayApplicationTests` (main already has Eureka `lb://` routes and aggregated springdoc; the branch duplicated them with a different `/v3/api-docs/tests-service` naming).
+- `discovery-service/*` (main already tracks a richer discovery-service; the branch re-added an older copy).
+- `tests-service/pom.xml` (main already adds springdoc `2.6.0`).
+- `tests-service/application.yml` Eureka/RabbitMQ entries (kept main `register/fetch=false` defaults and RabbitMQ `5673` credentials; only the `springdoc` block was kept).
+- `Frontend/src/app/app.css` (protected app-shell file; the branch media-query nav tweak was dropped).
+
+Adapted to main's contract:
+- Kept `SecuriteTests` `/api/results/check` at `CANDIDAT,RECRUTEUR,ADMIN` (required by the Offres required-test check on apply); the branch had restricted it back to `RECRUTEUR,ADMIN`.
+- Kept main's `Identite.verifierAccesResultat` principal check on `/api/results/check`, annotated with `@Parameter(hidden = true)`.
+- Kept main's existing `/v3/api-docs/**`, `/swagger-ui/**` permit rules.
 
 ### Status transition decision (2026-12-03)
 - Kept the existing `PUT /api/applications/{id}` and `GET /api/applications` endpoints in `offres-service` rather than adding parallel `/status`, `/me`, or `/offers/{id}/applications` routes; added `transitionsAutorisees` to `CandidatureResponse` and named the current and requested status in 409 `problem+json` details while keeping the strict `RECUE -> PRESELECTIONNEE -> ENTRETIEN_PLANIFIE -> ACCEPTEE` cycle.
