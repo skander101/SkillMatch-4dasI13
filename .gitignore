@@ -68,3 +68,6 @@ plan.txt
 
 # Sauvegarde locale de la base messagerie (ne pas versionner)
 messagerie_db_backup.sql
+
+# Fichiers uploadés par les utilisateurs (runtime)
+Backend/messagerie-service/uploads/
