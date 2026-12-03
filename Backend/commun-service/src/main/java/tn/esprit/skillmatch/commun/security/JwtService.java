@@ -47,6 +47,7 @@ public class JwtService {
 
     private Claims parseClaims(String token) {
         return Jwts.parser()
+                .clockSkewSeconds(60)
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)

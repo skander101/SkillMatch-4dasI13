@@ -22,6 +22,7 @@ public class JwtService {
     /** Lève JwtException si la signature ou l'expiration est invalide. */
     public Claims parseClaims(String token) {
         return Jwts.parser()
+                .clockSkewSeconds(60)
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)

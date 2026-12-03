@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.commun.security;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
@@ -41,9 +42,11 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
             String email = jwtService.extractEmail(token);
             return utilisateurRepository.findByEmail(email)
                     .map(CurrentUser::new)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide"));
+        } catch (ExpiredJwtException exception) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
         } catch (JwtException | IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
         }
     }
 }

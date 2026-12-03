@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.commun.controller;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
@@ -44,8 +45,10 @@ public class UtilisateurController {
         try {
             String token = authorization.substring(7);
             return authService.currentUser(jwtService.extractEmail(token));
+        } catch (ExpiredJwtException exception) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
         } catch (JwtException | IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
         }
     }
 

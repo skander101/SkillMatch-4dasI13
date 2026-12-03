@@ -57,7 +57,7 @@ eureka:
 
 # Clé locale obligatoire, identique à celle de commun-service ; aucun secret dans Git.
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
 
 # Adresse du service existant qui retourne l'utilisateur réel.
 commun-service:

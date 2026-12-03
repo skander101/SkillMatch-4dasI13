@@ -20,6 +20,7 @@ public class JwtService {
 
     public Long extractUserId(String token) {
         Claims claims = Jwts.parser()
+                .clockSkewSeconds(60)
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
@@ -36,6 +37,7 @@ public class JwtService {
 
     public String extractEmail(String token) {
         return Jwts.parser()
+                .clockSkewSeconds(60)
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
@@ -45,6 +47,7 @@ public class JwtService {
 
     public String extractRole(String token) {
         return Jwts.parser()
+                .clockSkewSeconds(60)
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)

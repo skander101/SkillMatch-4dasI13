@@ -2,6 +2,7 @@ package tn.esprit.skillmatch.messagerie.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -11,14 +12,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
-import tn.esprit.skillmatch.messagerie.exception.ApiError;
 import tn.esprit.skillmatch.messagerie.exception.ServiceUnavailableException;
 
 import javax.crypto.SecretKey;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -64,6 +67,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         Claims claims;
         try {
             claims = Jwts.parser()
+                    .clockSkewSeconds(60)
                     .verifyWith(key)
                     .build()
                     .parseSignedClaims(token)
@@ -71,18 +75,21 @@ public class AuthInterceptor implements HandlerInterceptor {
 
             // Un JWT sans exp n'est pas accepté : l'expiration doit être explicitement vérifiable.
             if (claims.getExpiration() == null || !claims.getExpiration().after(new java.util.Date())) {
-                writeError(request, response, 401, "Token JWT invalide ou expiré");
+                writeError(request, response, 401, "Token invalide");
                 return false;
             }
 
             email = claims.getSubject();
             if (email == null || email.isBlank()) {
-                writeError(request, response, 401, "Token JWT invalide ou expiré");
+                writeError(request, response, 401, "Token invalide");
                 return false;
             }
+        } catch (ExpiredJwtException e) {
+            writeError(request, response, 401, "Session expirée");
+            return false;
         } catch (JwtException | IllegalArgumentException e) {
             log.warn("Token JWT invalide : {}", e.getMessage());
-            writeError(request, response, 401, "Token JWT invalide ou expiré");
+            writeError(request, response, 401, "Token invalide");
             return false;
         }
 
@@ -117,8 +124,12 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private void writeError(HttpServletRequest request, HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(new ApiError(status, message)));
+        HttpStatus httpStatus = HttpStatus.valueOf(status);
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(httpStatus, message);
+        body.setTitle(httpStatus.getReasonPhrase());
+        body.setType(URI.create("https://skillmatch.local/errors/" + httpStatus.name().toLowerCase().replace('_', '-')));
+        objectMapper.writeValue(response.getWriter(), body);
     }
 }

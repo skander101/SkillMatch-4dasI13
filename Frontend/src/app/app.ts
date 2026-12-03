@@ -108,6 +108,13 @@ export class App implements OnInit, OnDestroy {
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.lu).length);
   private notifPollTimer?: number;
   private navMessageTimer?: number;
+  private readonly onSessionExpired = (): void => {
+    this.logout();
+    this.page.set('accueil');
+    location.hash = 'accueil';
+    this.openAuth('connexion');
+    this.infoMessage.set('Votre session a expiré. Veuillez vous reconnecter.');
+  };
   readonly searchTerm = signal('');
   readonly rechercheOffres = signal('');
   readonly offreSort = signal('dateExpiration');
@@ -170,6 +177,7 @@ export class App implements OnInit, OnDestroy {
   readonly avisSuccess = signal('');
 
   ngOnInit(): void {
+    window.addEventListener('skillmatch:session-expired', this.onSessionExpired);
     this.loadEntreprises();
     if (this.isLoggedIn()) {
       this.loadNotifications();
@@ -186,6 +194,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('skillmatch:session-expired', this.onSessionExpired);
     if (this.notifPollTimer) {
       clearInterval(this.notifPollTimer);
     }

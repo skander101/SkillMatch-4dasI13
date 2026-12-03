@@ -55,7 +55,7 @@ public class JwtVerifier {
         try {
 
             // Vérifie la signature du token avec la clé secrète.
-            Claims claims = Jwts.parser().verifyWith(key).build()
+            Claims claims = Jwts.parser().clockSkewSeconds(60).verifyWith(key).build()
 
                 // Lit les informations du token et vérifie son expiration.
                 .parseSignedClaims(authorization.substring(7)).getPayload();
@@ -76,7 +76,7 @@ public class JwtVerifier {
                 || role == null || !Set.of("ADMIN", "RECRUTEUR", "CANDIDAT").contains(role))
 
                 // Retourne une erreur 401 si les informations sont invalides.
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Claims JWT incomplets ou rôle invalide");
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
 
 
             // ========== RETOUR DU JWT VÉRIFIÉ ==========
@@ -88,10 +88,14 @@ public class JwtVerifier {
             // ========== GESTION DES ERREURS ==========
 
             // Intercepte les erreurs de JWT ou de données invalides.
+        } catch (ExpiredJwtException exception) {
+
+            // Retourne une erreur 401 si le JWT a expiré.
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
         } catch (JwtException | IllegalArgumentException exception) {
 
-            // Retourne une erreur 401 si le JWT est invalide ou expiré.
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "JWT invalide ou expiré");
+            // Retourne une erreur 401 si le JWT est invalide.
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
         }
     }
 }

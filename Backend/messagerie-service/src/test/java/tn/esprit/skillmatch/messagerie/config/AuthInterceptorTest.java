@@ -92,7 +92,27 @@ class AuthInterceptorTest {
 
         assertFalse(result);
         verify(response).setStatus(401);
-        assertTrue(responseWriter.toString().contains("Token JWT invalide ou expiré"));
+        assertTrue(responseWriter.toString().contains("Token invalide"));
+    }
+
+    @Test
+    @DisplayName("Token JWT expiré → 401 Session expirée")
+    void expiredToken_returns401() throws Exception {
+        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+        String token = Jwts.builder()
+                .subject("candidat@test.com")
+                .claim("role", "CANDIDAT")
+                .issuedAt(new Date(System.currentTimeMillis() - 7200_000))
+                .expiration(new Date(System.currentTimeMillis() - 120_000))
+                .signWith(key)
+                .compact();
+        when(request.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer " + token);
+
+        boolean result = interceptor.preHandle(request, response, new Object());
+
+        assertFalse(result);
+        verify(response).setStatus(401);
+        assertTrue(responseWriter.toString().contains("Session expirée"));
     }
 
     @Test

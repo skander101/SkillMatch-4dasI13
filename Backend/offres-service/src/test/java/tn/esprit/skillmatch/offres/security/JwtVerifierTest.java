@@ -26,8 +26,18 @@ class JwtVerifierTest {
 
     @Test
     void refuseSignatureFausseEtExpirationPassee() {
-        refuse(token("ADMIN", Instant.now().plusSeconds(120), "test@example.invalid", UUID.randomUUID().toString()));
-        refuse(token("ADMIN", Instant.now().minusSeconds(60), "test@example.invalid", secret));
+        ResponseStatusException signature = assertThrows(ResponseStatusException.class,
+                () -> verifier.verifier(token("ADMIN", Instant.now().plusSeconds(120), "test@example.invalid", UUID.randomUUID().toString())));
+        assertEquals("Token invalide", signature.getReason());
+        ResponseStatusException expiration = assertThrows(ResponseStatusException.class,
+                () -> verifier.verifier(token("ADMIN", Instant.now().minusSeconds(120), "test@example.invalid", secret)));
+        assertEquals("Session expirée", expiration.getReason());
+    }
+
+    @Test
+    void tolereUneHorlogeDecaleeDeSoixanteSecondes() {
+        var claims = verifier.verifier(token("ADMIN", Instant.now().minusSeconds(30), "test@example.invalid", secret));
+        assertEquals("test@example.invalid", claims.getSubject());
     }
 
     @Test

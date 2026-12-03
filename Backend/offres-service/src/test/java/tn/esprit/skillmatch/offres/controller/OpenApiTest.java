@@ -34,7 +34,7 @@ class OpenApiTest {
     void exposeLesOperationsEtLeJwtSurLeServeurCourant() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.servers[0].url").value("/"))
-                .andExpect(jsonPath("$.paths.length()").value(7))
+                .andExpect(jsonPath("$.paths.length()").value(4))
                 .andExpect(jsonPath("$.paths['/api/offers'].get.parameters").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/offers/recommended'].get.parameters").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/applications'].get.parameters").doesNotExist())

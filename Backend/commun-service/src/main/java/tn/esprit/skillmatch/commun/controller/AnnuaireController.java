@@ -1,5 +1,6 @@
 package tn.esprit.skillmatch.commun.controller;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
@@ -146,16 +147,18 @@ public class AnnuaireController {
         String email;
         try {
             email = jwtService.extractEmail(token);
+        } catch (ExpiredJwtException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
         } catch (JwtException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
         }
 
         if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
         }
 
         return utilisateurRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token JWT invalide ou expiré"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide"));
     }
 
     private Role parseRole(String role) {

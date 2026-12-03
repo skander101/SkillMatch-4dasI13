@@ -2,18 +2,21 @@ package tn.esprit.skillmatch.alertes.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 import tn.esprit.skillmatch.alertes.client.CommunClient;
-import tn.esprit.skillmatch.alertes.exception.ApiError;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -50,8 +53,11 @@ public class CandidatInterceptor implements HandlerInterceptor {
         Claims claims;
         try {
             claims = jwtService.parseClaims(authorization.substring(7));
+        } catch (ExpiredJwtException exception) {
+            writeError(response, 401, "Session expirée");
+            return false;
         } catch (JwtException | IllegalArgumentException exception) {
-            writeError(response, 401, "Token JWT invalide ou expiré");
+            writeError(response, 401, "Token invalide");
             return false;
         }
 
@@ -85,8 +91,12 @@ public class CandidatInterceptor implements HandlerInterceptor {
 
     private void writeError(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(new ApiError(status, message)));
+        HttpStatus httpStatus = HttpStatus.valueOf(status);
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(httpStatus, message);
+        body.setTitle(httpStatus.getReasonPhrase());
+        body.setType(URI.create("https://skillmatch.local/errors/" + httpStatus.name().toLowerCase().replace('_', '-')));
+        objectMapper.writeValue(response.getWriter(), body);
     }
 }
