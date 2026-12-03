@@ -64,6 +64,32 @@ class AuthInterceptorTest {
     }
 
     @Test
+    void superuserCanPublishAvis() {
+        UtilisateurInfo utilisateur = utilisateur("SUPERUSER");
+        when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur);
+        MockHttpServletRequest request = authorizedRequest("POST", "/api/companies/1/reviews");
+
+        assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
+        assertSame(utilisateur, request.getAttribute(AuthInterceptor.USER_ATTRIBUTE));
+    }
+
+    @Test
+    void superuserCanModerateAvis() {
+        when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("SUPERUSER"));
+        MockHttpServletRequest request = authorizedRequest("PUT", "/api/reviews/2/status");
+
+        assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
+    }
+
+    @Test
+    void superuserCanCreateEntreprise() {
+        when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("SUPERUSER"));
+        MockHttpServletRequest request = authorizedRequest("POST", "/api/companies");
+
+        assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
+    }
+
+    @Test
     void adminCanModerateAvis() {
         when(utilisateurClient.currentUser("Bearer token")).thenReturn(utilisateur("ADMIN"));
         MockHttpServletRequest request = authorizedRequest("PUT", "/api/reviews/2/status");

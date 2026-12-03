@@ -18,8 +18,8 @@ public class AuthInterceptor implements HandlerInterceptor {
     public static final String USER_ATTRIBUTE = "authenticatedUser";
 
     private static final String BEARER_PREFIX = "Bearer ";
-    private static final List<String> PUBLISH_ROLES = List.of("CANDIDAT", "RECRUTEUR");
-    private static final List<String> ADMIN_ROLES = List.of("ADMIN");
+    private static final List<String> PUBLISH_ROLES = List.of("CANDIDAT", "RECRUTEUR", "SUPERUSER");
+    private static final List<String> ADMIN_ROLES = List.of("ADMIN", "SUPERUSER");
 
     private final UtilisateurClient utilisateurClient;
 
