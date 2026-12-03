@@ -3,6 +3,9 @@ package tn.esprit.skillmatch.messagerie.controller;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
@@ -143,12 +146,17 @@ public class ConversationController {
         return ResponseEntity.ok(messageService.listByConversation(id, user));
     }
 
-    @Hidden
     @PostMapping("/{id}/messages")
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Envoyer un message", description = "Envoie un message dans une conversation. " +
             "Un Candidat ou Recruteur ne peut pas envoyer dans une conversation contenant un Admin.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Message envoyé"),
+            @ApiResponse(responseCode = "400", description = "Requête invalide"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé à cette conversation")
+    })
     public ResponseEntity<MessageResponse> sendMessage(
-            @PathVariable String id,
+            @Parameter(description = "Identifiant de la conversation") @PathVariable String id,
             @Valid @RequestBody SendMessageRequest request,
             @Parameter(hidden = true) AuthenticatedUser user) {
         MessageResponse response = messageService.send(id, request, user);

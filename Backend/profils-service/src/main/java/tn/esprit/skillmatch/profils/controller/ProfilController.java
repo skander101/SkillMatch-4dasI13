@@ -1,6 +1,10 @@
 package tn.esprit.skillmatch.profils.controller;
 
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -63,16 +67,27 @@ public class ProfilController {
         return profilService.listerProfils();
     }
 
-    @Hidden
     @GetMapping("/cvs")
-    public List<CVResponse> tousLesCVs(@RequestAttribute("role") String role) {
+    @Operation(summary = "Lister tous les CVs (admin/recruteur)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste des CVs"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé")
+    })
+    public List<CVResponse> tousLesCVs(@Parameter(hidden = true) @RequestAttribute("role") String role) {
         exigerRole(role);
         return profilService.listerCVs();
     }
 
-    @Hidden
     @DeleteMapping("/cv/{cvId}")
-    public ResponseEntity<Void> supprimerCv(@RequestAttribute("role") String role, @PathVariable Long cvId) {
+    @Operation(summary = "Supprimer un CV (admin)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "CV supprimé"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé"),
+            @ApiResponse(responseCode = "404", description = "CV introuvable")
+    })
+    public ResponseEntity<Void> supprimerCv(
+            @Parameter(hidden = true) @RequestAttribute("role") String role,
+            @Parameter(description = "Identifiant du CV") @PathVariable Long cvId) {
         exigerAdmin(role);
         profilService.supprimerCVParAdmin(cvId);
         return ResponseEntity.noContent().build();
