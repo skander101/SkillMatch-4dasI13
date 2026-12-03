@@ -111,36 +111,25 @@
   } @else if (testsView(); as vue) {
     <app-tests-frontoffice [vue]="vue" (vueChange)="testsView.set($event)" (connexion)="openAuth('connexion')" />
   } @else {
-  @if (page() === 'accueil' && !isLoggedIn()) {
-  <section class="hero" id="accueil">
-    <div class="hero-left-shape"></div>
-    <div class="hero-visual" role="img" aria-label="Deux professionnels examinent un profil de recrutement"></div>
-    <div class="wrap hero-content">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="sparkle">✦</span> Plateforme de recrutement intelligente</div>
-        <h1>Trouvez le talent idéal<br>avec <em>SkillMatch</em></h1>
-        <p>Une plateforme qui connecte les candidats qualifiés aux entreprises qui recrutent, grâce aux compétences réelles.</p>
-      </div>
-    </div>
-    <div class="wrap search-wrap">
-      <form class="search-box" (submit)="$event.preventDefault(); onSearch()">
-        <label class="search-control keyword"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input aria-label="Rechercher une offre par titre" placeholder="Quel poste recherchez-vous ?" [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)"></label>
-        <label class="search-control"><select aria-label="Trier les offres" [value]="offreSort()" (change)="offreSort.set($any($event.target).value)">
-          <option value="salaire">Salaire croissant</option><option value="salaireDesc">Salaire décroissant</option>
-          <option value="dateExpiration">Expiration la plus proche</option><option value="dateExpirationDesc">Expiration la plus lointaine</option>
-        </select></label>
-        <button type="submit" class="btn btn-search">Rechercher →</button>
-      </form>
-    </div>
-  </section>
-  <section class="features" id="fonctionnalites">
-    <div class="wrap feature-grid">
-      <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><rect x="5" y="12" width="30" height="22" rx="3"/><path d="M14 12V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4M5 22h30M18 20h4v5h-4z"/></svg></div><div><b>Des offres ciblées</b><span>Des opportunités adaptées à votre profil</span></div></div>
-      <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><path d="M6 32V18h6v14M17 32V7h6v25M28 32V13h6v19M4 34h32"/></svg></div><div><button type="button" class="feature-link" (click)="openTests('catalogue')">Tests de compétences</button><span>Évaluez et valorisez vos aptitudes</span></div></div>
-      <div class="feature"><div class="feature-ico"><svg viewBox="0 0 40 40"><rect x="8" y="7" width="24" height="28" rx="1"/><path d="M13 13h4m6 0h4m-14 7h4m6 0h4M13 27h4m6 0h4M18 35v-7h4v7"/></svg></div><div><b>Entreprises fiables</b><span>Découvrez des recruteurs sérieux</span></div></div>
-      <div class="feature clickable" role="button" tabindex="0" (click)="openAlertes('alertes')" (keydown.enter)="openAlertes('alertes')"><div class="feature-ico"><svg viewBox="0 0 40 40"><path d="M12 16a8 8 0 0 1 16 0v7l4 5H8l4-5v-7ZM17 32a3 3 0 0 0 6 0M20 8V4"/></svg></div><div><b>Alertes personnalisées</b><span>Soyez informé des nouvelles offres</span></div></div>
-    </div>
-  </section>
+  @if (page() === 'accueil') {
+    @defer (when page() === 'accueil') {
+      <app-landing
+        [role]="currentUser()?.role ?? null"
+        [loggedIn]="isLoggedIn()"
+        [entreprisesInput]="entreprises()"
+        (creerCompte)="openAuth('inscription')"
+        (voirOffres)="showOffers()"
+        (offresRecommandees)="showOffers()"
+        (passerTest)="openTests('catalogue')"
+        (publierOffre)="showOffers()"
+        (candidaturesRecues)="naviguer('candidatures')"
+        (ouvrirBackOffice)="openBackOffice()"
+        (voirEntreprise)="showAvis($event)"
+        (voirAnnuaire)="allerAnnuaire()"
+      />
+    } @placeholder {
+      <div class="wrap" style="padding:48px 32px"><p>Chargement de l’accueil…</p></div>
+    }
   }
   @if (page() === 'offres') {
     <app-offres [search]="rechercheOffres()" [sort]="offreSort()" (connexion)="openAuth('connexion')" (candidatureEnvoyee)="candidaturesVersion.set(candidaturesVersion() + 1)" (ouvrirCv)="openCv()" />
@@ -176,9 +165,6 @@
       }
     </div>
   </section>
-  @if (!isLoggedIn()) {
-  <section class="how-section" id="comment-ca-marche"><div class="wrap how-inner"><div><span class="section-overline">UN RECRUTEMENT PLUS JUSTE</span><h2>Les compétences passent en premier.</h2><p>SkillMatch rapproche candidats et recruteurs grâce aux profils, aux tests techniques et aux offres adaptées.</p></div><div class="how-items"><div><b>01</b><span>Créez votre profil</span></div><div><b>02</b><span>Validez vos compétences</span></div><div><b>03</b><span>Postulez aux bonnes offres</span></div></div></div></section>
-  }
   }
 </main>
 <footer class="footer" id="apropos"><div class="wrap footer-content"><div class="brand footer-brand"><span class="brand-dot">●</span> Skill<span>Match</span></div><p>On recrute sur les compétences, pas sur le CV.</p><small>SkillMatch · Des talents, des rencontres, des opportunités</small></div></footer>

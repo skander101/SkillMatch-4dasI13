@@ -1,0 +1,348 @@
+<div class="landing">
+  <!-- 1. HERO -->
+  <section class="lp-hero" id="accueil">
+    <div class="lp-hero-bg" aria-hidden="true"></div>
+    <div class="wrap lp-hero-grid">
+      <div class="lp-hero-copy">
+        <span class="eyebrow"><span class="sparkle" aria-hidden="true">✦</span> Plateforme de recrutement par compétences</span>
+        <h1>On recrute sur les <em>compétences</em>, pas sur le CV.</h1>
+        <p class="lp-hero-sub">
+          La plateforme de recrutement fondée sur les compétences vérifiées : passez des tests techniques,
+          obtenez des badges et connectez-vous aux entreprises qui valorisent votre savoir-faire réel.
+        </p>
+        <div class="lp-cta-row">
+          @if (!loggedIn) {
+            <button type="button" class="btn lp-btn-primary" (click)="creerCompte.emit()">Créer mon compte</button>
+            <button type="button" class="btn lp-btn-ghost" (click)="voirOffres.emit()">Voir les offres</button>
+          } @else if (role === 'CANDIDAT') {
+            <button type="button" class="btn lp-btn-primary" (click)="offresRecommandees.emit()">Mes offres recommandées</button>
+            <button type="button" class="btn lp-btn-ghost" (click)="passerTest.emit()">Passer un test</button>
+          } @else if (role === 'RECRUTEUR') {
+            <button type="button" class="btn lp-btn-primary" (click)="publierOffre.emit()">Publier une offre</button>
+            <button type="button" class="btn lp-btn-ghost" (click)="candidaturesRecues.emit()">Mes candidatures reçues</button>
+          } @else {
+            <button type="button" class="btn lp-btn-primary" (click)="ouvrirBackOffice.emit()">Ouvrir le back-office</button>
+            <button type="button" class="btn lp-btn-ghost" (click)="voirOffres.emit()">Voir les offres</button>
+          }
+        </div>
+      </div>
+
+      <div class="lp-hero-media">
+        @if (!hasImgError('hero')) {
+          <img
+            src="/assets/hero-equipe.webp"
+            alt="Deux professionnels souriants devant un ordinateur portable"
+            width="750"
+            height="295"
+            fetchpriority="high"
+            (error)="onImgError('hero')"
+          />
+        } @else {
+          <div class="lp-fallback-hero" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><circle cx="24" cy="22" r="9"/><path d="M8 50c0-9 7-15 16-15s16 6 16 15"/><circle cx="44" cy="24" r="7"/><path d="M38 48c1-7 6-11 13-11 6 0 10 4 10 11"/></svg>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CHIFFRES CLÉS -->
+  @if (hasStats()) {
+    <section class="lp-stats reveal" aria-label="Chiffres clés de la plateforme">
+      <div class="wrap lp-stats-grid">
+        @if (offresCount() !== null) {
+          <div class="lp-stat-item">
+            <strong>{{ animOffres() }}</strong>
+            <span>Offres publiées</span>
+          </div>
+        }
+        @if (entreprisesCount() !== null) {
+          <div class="lp-stat-item">
+            <strong>{{ animEntreprises() }}</strong>
+            <span>Entreprises inscrites</span>
+          </div>
+        }
+        @if (testsCount() !== null) {
+          <div class="lp-stat-item">
+            <strong>{{ animTests() }}</strong>
+            <span>Tests disponibles</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 3. COMMENT ÇA MARCHE (CANDIDAT + HISTOIRE DE LINA) -->
+  <section class="lp-section reveal" id="comment-ca-marche">
+    <div class="wrap">
+      <div class="lp-head">
+        <span class="section-overline">PARCOURS CANDIDAT</span>
+        <h2>Comment ça marche en 3 étapes</h2>
+        <p>Montrez ce que vous savez faire, même sans parcours académique classique.</p>
+      </div>
+
+      <div class="lp-steps-grid">
+        <article class="lp-step-card">
+          <div class="lp-step-num">01</div>
+          <div class="lp-step-img">
+            @if (!hasImgError('step-profil')) {
+              <img src="/assets/step-profil.svg" alt="Création du profil candidat" width="120" height="120" loading="lazy" (error)="onImgError('step-profil')" />
+            } @else {
+              <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></div>
+            }
+          </div>
+          <h3>Créez votre profil</h3>
+          <p>Indiquez vos compétences clés (Java, SQL, Angular…) et importez jusqu’à 3 CV ciblés.</p>
+        </article>
+
+        <article class="lp-step-card">
+          <div class="lp-step-num">02</div>
+          <div class="lp-step-img">
+            @if (!hasImgError('step-test')) {
+              <img src="/assets/step-test.svg" alt="Passage de test technique et obtention d'un badge" width="120" height="120" loading="lazy" (error)="onImgError('step-test')" />
+            } @else {
+              <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+            }
+          </div>
+          <h3>Passez un test et obtenez un badge</h3>
+          <p>Validez votre niveau technique avec nos tests chronométrés et débloquez votre badge vérifié.</p>
+        </article>
+
+        <article class="lp-step-card">
+          <div class="lp-step-num">03</div>
+          <div class="lp-step-img">
+            @if (!hasImgError('step-postuler')) {
+              <img src="/assets/step-postuler.svg" alt="Candidature et suivi d'entretien" width="120" height="120" loading="lazy" (error)="onImgError('step-postuler')" />
+            } @else {
+              <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+            }
+          </div>
+          <h3>Postulez aux bonnes offres</h3>
+          <p>Recevez des alertes sur mesure, candidatez avec votre CV choisi et suivez votre entretien en temps réel.</p>
+        </article>
+      </div>
+
+      <aside class="lp-story" aria-label="Exemple concret : le parcours de Lina">
+        <span class="lp-story-badge">EXEMPLE CONCRET</span>
+        <div>
+          <h3>Le parcours de Lina : de la maîtrise technique à l’entretien</h3>
+          <p>
+            Lina maîtrise <strong>Java</strong> et <strong>SQL</strong> mais n’a pas de diplôme prestigieux.
+            Sur SkillMatch, elle passe le test <em>« Java backend »</em>, obtient son badge vérifié,
+            reçoit une alerte pour un poste correspondant, postule en un clic et décroche son entretien.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. POURQUOI SKILLMATCH -->
+  <section class="lp-section lp-alt reveal" id="pourquoi-skillmatch">
+    <div class="wrap">
+      <div class="lp-head">
+        <span class="section-overline">POURQUOI SKILLMATCH</span>
+        <h2>Une plateforme pensée pour la compétence réelle</h2>
+      </div>
+
+      <div class="lp-why-grid">
+        <article class="lp-why-card">
+          <div class="lp-why-visual">
+            @if (!hasImgError('competences')) {
+              <img src="/assets/competences.svg" alt="Tests techniques et badges" width="88" height="88" loading="lazy" (error)="onImgError('competences')" />
+            } @else {
+              <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.2 2 7L12 16l-6.5 4.2 2-7L2 9h7z"/></svg></div>
+            }
+          </div>
+          <h3>Tests techniques et badges</h3>
+          <p>Prouvez votre niveau sur des cas concrets et affichez vos réussites directement auprès des recruteurs.</p>
+        </article>
+
+        <article class="lp-why-card">
+          <div class="lp-why-visual">
+            <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9h.01M15 15h.01"/></svg></div>
+          </div>
+          <h3>Recommandations selon compétences</h3>
+          <p>Un matching transparent qui met en avant les offres alignées avec vos compétences validées.</p>
+        </article>
+
+        <article class="lp-why-card">
+          <div class="lp-why-visual">
+            <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
+          </div>
+          <h3>Alertes et favoris</h3>
+          <p>Sauvegardez vos offres favorites et soyez averti dès qu’une nouvelle opportunité correspond à vos critères.</p>
+        </article>
+
+        <article class="lp-why-card">
+          <div class="lp-why-visual">
+            @if (!hasImgError('messagerie')) {
+              <img src="/assets/messagerie.svg" alt="Messagerie liée aux candidatures" width="88" height="88" loading="lazy" (error)="onImgError('messagerie')" />
+            } @else {
+              <div class="lp-fallback-circle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></div>
+            }
+          </div>
+          <h3>Messagerie liée aux candidatures</h3>
+          <p>Échangez directement avec les recruteurs et recevez les notifications d’étape sans quitter la plateforme.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. SECTION RECRUTEURS -->
+  <section class="lp-section reveal" id="espace-recruteurs">
+    <div class="wrap lp-recruiter-grid">
+      <div class="lp-recruiter-media">
+        @if (!hasImgError('recruteur')) {
+          <img src="/assets/recruteur.svg" alt="Interface recruteur SkillMatch" width="360" height="260" loading="lazy" (error)="onImgError('recruteur')" />
+        } @else {
+          <div class="lp-fallback-circle lp-fallback-lg" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+        }
+      </div>
+      <div class="lp-recruiter-copy">
+        <span class="section-overline">POUR LES RECRUTEURS</span>
+        <h2>Identifiez les meilleurs profils dès la première lecture</h2>
+        <ul class="lp-recruiter-list">
+          <li><strong>Publiez une offre ciblée</strong> avec les compétences attendues et un test technique optionnel.</li>
+          <li><strong>Repérez les candidats qualifiés</strong> grâce aux scores et badges vérifiés.</li>
+          <li><strong>Présélectionnez en un clic</strong> et notez les dossiers avec votre équipe.</li>
+          <li><strong>Planifiez un entretien</strong> : le candidat est notifié automatiquement avec la date et l’heure.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. DERNIÈRES OFFRES -->
+  <section class="lp-section lp-alt reveal" id="dernieres-offres">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <span class="section-overline">OPPORTUNITÉS RÉCENTES</span>
+          <h2>Dernières offres publiées</h2>
+        </div>
+        <button type="button" class="btn btn-outline" (click)="voirOffres.emit()">Voir toutes les offres</button>
+      </div>
+
+      @if (offresLoading()) {
+        <div class="lp-cards-grid" aria-label="Chargement des offres">
+          @for (s of [1, 2, 3]; track s) {
+            <div class="lp-skeleton-card" aria-hidden="true">
+              <div class="sk-line sk-short"></div>
+              <div class="sk-line sk-title"></div>
+              <div class="sk-line"></div>
+              <div class="sk-line sk-short"></div>
+            </div>
+          }
+        </div>
+      } @else if (offresError()) {
+        <div class="no-results">
+          <b>{{ offresError() }}</b>
+          <button type="button" class="btn btn-solid" (click)="voirOffres.emit()">Voir les offres</button>
+        </div>
+      } @else if (dernieresOffres().length > 0) {
+        <div class="lp-cards-grid">
+          @for (offre of dernieresOffres(); track offre.id) {
+            <article class="job-card lp-offer-card">
+              <div class="job-head">
+                <span class="offre-badge">{{ offre.contrat }}</span>
+                @if (offre.salaire) { <span class="lp-salary">{{ offre.salaire }} DT</span> }
+              </div>
+              <h3>{{ offre.titre }}</h3>
+              <p class="lp-offer-meta">{{ offre.nomEntreprise || 'Entreprise partenaire' }} · {{ offre.localisation || 'Tunisie' }}</p>
+              <div class="lp-tags">
+                @for (comp of (offre.competences || []).slice(0, 3); track comp) {
+                  <span class="lp-tag">{{ comp }}</span>
+                }
+              </div>
+              <button type="button" class="see-job" (click)="voirOffres.emit()">Consulter l’offre →</button>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="no-results">
+          <b>Aucune offre publiée pour le moment.</b>
+          <span>Revenez très vite ou créez une alerte personnalisée.</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- 7. ENTREPRISES À LA UNE -->
+  @if (entreprisesUne().length > 0) {
+    <section class="lp-section reveal" id="entreprises-une">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-overline">ENTREPRISES À LA UNE</span>
+            <h2>Elles recrutent sur les compétences</h2>
+          </div>
+          <button type="button" class="btn btn-outline" (click)="voirAnnuaire.emit()">Voir l’annuaire</button>
+        </div>
+        <div class="lp-cards-grid">
+          @for (ent of entreprisesUne(); track ent.id) {
+            <article class="job-card lp-company-card">
+              <div class="job-head">
+                <span class="lp-company-avatar" aria-hidden="true">{{ ent.nom.charAt(0) }}</span>
+                @if (ent.noteMoyenne > 0) {
+                  <span class="rating-badge">★ {{ formatNote(ent.noteMoyenne) }}/5</span>
+                }
+              </div>
+              <h3>{{ ent.nom }}</h3>
+              <p class="lp-offer-meta">{{ ent.secteur }} · {{ ent.ville }}</p>
+              <button type="button" class="see-job" (click)="voirEntreprise.emit(ent)">Voir l’entreprise →</button>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 8. AVIS RÉCENTS (FACULTATIF) -->
+  @if (avisRecents().length > 0) {
+    <section class="lp-section lp-alt reveal" id="avis-recents">
+      <div class="wrap">
+        <div class="lp-head">
+          <span class="section-overline">AVIS VÉRIFIÉS</span>
+          <h2>Ce qu’en pensent les candidats</h2>
+        </div>
+        <div class="lp-cards-grid">
+          @for (avis of avisRecents(); track avis.id) {
+            <article class="job-card">
+              <div class="job-head">
+                <b>{{ avis.entrepriseNom }}</b>
+                <span class="rating-badge">★ {{ avis.note }}/5</span>
+              </div>
+              <p>{{ avis.commentaire }}</p>
+              <small class="lp-offer-meta">{{ avis.nomUtilisateur }} · {{ avis.dateCreation | date:'dd/MM/yyyy' }}</small>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 9. BANDEAU FINAL CTA -->
+  <section class="lp-final-cta reveal" aria-label="Appel à l'action final">
+    @if (!hasImgError('cta-fond')) {
+      <img class="lp-cta-bg" src="/assets/cta-fond.webp" alt="" width="1440" height="360" loading="lazy" (error)="onImgError('cta-fond')" />
+    }
+    <div class="wrap lp-final-inner">
+      <h2>Prêt à être recruté sur vos compétences ?</h2>
+      <p>Rejoignez SkillMatch et transformez votre savoir-faire technique en opportunités concrètes.</p>
+      <div class="lp-cta-row lp-cta-center">
+        @if (!loggedIn) {
+          <button type="button" class="btn lp-btn-primary" (click)="creerCompte.emit()">Créer mon compte</button>
+          <button type="button" class="btn lp-btn-ghost" (click)="voirOffres.emit()">Voir les offres</button>
+        } @else if (role === 'CANDIDAT') {
+          <button type="button" class="btn lp-btn-primary" (click)="offresRecommandees.emit()">Mes offres recommandées</button>
+          <button type="button" class="btn lp-btn-ghost" (click)="passerTest.emit()">Passer un test</button>
+        } @else if (role === 'RECRUTEUR') {
+          <button type="button" class="btn lp-btn-primary" (click)="publierOffre.emit()">Publier une offre</button>
+          <button type="button" class="btn lp-btn-ghost" (click)="candidaturesRecues.emit()">Mes candidatures reçues</button>
+        } @else {
+          <button type="button" class="btn lp-btn-primary" (click)="ouvrirBackOffice.emit()">Ouvrir le back-office</button>
+          <button type="button" class="btn lp-btn-ghost" (click)="voirOffres.emit()">Voir les offres</button>
+        }
+      </div>
+    </div>
+  </section>
+</div>

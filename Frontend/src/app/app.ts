@@ -17,6 +17,7 @@ import { AlertesService } from './alertes/alertes.service';
 import { AlertesView, FrontofficeAlertes, OffreResume } from './alertes/frontoffice-alertes';
 import { OffreService } from './offres/offre.service';
 import { MessagerieComponent } from './messagerie/messagerie';
+import { Landing } from './landing/landing';
 
 interface NavService {
   id: string;
@@ -28,7 +29,7 @@ interface NavService {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests, FrontofficeAlertes, MessagerieComponent],
+  imports: [CommonModule, FormsModule, BackOffice, Offres, Candidatures, ProfilPage, CvPage, FrontofficeTests, FrontofficeAlertes, MessagerieComponent, Landing],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -203,7 +204,7 @@ export class App implements OnInit, OnDestroy {
   lirePage(): void {
     const page = location.hash.slice(1);
     if (page === 'offres' || page === 'candidatures' || page === 'accueil') {
-      this.page.set(this.isLoggedIn() && page === 'accueil' ? 'offres' : page);
+      this.page.set(page);
     }
     this.activeSection.set(page === 'apropos' ? 'apropos' : page === 'entreprises' ? 'entreprises' : null);
     this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false);
@@ -402,12 +403,18 @@ export class App implements OnInit, OnDestroy {
     window.scrollTo(0, 0);
   }
   openHome(): void {
+    this.page.set('accueil');
+    location.hash = 'accueil';
     this.alertesView.set(null);
     this.testsView.set(null);
     this.messagerieOpen.set(false);
     this.activeSection.set(null);
     this.closeNav(); this.mobileNavOpen.set(false); this.mobileSection.set(null); this.userMenuOpen.set(false); this.notificationsOpen.set(false);
     window.scrollTo(0, 0);
+  }
+
+  allerAnnuaire(): void {
+    document.getElementById('entreprises')?.scrollIntoView({ behavior: 'smooth' });
   }
   private onAlertesAction(label: string): void {
     if (label === 'Sauvegarder une offre') {
