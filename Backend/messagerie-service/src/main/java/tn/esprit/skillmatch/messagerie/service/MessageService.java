@@ -3,6 +3,8 @@ package tn.esprit.skillmatch.messagerie.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.config.UserClient;
@@ -118,17 +120,17 @@ public class MessageService {
         Message saved = messageRepository.save(message);
         conversation.setDernierMessageAt(now);
 
-        eventPublisher.publish(
-                saved.getId(),
-                conversationId,
-                user.id(),
-                conversation.getParticipantIds(),
-                saved.getContenu(),
-                now
-        );
-
         Map<Long, UserClient.UserProfile> usersMap = resolveSenders(List.of(user.id()), user);
+        UserClient.UserProfile senderProfile = usersMap.get(user.id());
+        String senderName = senderProfile != null && senderProfile.nom() != null && !senderProfile.nom().isBlank()
+                ? senderProfile.nom()
+                : "Quelqu'un";
+        List<Long> recipientIds = conversation.getParticipantIds().stream()
+                .filter(participantId -> !participantId.equals(user.id()))
+                .toList();
         MessageResponse response = toResponse(saved, usersMap);
+        publishAfterCommit(saved.getId(), conversationId, user.id(), senderName, recipientIds,
+                saved.getContenu(), conversation.estGroupe(), conversation.getNomGroupe(), now);
         if (messageStreamService != null) {
             messageStreamService.broadcastAfterCommit(conversation.getParticipantIds(), response);
         }
@@ -231,6 +233,27 @@ public class MessageService {
         Message saved = messageRepository.save(message);
         Map<Long, UserClient.UserProfile> usersMap = resolveSenders(List.of(saved.getSenderId()), user);
         return toResponse(saved, usersMap);
+    }
+
+    private void publishAfterCommit(String messageId, String conversationId, Long senderId, String senderName,
+                                    List<Long> recipientIds, String contenu, boolean isGroup,
+                                    String conversationTitle, LocalDateTime sentAt) {
+        Runnable publish = () -> eventPublisher.publish(messageId, conversationId, senderId, senderName,
+                recipientIds, contenu, isGroup, conversationTitle, sentAt);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        publish.run();
+                    } catch (Exception ignored) {
+                        // Une panne RabbitMQ ne doit jamais impacter l'envoi du message.
+                    }
+                }
+            });
+        } else {
+            publish.run();
+        }
     }
 
     private Map<Long, UserClient.UserProfile> resolveSenders(java.util.Collection<Long> ids, AuthenticatedUser user) {

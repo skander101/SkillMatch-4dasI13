@@ -26,6 +26,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -78,7 +79,8 @@ class MessageServiceTest {
         assertEquals(1L, response.senderId());
         assertEquals("conv-1", response.conversationId());
         assertFalse(response.lu());
-        verify(eventPublisher).publish(anyString(), eq("conv-1"), eq(1L), eq(List.of(1L, 2L)), eq("Bonjour"), any(LocalDateTime.class));
+        verify(eventPublisher).publish(anyString(), eq("conv-1"), eq(1L), eq("Quelqu'un"), eq(List.of(2L)),
+                eq("Bonjour"), eq(false), isNull(), any(LocalDateTime.class));
         verify(messageStreamService).broadcastAfterCommit(eq(List.of(1L, 2L)), any(MessageResponse.class));
     }
 
