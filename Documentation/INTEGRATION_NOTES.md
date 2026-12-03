@@ -118,6 +118,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 6dc0410 feat(alertes): migrate to PostgreSQL
 - 83f3a24 feat(commun): store notifications in MongoDB
 - 97cf091 docs: document polyglot persistence
+- 29eaffe fix(auth): consistent JWT secret across services and 401 handling
 
 ## Persistance polyglotte (2026-12-03)
 
