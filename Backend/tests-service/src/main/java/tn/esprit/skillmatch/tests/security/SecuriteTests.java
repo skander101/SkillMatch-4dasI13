@@ -26,6 +26,7 @@ class SecuriteTests {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/internal/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tests/*/submit").hasAnyRole("CANDIDAT", "SUPERUSER")
                         .requestMatchers(HttpMethod.GET, "/api/results/me").hasAnyRole("CANDIDAT", "SUPERUSER")
                         .requestMatchers(HttpMethod.GET, "/api/tests/*/results", "/api/tests/*/definition").hasAnyRole("ADMIN", "SUPERUSER")

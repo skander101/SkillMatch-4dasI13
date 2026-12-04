@@ -15,4 +15,8 @@ public interface ResultatTestRepository extends JpaRepository<ResultatTest, Long
     List<ResultatTest> findByTest_IdOrderByDateDescIdDesc(Long testId);
 
     boolean existsByTest_Id(Long testId);
+
+    long countByCandidatId(Long candidatId);
+
+    long deleteByCandidatId(Long candidatId);
 }
