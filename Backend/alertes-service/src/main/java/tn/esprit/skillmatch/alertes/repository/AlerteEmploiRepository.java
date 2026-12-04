@@ -16,4 +16,8 @@ public interface AlerteEmploiRepository extends JpaRepository<AlerteEmploi, Long
     List<AlerteEmploi> findByActiveTrue();
 
     long countByUserIdAndActiveTrue(Long userId);
+
+    long countByUserId(Long userId);
+
+    long deleteByUserId(Long userId);
 }

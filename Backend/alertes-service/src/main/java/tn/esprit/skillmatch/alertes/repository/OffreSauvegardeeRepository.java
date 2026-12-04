@@ -12,4 +12,8 @@ public interface OffreSauvegardeeRepository extends JpaRepository<OffreSauvegard
     List<OffreSauvegardee> findAllByOrderByDateDesc();
 
     boolean existsByUserIdAndOfferId(Long userId, Long offerId);
+
+    long countByUserId(Long userId);
+
+    long deleteByUserId(Long userId);
 }
