@@ -13,4 +13,8 @@ public interface NotificationRepository extends MongoRepository<Notification, St
     List<Notification> findByUserIdAndLuFalse(Long userId);
 
     Optional<Notification> findFirstByUserIdAndLienAndLuFalseOrderByDateDesc(Long userId, String lien);
+
+    long countByUserId(Long userId);
+
+    long deleteByUserId(Long userId);
 }
