@@ -17,4 +17,6 @@ public interface AvisEntrepriseRepository extends JpaRepository<AvisEntreprise, 
     List<AvisEntreprise> findByStatutOrderByDateCreationDesc(StatutModeration statut);
 
     List<AvisEntreprise> findByUtilisateurId(Long utilisateurId);
+
+    List<AvisEntreprise> findByEntreprise_Id(Long entrepriseId);
 }
