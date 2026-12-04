@@ -29,14 +29,14 @@ class SwaggerTesterSeederTest {
     void seedCreatesSuperuserWithBcryptPasswordWhenAbsent() {
         when(utilisateurRepository.findByEmail("tester@swagger.tn")).thenReturn(Optional.empty());
         SwaggerTesterSeeder seeder = new SwaggerTesterSeeder(
-                utilisateurRepository, passwordEncoder, "tester@swagger.tn", "111111");
+                utilisateurRepository, passwordEncoder, "tester@swagger.tn", "Tester", "111111");
 
         seeder.seed();
 
         ArgumentCaptor<Utilisateur> captor = ArgumentCaptor.forClass(Utilisateur.class);
         verify(utilisateurRepository).save(captor.capture());
         Utilisateur saved = captor.getValue();
-        assertEquals("Swagger Tester", saved.getNom());
+        assertEquals("Tester", saved.getNom());
         assertEquals("tester@swagger.tn", saved.getEmail());
         assertEquals(Role.SUPERUSER, saved.getRole());
         assertTrue(saved.isActive());
@@ -48,11 +48,11 @@ class SwaggerTesterSeederTest {
     @Test
     void seedIsIdempotentWhenAlreadySuperuserAndActive() {
         Utilisateur existing = new Utilisateur(
-                "Swagger Tester", "tester@swagger.tn", passwordEncoder.encode("111111"), Role.SUPERUSER);
+                "Tester", "tester@swagger.tn", passwordEncoder.encode("111111"), Role.SUPERUSER);
         existing.setActive(true);
         when(utilisateurRepository.findByEmail("tester@swagger.tn")).thenReturn(Optional.of(existing));
         SwaggerTesterSeeder seeder = new SwaggerTesterSeeder(
-                utilisateurRepository, passwordEncoder, "tester@swagger.tn", "111111");
+                utilisateurRepository, passwordEncoder, "tester@swagger.tn", "Tester", "111111");
 
         seeder.seed();
 
@@ -62,11 +62,11 @@ class SwaggerTesterSeederTest {
     @Test
     void seedRepairsRoleActiveAndPasswordWhenDegraded() {
         Utilisateur existing = new Utilisateur(
-                "Swagger Tester", "tester@swagger.tn", "old-hash", Role.CANDIDAT);
+                "Tester", "tester@swagger.tn", "old-hash", Role.CANDIDAT);
         existing.setActive(false);
         when(utilisateurRepository.findByEmail("tester@swagger.tn")).thenReturn(Optional.of(existing));
         SwaggerTesterSeeder seeder = new SwaggerTesterSeeder(
-                utilisateurRepository, passwordEncoder, "tester@swagger.tn", "111111");
+                utilisateurRepository, passwordEncoder, "tester@swagger.tn", "Tester", "111111");
 
         seeder.seed();
 

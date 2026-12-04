@@ -21,22 +21,23 @@ import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
 public class SwaggerTesterSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SwaggerTesterSeeder.class);
-    private static final String DEFAULT_NOM = "Swagger Tester";
-
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
     private final String email;
+    private final String nom;
     private final String password;
 
     public SwaggerTesterSeeder(
             UtilisateurRepository utilisateurRepository,
             PasswordEncoder passwordEncoder,
             @Value("${swagger.tester.email:tester@swagger.tn}") String email,
+            @Value("${swagger.tester.nom:Tester}") String nom,
             @Value("${swagger.tester.password:111111}") String password
     ) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
         this.email = email;
+        this.nom = nom;
         this.password = password;
     }
 
@@ -58,7 +59,7 @@ public class SwaggerTesterSeeder implements ApplicationRunner {
                 },
                 () -> {
                     Utilisateur tester = new Utilisateur(
-                            DEFAULT_NOM,
+                            nom,
                             email,
                             passwordEncoder.encode(password),
                             Role.SUPERUSER

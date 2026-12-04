@@ -43,7 +43,9 @@ jwt:
 swagger:
   tester:
     enabled: ${SWAGGER_TESTER_ENABLED:true}
+    id: ${SWAGGER_TESTER_ID:66}
     email: ${SWAGGER_TESTER_EMAIL:tester@swagger.tn}
+    nom: ${SWAGGER_TESTER_NOM:Tester}
     password: ${SWAGGER_TESTER_PASSWORD:111111}
 
 eureka:

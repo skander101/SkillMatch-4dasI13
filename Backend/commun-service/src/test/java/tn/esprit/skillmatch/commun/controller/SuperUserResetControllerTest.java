@@ -30,11 +30,11 @@ class SuperUserResetControllerTest {
     @Test
     void refusesNonSuperUserRoles() {
         SuperUserResetService resetService = mock(SuperUserResetService.class);
-        SuperUserResetController controller = new SuperUserResetController(resetService);
+        SuperUserResetController controller = new SuperUserResetController(resetService, 66L);
 
         for (Role role : List.of(Role.CANDIDAT, Role.RECRUTEUR, Role.ADMIN)) {
             ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                    () -> controller.reset(true, false, currentUser(10L, role)));
+                    () -> controller.reset(true, false, null, currentUser(10L, role)));
             assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
         }
         verifyNoInteractions(resetService);
@@ -43,10 +43,10 @@ class SuperUserResetControllerTest {
     @Test
     void requiresConfirmTrue() {
         SuperUserResetService resetService = mock(SuperUserResetService.class);
-        SuperUserResetController controller = new SuperUserResetController(resetService);
+        SuperUserResetController controller = new SuperUserResetController(resetService, 66L);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> controller.reset(false, false, currentUser(10L, Role.SUPERUSER)));
+                () -> controller.reset(false, false, null, currentUser(10L, Role.SUPERUSER)));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         assertTrue(exception.getReason().contains("Ajoutez confirm=true pour confirmer"));
@@ -54,15 +54,28 @@ class SuperUserResetControllerTest {
     }
 
     @Test
-    void resetsOnlyTheCallerId() {
+    void resetsDefaultTesterIdWhenNoUserIdIsGiven() {
         SuperUserResetService resetService = mock(SuperUserResetService.class);
-        when(resetService.reset(10L, true))
-                .thenReturn(new UserDataResetReport(10L, true, List.of()));
-        SuperUserResetController controller = new SuperUserResetController(resetService);
+        when(resetService.reset(66L, true))
+                .thenReturn(new UserDataResetReport(66L, true, List.of()));
+        SuperUserResetController controller = new SuperUserResetController(resetService, 66L);
 
-        UserDataResetReport report = controller.reset(true, true, currentUser(10L, Role.SUPERUSER));
+        UserDataResetReport report = controller.reset(true, true, null, currentUser(10L, Role.SUPERUSER));
+
+        assertEquals(66L, report.userId());
+        verify(resetService).reset(66L, true);
+    }
+
+    @Test
+    void optionalUserIdOverridesTheDefault() {
+        SuperUserResetService resetService = mock(SuperUserResetService.class);
+        when(resetService.reset(10L, false))
+                .thenReturn(new UserDataResetReport(10L, false, List.of()));
+        SuperUserResetController controller = new SuperUserResetController(resetService, 66L);
+
+        UserDataResetReport report = controller.reset(true, false, 10L, currentUser(99L, Role.SUPERUSER));
 
         assertEquals(10L, report.userId());
-        verify(resetService).reset(10L, true);
+        verify(resetService).reset(10L, false);
     }
 }
