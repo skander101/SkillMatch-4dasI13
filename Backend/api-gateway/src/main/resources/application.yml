@@ -82,6 +82,10 @@ spring:
           uri: lb://commun-service
           predicates:
             - Path=/api/notifications/**
+        - id: commun-dev
+          uri: lb://commun-service
+          predicates:
+            - Path=/api/dev/**
         - id: offres
           uri: lb://offres-service
           predicates:
