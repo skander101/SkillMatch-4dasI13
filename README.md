@@ -62,6 +62,8 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 
 > **Swagger auto-auth (dev uniquement) :** en local, `api-gateway` injecte automatiquement un JWT `SUPERUSER` (`tester@swagger.tn`) pour les appels émis depuis Swagger UI sur `http://localhost:8090` (`Referer` `/webjars/swagger-ui` ou `/swagger-ui`, adresse loopback uniquement, sans `Authorization` existant ; les appels Angular `localhost:4200` et externes ne sont pas touchés). Désactiver avant toute démo ou déploiement avec `swagger.dev-auth.enabled=false` (gateway) et `swagger.tester.enabled=false` (`commun-service`, désactivés par défaut sous le profil `prod`).
 
+> **Réinitialisation des données SUPERUSER (dev uniquement) :** un compte `SUPERUSER` authentifié peut appeler `POST /api/dev/superuser/reset?confirm=true&dryRun=false` sur `http://localhost:8090`. L'endpoint supprime, dans tous les microservices, les données liées à ce compte (profil/CV, offres et candidatures, entreprise et avis, résultats de tests, alertes/favoris, conversations/messages/audits, notifications) tout en conservant la ligne `utilisateurs` (email, mot de passe, rôle). Utiliser `dryRun=true` pour obtenir les compteurs sans rien supprimer. L'endpoint n'existe que si `swagger.tester.enabled=true` (`commun-service`), et la gateway bloque toujours les routes `/internal/**` utilisées en interne.
+
 ### Persistance polyglotte
 
 | Base | Moteur | Port hôte | Conteneur Compose | Utilisée par |

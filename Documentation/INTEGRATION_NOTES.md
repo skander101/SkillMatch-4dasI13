@@ -26,6 +26,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-12-01: Kept messagerie calling `messagerie-service` directly at `http://localhost:8086` as designed in the branch; routing it through the gateway remains deferred to the API unification phase.
 - 2026-12-01: Kept the messagerie backup SQL ignore rule and the local SQLite/backup artifacts out of version control.
 - 2026-12-03: Added a DB-provisioned `SUPERUSER` role. It passes every role gate and ownership gate; candidate-only actions use its own user id unless an endpoint explicitly accepts another user id. Public registration remains limited to `CANDIDAT`/`RECRUTEUR`. A `SUPERUSER` cannot change its own role or deactivate itself, and an `ADMIN` cannot create, grant, remove, deactivate, or delete a `SUPERUSER`. The gateway has no dedicated auth filter: each downstream service still validates the JWT and accepts the new role claim.
+- 2026-12-04: Added the dev-only `POST /api/dev/superuser/reset?confirm=true&dryRun=false` endpoint in `commun-service`, orchestrated through load-balanced `DELETE /internal/users/{userId}/data` calls protected by `X-Internal-Token`; the gateway returns 404 for `/internal/**`. The purge keeps the `utilisateurs` row (login stays usable) and deletes, per service: profile + CV files, all offers owned by the user **and all applications to those offers** (no orphan applications), the owned company + its reviews, user-authored reviews (surviving companies have `noteMoyenne` recomputed from `PUBLIE` reviews only), only the user's `ResultatTest` attempts (catalogue tests are kept because they have no author field), alerts/favorites, direct conversations + groups created by the user (the user is removed from other groups), the user's messages plus related signalements/audit logs/suspensions, and notifications. `TestPassedConsumer` now ignores a 404 when the profile was already purged.
 
 ## SUPERUSER implementation checklist (temporary)
 
@@ -67,6 +68,8 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Verification log (continued)
 
+- 2026-12-04: `mvn -q test` green in all 8 backend modules (api-gateway + 7 services). Runtime E2E through the gateway on 8090 as `tester@swagger.tn`: created profile + CV, offer + application, alert + favorite, owned and non-owned companies with a published review, direct and group conversations + messages, a test attempt and a notification; `dryRun=true` returned the per-service counters and deleted nothing; the real reset returned 200, all per-user GETs became empty (`/api/applications`, `/api/alerts/me`, `/api/favorites/me`, `/api/conversations/me`, `/api/notifications`, `/api/results/me`) and the profile/owned offer/owned company became 404, while the non-owned company stayed with `noteMoyenne` recomputed to 0 and its user review removed; the account and login stayed available and a second reset was idempotent. `tests-service` initially answered 401 on `/internal/**` because the opaque-token chain ran before the token-validating controller; fixed by permitting `/internal/**` in `SecuriteTests`.
+
 - 2026-12-01: `refactor(gateway): use Eureka lb routes` — gateway tests 10/10.
 - 2026-12-01: `refactor(frontend): route messagerie through gateway` — `npm run build` OK.
 - 2026-12-01: `feat(<service>): import config server` committed for tests-service, alertes-service, api-gateway, commun-service, profils-service, entreprises-service (each with `mvn -q test` green). Messagerie-service and offres-service config import could not be committed green because pre-existing uncommitted Phase 4/5 changes break their test compilation (offres: 54 constructor errors; messagerie: 6 test failures + 1 error).
@@ -92,6 +95,14 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 8250ac1 feat(commun): SUPERUSER data reset endpoint
+- 12b4259 feat(messagerie): internal purge of a user's data
+- 2a06670 feat(tests): internal purge of a user's data
+- 651cfd3 feat(entreprises): internal purge of a user's data
+- 55e24ed feat(offres): internal purge of a user's data
+- de0f972 feat(alertes): internal purge of a user's data
+- 91bee72 feat(profils): internal purge of a user's data
+- c6b2d7c feat(gateway): block internal purge routes and route dev reset
 - 4d8d45d docs(swagger): unhide message and CV endpoints
 - ceb0d49 feat(gateway): auto-auth for local Swagger calls
 - 2fb9cd7 feat(commun): seed SUPERUSER test account for Swagger
