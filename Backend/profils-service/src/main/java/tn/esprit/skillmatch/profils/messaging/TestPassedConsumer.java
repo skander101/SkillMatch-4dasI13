@@ -1,6 +1,8 @@
 package tn.esprit.skillmatch.profils.messaging;
 
 import org.springframework.stereotype.Component;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.profils.event.EventEnvelope;
 import tn.esprit.skillmatch.profils.service.ProfilService;
 
@@ -32,7 +34,14 @@ public class TestPassedConsumer {
         Object userId = raw.get("userId");
         Object badge = raw.get("badge");
         if (userId instanceof Number number && badge instanceof String value && !value.isBlank()) {
-            profilService.ajouterBadge(number.longValue(), value);
+            try {
+                profilService.ajouterBadge(number.longValue(), value);
+            } catch (ResponseStatusException exception) {
+                if (exception.getStatusCode() == HttpStatus.NOT_FOUND) {
+                    return;
+                }
+                throw exception;
+            }
             publisher.publier(number.longValue());
         }
     }

@@ -8,4 +8,6 @@ import java.util.List;
 public interface CVRepository extends JpaRepository<CV, Long> {
 
     List<CV> findByProfilIdOrderByDateUploadDesc(Long profilId);
+
+    long deleteByProfilId(Long profilId);
 }
