@@ -10,4 +10,6 @@ public interface SuspensionEnvoiRepository extends JpaRepository<SuspensionEnvoi
     boolean existsByUserIdAndActiveTrue(Long userId);
 
     List<SuspensionEnvoi> findByUserIdAndActiveTrue(Long userId);
+
+    List<SuspensionEnvoi> findByUserId(Long userId);
 }

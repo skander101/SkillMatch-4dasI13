@@ -26,5 +26,7 @@ public interface MessageRepository extends JpaRepository<Message, String> {
 
     long countByConversationIdAndSignaleeTrue(String conversationId);
 
+    List<Message> findBySenderId(Long senderId);
+
     void deleteByConversationId(String conversationId);
 }
