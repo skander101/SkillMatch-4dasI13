@@ -82,6 +82,28 @@ class SwaggerDevAuthFilterTest {
     }
 
     @Test
+    void injectsForSwaggerRefererWithDefinitionQueryString() {
+        AtomicInteger loginCalls = new AtomicInteger();
+        String expectedJwt = jwtWithExp(Instant.now().plusSeconds(3600).getEpochSecond());
+        SwaggerDevAuthFilter filter = filterReturning(expectedJwt, loginCalls);
+
+        MockServerHttpRequest request = MockServerHttpRequest.get("/api/offers")
+                .remoteAddress(new InetSocketAddress("127.0.0.1", 54321))
+                .header(HttpHeaders.REFERER, "http://localhost:8090/webjars/swagger-ui/index.html?urls.primaryName=Profils")
+                .build();
+        MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+        AtomicReference<String> forwardedAuth = new AtomicReference<>();
+        filter.filter(exchange, ex -> {
+            forwardedAuth.set(ex.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+            return Mono.empty();
+        }).block();
+
+        assertEquals("Bearer " + expectedJwt, forwardedAuth.get());
+        assertEquals(1, loginCalls.get());
+    }
+
+    @Test
     void doesNotInjectWhenAuthorizationAlreadyPresent() {
         AtomicInteger loginCalls = new AtomicInteger();
         SwaggerDevAuthFilter filter = filterReturning("ignored", loginCalls);

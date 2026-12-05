@@ -127,6 +127,7 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     disable-swagger-default-url: true
+    persist-authorization: true
     urls:
       - name: Offres
         url: /offres/v3/api-docs
