@@ -6,23 +6,18 @@ spring:
     name: entreprises-service
 
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:entreprises_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:entreprises_db}
+    username: ${POSTGRES_USER:skillmatch}
+    password: ${POSTGRES_PASSWORD:skillmatch}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
-    defer-datasource-initialization: true
     properties:
       hibernate:
         format_sql: true
-
-  sql:
-    init:
-      mode: always
 
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}

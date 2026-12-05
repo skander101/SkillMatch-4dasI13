@@ -1,3 +1,0 @@
-ALTER TABLE avis_entreprises MODIFY COLUMN statut ENUM('APPROUVE','EN_ATTENTE','PUBLIE','REJETE') NOT NULL;
-UPDATE avis_entreprises SET statut = 'PUBLIE' WHERE statut = 'APPROUVE';
-ALTER TABLE avis_entreprises MODIFY COLUMN statut ENUM('EN_ATTENTE','PUBLIE','REJETE') NOT NULL;
