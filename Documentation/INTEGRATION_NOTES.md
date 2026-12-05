@@ -96,6 +96,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 5771348 feat(commun): use numeric Mongo notification ids
+- 4bff836 feat(offres): migrate persistence to PostgreSQL
+- 3f582cb feat(entreprises): migrate persistence to PostgreSQL
 - adc3d4f fix(swagger): persist Authorize across definitions and use one bearerAuth scheme
 - 642be04 feat(commun): default SUPERUSER reset to tester 66 without password
 - 8250ac1 feat(commun): SUPERUSER data reset endpoint
@@ -172,16 +175,16 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 29eaffe fix(auth): consistent JWT secret across services and 401 handling
 - 3e52b30 fix(swagger): use gateway server URL, bearer auth and CORS for Try it out
 
-## Persistance polyglotte (2026-12-03)
+## Persistance polyglotte (2026-12-03, mise à jour 2026-12-05)
 
-- **alertes-service -> PostgreSQL 16** (`alertes_db`) : datasource `POSTGRES_*`, driver PostgreSQL, `mots_cles` conservé en `text` + converter JSON, `compose.yaml` service `postgres` avec healthcheck `pg_isready`. Vérifié via la gateway 8090 : CRUD alertes, favoris `PUBLIEE`, événement `OfferPublished` -> `AlertMatched` -> notification.
-- **commun-service -> MongoDB 7** (`commun_notifications`) pour `notifications` et `processed_events` uniquement ; l'identité, l'authentification JWT et l'annuaire restent sur MySQL (`commun_db`, JPA). Index `notif_user_lu_date` et index unique `uk_processed_event_event_id` ; création applicative idempotente au démarrage (`MongoIndexInitializer`, désactivable par `MONGO_ENSURE_INDEXES=false`).
-- L'idempotence utilise désormais l'insertion en premier et ignore `DuplicateKeyException` (plus de lecture préalable `existsByEventId`).
-- L'API notifications expose des identifiants MongoDB `String` (frontend `NotificationItem.id` et `markAsRead` mis à jour).
-- **messagerie-service reste sur MySQL** (`messagerie_db`) : la migration MongoDB ne concerne pas la messagerie.
-- Les anciennes lignes MySQL `notifications` et `processed_events` ne sont **pas migrées** (volumes historiques faibles, <15 min non garanti) ; elles ne sont plus lues et peuvent être conservées pour audit.
-- Correction au passage : la routing key `AlertMatched` de `alertes-service` était `alert.matched`, ce qui empêchait la consommation par `commun-service` ; elle est maintenant `AlertMatched` par défaut.
-- Infrastructure : `docker compose up -d --wait postgres mongo rabbitmq` ; `scripts/start-all.sh` attend la santé des trois avant de lancer les services. Ports inchangés (gateway 8090, alertes 8085, commun 8087).
+- Allocation cible (8 DB) : PostgreSQL `offres_db` (offres), `entreprises_db` (entreprises), `alertes_db` (alertes) ; MongoDB `messagerie_db` (messagerie, **non migré**), `notifications_db` (notifications commun, **nom logique visé**), `tests_db` (tests, **non migré**) ; MySQL inchangé `commun_db` (utilisateurs/auth) et `profils_db` (profils).
+- **Fait** : `entreprises-service` -> PostgreSQL 16 (`entreprises_db`, `POSTGRES_*`, H2 PG-mode en test). Smoke gateway 8090 : liste/création entreprise, avis, modération PUBLIE, `noteMoyenne` recalculée.
+- **Fait** : `offres-service` -> PostgreSQL 16 (`offres_db`, `POSTGRES_*`, H2 PG-mode en test) en conservant JPA/règles métier. Smoke gateway 8090 : création BROUILLON + publication + liste ; tables `offres`/`candidatures` présentes.
+- **Fait** : `alertes-service` déjà sur PostgreSQL 16 (`alertes_db`) (branche existante).
+- **Fait** : `commun-service` notifications/`processed_events` sur MongoDB ; utilisateurs/auth restent MySQL/JPA. Ids notification rendus **numériques** (`Long`) via compteur atomique `$inc` `counters` (pas d'ObjectId exposé) ; `processed_events` dédupliqué par `eventId` (clé/index unique).
+- **Non fait / bloqué** : `messagerie-service` -> MongoDB et `tests-service` -> MongoDB non migrés (refactor plus large : documents + compteurs + repos/services/pagination/tentatives atomiques + adaptation tests). Split 3/3/2 non atteint.
+- Infra : `compose.yaml` + `docker/postgres/init.sql` (offres/entreprises/alertes) + `docker/mongo/init.js` (messagerie/notifications/tests). Conteneurs `sm-postgres`/`sm-mongo` (ports 5432/27017 déjà pris) réutilisés ; bases manquantes créées.
+- Données existantes non migrées ; anciens schémas MySQL conservés. Aucune modification API/JSON/enums/codes/ports/gateway/CORS/JWT/RabbitMQ/Frontend.
 
 ## Koussay update review (2026-12-03)
 
