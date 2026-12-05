@@ -5,7 +5,7 @@ import tn.esprit.skillmatch.commun.entity.Canal;
 import java.time.LocalDateTime;
 
 public record NotificationResponse(
-        String id,
+        Long id,
         Long userId,
         String type,
         String message,

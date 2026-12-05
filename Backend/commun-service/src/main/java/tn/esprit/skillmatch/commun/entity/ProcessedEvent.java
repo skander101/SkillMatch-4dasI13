@@ -10,9 +10,6 @@ import java.time.LocalDateTime;
 public class ProcessedEvent {
 
     @Id
-    private String id;
-
-    @Indexed(unique = true)
     private String eventId;
 
     private LocalDateTime processedAt;
@@ -23,14 +20,6 @@ public class ProcessedEvent {
     public ProcessedEvent(String eventId, LocalDateTime processedAt) {
         this.eventId = eventId;
         this.processedAt = processedAt;
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
     }
 
     public String getEventId() {

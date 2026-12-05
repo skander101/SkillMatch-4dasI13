@@ -33,13 +33,16 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final ProcessedEventRepository processedEventRepository;
     private final EmailSender emailSender;
+    private final SequenceGeneratorService sequenceGenerator;
 
     public NotificationService(NotificationRepository notificationRepository,
                                ProcessedEventRepository processedEventRepository,
-                               EmailSender emailSender) {
+                               EmailSender emailSender,
+                               SequenceGeneratorService sequenceGenerator) {
         this.notificationRepository = notificationRepository;
         this.processedEventRepository = processedEventRepository;
         this.emailSender = emailSender;
+        this.sequenceGenerator = sequenceGenerator;
     }
 
     public List<NotificationResponse> findByUserId(Long userId) {
@@ -49,7 +52,7 @@ public class NotificationService {
                 .toList();
     }
 
-    public NotificationResponse markAsRead(String notificationId, Long currentUserId) {
+    public NotificationResponse markAsRead(Long notificationId, Long currentUserId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification introuvable"));
         if (!notification.getUserId().equals(currentUserId)) {
@@ -97,6 +100,7 @@ public class NotificationService {
         Notification notification = new Notification(
                 spec.userId(), spec.type(), spec.message(), Canal.IN_APP, false, LocalDateTime.now(), spec.lien());
         notification.setTitre(spec.titre());
+        notification.setId(sequenceGenerator.nextId(SequenceGeneratorService.NOTIFICATION_SEQ));
         Notification saved = notificationRepository.save(notification);
         if (saved.getCanal() == Canal.EMAIL) {
             emailSender.send(saved);
@@ -168,6 +172,7 @@ public class NotificationService {
                 notification.setTitre(titre);
                 notification.setCount(1);
                 notification.setAvatarUserId(senderId);
+                notification.setId(sequenceGenerator.nextId(SequenceGeneratorService.NOTIFICATION_SEQ));
                 notificationRepository.save(notification);
             }
         }

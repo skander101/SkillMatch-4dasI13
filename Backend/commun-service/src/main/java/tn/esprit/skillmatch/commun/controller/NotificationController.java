@@ -31,7 +31,7 @@ public class NotificationController {
 
     @Hidden
     @PutMapping("/{id}/read")
-    public NotificationResponse markAsRead(@PathVariable String id, CurrentUser currentUser) {
+    public NotificationResponse markAsRead(@PathVariable Long id, CurrentUser currentUser) {
         return notificationService.markAsRead(id, currentUser.utilisateur().getId());
     }
 

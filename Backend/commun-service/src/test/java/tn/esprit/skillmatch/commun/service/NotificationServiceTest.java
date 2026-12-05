@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,13 +30,15 @@ class NotificationServiceTest {
     @Mock NotificationRepository notificationRepository;
     @Mock ProcessedEventRepository processedEventRepository;
     @Mock EmailSender emailSender;
+    @Mock SequenceGeneratorService sequenceGenerator;
 
     NotificationService service;
 
     @BeforeEach
     void setUp() {
-        service = new NotificationService(notificationRepository, processedEventRepository, emailSender);
+        service = new NotificationService(notificationRepository, processedEventRepository, emailSender, sequenceGenerator);
         lenient().when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(sequenceGenerator.nextId(anyString())).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
     }
 
     @Test
@@ -107,10 +110,10 @@ class NotificationServiceTest {
     @Test
     void markAsReadForbidsOtherUser() {
         Notification notif = new Notification(11L, "APPLICATION_STATUS", "Test", Canal.IN_APP, false, LocalDateTime.now());
-        notif.setId("99");
-        when(notificationRepository.findById("99")).thenReturn(Optional.of(notif));
+        notif.setId(99L);
+        when(notificationRepository.findById(99L)).thenReturn(Optional.of(notif));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.markAsRead("99", 77L));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.markAsRead(99L, 77L));
         assertEquals(403, ex.getStatusCode().value());
         verify(notificationRepository, never()).save(any());
     }

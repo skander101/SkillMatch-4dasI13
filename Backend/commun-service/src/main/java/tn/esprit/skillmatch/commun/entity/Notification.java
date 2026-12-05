@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public class Notification {
 
     @Id
-    private String id;
+    private Long id;
 
     @Indexed
     private Long userId;
@@ -52,11 +52,11 @@ public class Notification {
         this.lien = lien;
     }
 
-    public String getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(String id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
