@@ -96,6 +96,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- adc3d4f fix(swagger): persist Authorize across definitions and use one bearerAuth scheme
 - 642be04 feat(commun): default SUPERUSER reset to tester 66 without password
 - 8250ac1 feat(commun): SUPERUSER data reset endpoint
 - 12b4259 feat(messagerie): internal purge of a user's data
