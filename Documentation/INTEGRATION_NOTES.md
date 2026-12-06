@@ -96,6 +96,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 6dd40b8 docs: add polyglot todo checklist
+- b539b3f docs: add remaining polyglot follow-ups
+- 8a18e3e docs: record polyglot migration progress
 - dfbc033 docs: align polyglot db config and migration notes
 - 58a0816 feat(tests): migrate persistence to mongodb
 - f694ddc feat(messagerie): migrate persistence to mongodb
