@@ -96,6 +96,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- 3722c78 chore: align mongo init db names with services
+- 7ba5c35 docs: align env and README with polyglot databases
+- a14d44c docs: update polyglot migration progress and blockers
 - 5771348 feat(commun): use numeric Mongo notification ids
 - 4bff836 feat(offres): migrate persistence to PostgreSQL
 - 3f582cb feat(entreprises): migrate persistence to PostgreSQL
@@ -182,9 +185,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - **Fait** : `offres-service` -> PostgreSQL 16 (`offres_db`, `POSTGRES_*`, H2 PG-mode en test) en conservant JPA/règles métier. Smoke gateway 8090 : création BROUILLON + publication + liste ; tables `offres`/`candidatures` présentes.
 - **Fait** : `alertes-service` déjà sur PostgreSQL 16 (`alertes_db`) (branche existante).
 - **Fait** : `commun-service` notifications/`processed_events` sur MongoDB ; utilisateurs/auth restent MySQL/JPA. Ids notification rendus **numériques** (`Long`) via compteur atomique `$inc` `counters` (pas d'ObjectId exposé) ; `processed_events` dédupliqué par `eventId` (clé/index unique).
-- **Non fait / bloqué** : `messagerie-service` -> MongoDB et `tests-service` -> MongoDB non migrés (refactor plus large : documents + compteurs + repos/services/pagination/tentatives atomiques + adaptation tests). Split 3/3/2 non atteint.
-- Infra : `compose.yaml` + `docker/postgres/init.sql` (offres/entreprises/alertes) + `docker/mongo/init.js` (messagerie/notifications/tests). Conteneurs `sm-postgres`/`sm-mongo` (ports 5432/27017 déjà pris) réutilisés ; bases manquantes créées.
-- Données existantes non migrées ; anciens schémas MySQL conservés. Aucune modification API/JSON/enums/codes/ports/gateway/CORS/JWT/RabbitMQ/Frontend.
+- **Non fait / bloqué** : `messagerie-service` -> MongoDB et `tests-service` -> MongoDB **non migrés**. Raison : refactor large (entities/repos/services/controllers/tests) avec risque élevé ; messagerie utilise actuellement des IDs `String` UUID dans API/Frontend (contrat existant) alors que la consigne "IDs numériques Long" cible les services déjà numériques — migration imposerait soit rupture contrat, soit double représentation. Tests-service utilise Long mais nécessite réécriture Mongo (embedded questions, atomic attempts via unique index + retry). Décision : laisser MySQL/JPA fonctionnel (tests PASS, baseline inchangé) plutôt que casser le projet. Split 3/3/2 **non atteint** (état réel: PostgreSQL = offres/entreprises/alertes ; MongoDB = notifications commun ; MySQL = commun users/profils/messagerie/tests).
+- Infra : `compose.yaml` + `docker/postgres/init.sql` (offres/entreprises/alertes) + `docker/mongo/init.js` (messagerie/commun_notifications/tests). Conteneurs existants `skillmatch-postgres-1` / `skillmatch-mongo-1` (ports 5432/27017 déjà pris) réutilisés ; bases `offres_db`/`entreprises_db` créées. MySQL/RabbitMQ inchangés.
+- Données existantes non migrées ; anciens schémas MySQL conservés. Aucune modification API/JSON/enums/codes/ports/gateway/CORS/JWT/RabbitMQ/Frontend. Vérification finale : 8/8 modules backend `mvn -q test` PASS, `Frontend npm run build` PASS.
 
 ## Koussay update review (2026-12-03)
 
