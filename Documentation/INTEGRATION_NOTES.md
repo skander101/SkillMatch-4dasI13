@@ -96,7 +96,6 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
-- b7a1c09 docs: add remaining polyglot follow-ups
 - dfbc033 docs: align polyglot db config and migration notes
 - 58a0816 feat(tests): migrate persistence to mongodb
 - f694ddc feat(messagerie): migrate persistence to mongodb
@@ -193,7 +192,10 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - **Carte DB finale (split 3/3/2)** : PostgreSQL = `offres_db` (offres), `entreprises_db` (entreprises), `alertes_db` (alertes). MongoDB = `commun_notifications` (notifications commun), `messagerie_db` (messagerie), `tests_db` (tests/résultats). MySQL = `commun_db` (auth/users), `profils_db` (profils).
 - Infra : `compose.yaml` + `docker/postgres/init.sql` (offres/entreprises/alertes) + `docker/mongo/init.js` (messagerie/commun_notifications/tests). `.env.example`/`README` alignés. Conteneurs existants réutilisés ; MySQL/RabbitMQ inchangés.
 - Données existantes non migrées ; anciens schémas MySQL conservés. Aucune modification API/JSON/enums/codes/ports/gateway/CORS/JWT/RabbitMQ/Frontend. Vérification : 8/8 modules backend `mvn -q test` PASS, `Frontend npm run build` PASS. Smoke (services directs + Mongo réel, auth JWT mocké) : messagerie create/list conversation+message avec IDs UUID string conservés ; tests create/list + 4 soumissions => 200/200/200 puis 409 limite 3 tentatives. Smoke gateway/Eureka complet non rejoué (discovery/gateway non démarrés dans cette session).
-- TODO restant (polyglot) : migrer les données existantes MySQL -> Mongo/Postgres si nécessaire ; rejouer smoke bout-en-bout via gateway 8090 + Swagger agrégé avec stack complète ; décider si messagerie/tests embarqués doivent passer à Testcontainers Mongo au lieu d’un Mongo local auth’d pour les tests.
+### TODO (polyglot restant)
+- [ ] Migrer les données existantes MySQL -> MongoDB/PostgreSQL si un environnement contient déjà des données.
+- [ ] Rejouer smoke bout-en-bout via gateway `8090` + Swagger agrégé avec stack complète (discovery + gateway + services + DBs).
+- [ ] Décider/activer Testcontainers Mongo pour les tests `messagerie-service`/`tests-service` (actuellement Mongo local auth’d, URI overridable).
 
 ## Koussay update review (2026-12-03)
 
