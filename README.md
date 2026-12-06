@@ -50,9 +50,9 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `offres-service` | 8081 | `offres_db` (PostgreSQL) | Offres, candidatures, recommandation et statuts |
 | `profils-service` | 8082 | `profils_db` (MySQL) | Profils, CV, compétences, expériences et badges |
 | `entreprises-service` | 8083 | `entreprises_db` (PostgreSQL) | Entreprises et avis modérés |
-| `tests-service` | 8084 | `tests_db` (MySQL, migration Mongo cible) | Tests techniques, résultats et tentatives |
+| `tests-service` | 8084 | `tests_db` (MongoDB) | Tests techniques, résultats et tentatives |
 | `alertes-service` | 8085 | `alertes_db` (PostgreSQL) | Alertes emploi et offres sauvegardées |
-| `messagerie-service` | 8086 | `messagerie_db` (MySQL, migration Mongo cible) | Conversations et messages |
+| `messagerie-service` | 8086 | `messagerie_db` (MongoDB) | Conversations et messages |
 | `commun-service` | 8087 | `commun_db` (MySQL, identité) + `commun_notifications` (MongoDB) | Utilisateur, authentification JWT, annuaire et notifications |
 | `api-gateway` | 8090 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
 | `discovery-service` | 8761 | — | Serveur Eureka |
@@ -69,8 +69,8 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | Base | Moteur | Port hôte | Conteneur Compose | Utilisée par |
 |---|---|---:|---|---|
 | `offres_db`, `entreprises_db`, `alertes_db` | PostgreSQL 16 | 5432 | `postgres` | Offres, entreprises, alertes |
-| `commun_notifications` (notifications) ; `messagerie_db`, `tests_db` (cibles) | MongoDB 7 | 27017 | `mongo` | Notifications commun (messagerie/tests : migration cible) |
-| `commun_db`, `profils_db` (+ `messagerie_db`, `tests_db` historiques) | MySQL 8.0 | 3306 | XAMPP ou `mysql` (profil `mysql`) | Auth/utilisateurs, profils, et bases messagerie/tests tant que non migrées |
+| `commun_notifications`, `messagerie_db`, `tests_db` | MongoDB 7 | 27017 | `mongo` | Notifications, conversations/messages, tests/résultats |
+| `commun_db`, `profils_db` | MySQL 8.0 | 3306 | XAMPP ou `mysql` (profil `mysql`) | Auth/utilisateurs et profils |
 | Événements | RabbitMQ 4 | 5673 (UI 15673) | `rabbitmq` | Tous les services |
 
 `commun-service` conserve les utilisateurs/auth sur MySQL (`commun_db`) ; seules les notifications + l'idempotence sont sur MongoDB. `messagerie-service` et `tests-service` ne sont pas encore migrés vers MongoDB sur cette branche (voir `Documentation/INTEGRATION_NOTES.md`). Anciennes données MySQL non migrées / non supprimées.
@@ -142,7 +142,7 @@ Les dossiers de microservices sont créés par leurs responsables sur leurs bran
 
 ## Démarrage local
 
-1. Démarrer MySQL dans XAMPP et créer les bases `offres_db`, `profils_db`, `entreprises_db`, `tests_db`, `messagerie_db` et `commun_db` (ou utiliser le profil `mysql` de Compose).
+1. Démarrer MySQL dans XAMPP et créer les bases `commun_db` et `profils_db` (ou utiliser le profil `mysql` de Compose).
 2. Démarrer PostgreSQL, MongoDB et RabbitMQ : `docker compose up -d --wait postgres mongo rabbitmq` (UI RabbitMQ sur http://localhost:15673, `skillmatch`/`skillmatch-local` par défaut). `alertes_db` et `commun_notifications` sont créées automatiquement.
 3. Copier `.env.example` vers `.env` et adapter les valeurs locales.
 4. Démarrer `discovery-service`, les microservices, puis `api-gateway` une fois les bases `healthy`.

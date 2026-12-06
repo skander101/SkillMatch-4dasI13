@@ -31,6 +31,10 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+app:
+  commun:
+    url: ${COMMUN_SERVICE_URL:http://localhost:8087}
+
 skillmatch:
   rabbit:
     exchange: ${SKILLMATCH_RABBIT_EXCHANGE:skillmatch.events}

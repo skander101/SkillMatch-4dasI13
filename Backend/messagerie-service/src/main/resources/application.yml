@@ -31,9 +31,16 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+commun:
+  service:
+    url: ${COMMUN_SERVICE_URL:http://localhost:8087}
+
 skillmatch:
   jwt:
     secret: ${JWT_SECRET:skillmatch-super-secret-key-change-this-in-prod-1234567890}
+
+jwt:
+  secret: ${JWT_SECRET:skillmatch-super-secret-key-change-this-in-prod-1234567890}
   rabbit:
     exchange: ${SKILLMATCH_RABBIT_EXCHANGE:skillmatch.events}
     routing:
