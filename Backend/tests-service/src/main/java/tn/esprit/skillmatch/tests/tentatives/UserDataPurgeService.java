@@ -1,7 +1,6 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,7 +14,6 @@ public class UserDataPurgeService {
         this.resultatTestRepository = resultatTestRepository;
     }
 
-    @Transactional
     public Map<String, Long> purge(Long userId, boolean dryRun) {
         long resultats = dryRun
                 ? resultatTestRepository.countByCandidatId(userId)

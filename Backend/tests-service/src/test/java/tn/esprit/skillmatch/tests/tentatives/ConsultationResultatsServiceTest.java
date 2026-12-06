@@ -1,12 +1,15 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.tests.catalogue.Question;
+import tn.esprit.skillmatch.tests.catalogue.SequenceGeneratorService;
 import tn.esprit.skillmatch.tests.catalogue.TestTechnique;
 import tn.esprit.skillmatch.tests.catalogue.TestTechniqueRepository;
 
@@ -16,11 +19,18 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@DataJpaTest(showSql = false)
-@Import({TentativeService.class, ConsultationResultatsService.class})
+@DataMongoTest
+@Import({TentativeService.class, ConsultationResultatsService.class, SequenceGeneratorService.class})
+@TestPropertySource(properties = {
+        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
+        "spring.data.mongodb.auto-index-creation=true"
+})
 class ConsultationResultatsServiceTest {
     @Autowired
     private TestTechniqueRepository tests;
+
+    @Autowired
+    private ResultatTestRepository resultats;
 
     @Autowired
     private TentativeService tentatives;
@@ -28,14 +38,22 @@ class ConsultationResultatsServiceTest {
     @Autowired
     private ConsultationResultatsService consultation;
 
+    @BeforeEach
+    void clean() {
+        resultats.deleteAll();
+        tests.deleteAll();
+    }
+
     @Test
     void separeLesHistoriquesEtNeRetourneQueLaReussiteDuTestDemande() {
         List<Question> questions = List.of(
                 new Question("q1", "Type primitif ?", List.of("int", "String"), 0),
                 new Question("q2", "Commande de lecture Git ?", List.of("log", "merge"), 0)
         );
-        Long premier = tests.save(new TestTechnique("Java bases", "Java", 15, 50, questions)).getId();
-        Long second = tests.save(new TestTechnique("Java pratique", "JAVA", 15, 50, questions)).getId();
+        TestTechnique t1 = new TestTechnique("Java bases", "Java", 15, 50, questions); t1.setId(1L);
+        TestTechnique t2 = new TestTechnique("Java pratique", "JAVA", 15, 50, questions); t2.setId(2L);
+        Long premier = tests.save(t1).getId();
+        Long second = tests.save(t2).getId();
         long candidatId = 41L;
 
         tentatives.soumettre(second, candidatId, Map.of("q1", 1));
@@ -46,7 +64,11 @@ class ConsultationResultatsServiceTest {
                 .allSatisfy(resultat -> assertThat(resultat.userId()).isEqualTo(candidatId));
         assertThat(consultation.resultatsDuTest(second)).hasSize(3);
         assertThat(consultation.resultatsDuTest(premier)).isEmpty();
-        assertThat(consultation.verifierReussite(candidatId, second)).isEqualTo(reussite);
+        var verifie = consultation.verifierReussite(candidatId, second);
+        assertThat(verifie.id()).isEqualTo(reussite.id());
+        assertThat(verifie.reussi()).isTrue();
+        assertThat(verifie.tentative()).isEqualTo(2);
+        assertThat(verifie.score()).isEqualTo(100);
         assertThat(assertThrows(ResponseStatusException.class,
                 () -> consultation.verifierReussite(candidatId, premier)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }

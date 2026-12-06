@@ -12,6 +12,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @ActiveProfiles("verification")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.test.context.TestPropertySource(properties = {
+        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
+        "spring.data.mongodb.auto-index-creation=true",
+        "app.commun.url=http://localhost:9999"
+})
 class DemarrageServiceTest {
 
     @Autowired

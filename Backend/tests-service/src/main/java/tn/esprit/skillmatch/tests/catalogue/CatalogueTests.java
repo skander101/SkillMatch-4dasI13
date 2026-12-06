@@ -14,10 +14,13 @@ public class CatalogueTests {
 
     private final TestTechniqueRepository repository;
     private final ResultatTestRepository resultats;
+    private final SequenceGeneratorService sequences;
 
-    public CatalogueTests(TestTechniqueRepository repository, ResultatTestRepository resultats) {
+    public CatalogueTests(TestTechniqueRepository repository, ResultatTestRepository resultats,
+                          SequenceGeneratorService sequences) {
         this.repository = repository;
         this.resultats = resultats;
+        this.sequences = sequences;
     }
 
     @Transactional(readOnly = true)
@@ -45,6 +48,7 @@ public class CatalogueTests {
         try {
             var test = new TestTechnique(definition.titre(), definition.competence(), definition.dureeMinutes(),
                     definition.seuilReussite(), definition.construireQuestions());
+            test.setId(sequences.next("tests_techniques"));
             return VueTest.de(repository.save(test));
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
@@ -69,8 +73,8 @@ public class CatalogueTests {
     }
 
     private TestTechnique verrouillerTestSansResultat(Long id) {
-        TestTechnique test = repository.findLockedById(id).orElseThrow(CatalogueTests::testIntrouvable);
-        if (resultats.existsByTest_Id(id)) {
+        TestTechnique test = repository.findById(id).orElseThrow(CatalogueTests::testIntrouvable);
+        if (resultats.existsByTestId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Les résultats existants verrouillent ce test.");
         }

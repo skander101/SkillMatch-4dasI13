@@ -1,11 +1,12 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.tests.catalogue.Question;
+import tn.esprit.skillmatch.tests.catalogue.SequenceGeneratorService;
 import tn.esprit.skillmatch.tests.catalogue.TestTechnique;
 import tn.esprit.skillmatch.tests.catalogue.TestTechniqueRepository;
 import tn.esprit.skillmatch.tests.events.TestPassed;
@@ -25,34 +26,51 @@ public class TentativeService {
     private final TestTechniqueRepository tests;
     private final ResultatTestRepository resultats;
     private final ApplicationEventPublisher evenements;
+    private final SequenceGeneratorService sequences;
 
     public TentativeService(TestTechniqueRepository tests, ResultatTestRepository resultats,
-                            ApplicationEventPublisher evenements) {
+                            ApplicationEventPublisher evenements, SequenceGeneratorService sequences) {
         this.tests = tests;
         this.resultats = resultats;
         this.evenements = evenements;
+        this.sequences = sequences;
     }
 
-    @Transactional
     public ResultatTestVue soumettre(Long testId, Long candidatId, Map<String, Integer> reponses) {
-        // Toutes les soumissions du même test prennent ce verrou avant de compter les tentatives.
-        TestTechnique test = tests.findLockedById(testId)
+        TestTechnique test = tests.findById(testId)
                 .orElseThrow(TentativeService::testIntrouvable);
-        if (resultats.findFirstByTest_IdAndCandidatIdAndReussiTrueOrderByTentativeAsc(testId, candidatId).isPresent()) {
+        if (resultats.findFirstByTestIdAndCandidatIdAndReussiTrueOrderByTentativeAsc(testId, candidatId).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce test a déjà été réussi.");
         }
-        int utilisees = resultats.countByTest_IdAndCandidatId(testId, candidatId);
-        if (utilisees >= MAX_TENTATIVES) {
+        if (resultats.countByTestIdAndCandidatId(testId, candidatId) >= MAX_TENTATIVES) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Les trois tentatives ont été utilisées.");
         }
 
         int score = corriger(test.getQuestions(), reponses);
-        ResultatTest resultat = resultats.save(new ResultatTest(test, candidatId, score, utilisees + 1, Instant.now()));
+        ResultatTest resultat = enregistrerAtomiquement(test, candidatId, score);
         if (resultat.isReussi()) {
             evenements.publishEvent(new TestPassed(resultat.getId(), test.getId(), candidatId,
                     resultat.getCompetence(), score, LocalDateTime.ofInstant(resultat.getDate(), ZoneOffset.UTC)));
         }
         return ResultatTestVue.de(resultat);
+    }
+
+    private ResultatTest enregistrerAtomiquement(TestTechnique test, Long candidatId, int score) {
+        Instant now = Instant.now();
+        for (int tentative = 1; tentative <= MAX_TENTATIVES; tentative++) {
+            if (resultats.findFirstByTestIdAndCandidatIdAndReussiTrueOrderByTentativeAsc(test.getId(), candidatId).isPresent()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce test a déjà été réussi.");
+            }
+            ResultatTest resultat = new ResultatTest(test.getId(), candidatId, test.getCompetence(), score,
+                    score >= test.getSeuilReussite(), tentative, now);
+            resultat.setId(sequences.next("resultats_tests"));
+            try {
+                return resultats.save(resultat);
+            } catch (DuplicateKeyException e) {
+                // emplacement de tentative déjà pris par une requête concurrente -> essayer le suivant
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Les trois tentatives ont été utilisées.");
     }
 
     static int corriger(List<Question> questions, Map<String, Integer> reponses) {

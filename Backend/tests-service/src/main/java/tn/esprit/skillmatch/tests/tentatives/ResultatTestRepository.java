@@ -1,20 +1,20 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ResultatTestRepository extends JpaRepository<ResultatTest, Long> {
-    int countByTest_IdAndCandidatId(Long testId, Long candidatId);
+public interface ResultatTestRepository extends MongoRepository<ResultatTest, Long> {
+    int countByTestIdAndCandidatId(Long testId, Long candidatId);
 
-    Optional<ResultatTest> findFirstByTest_IdAndCandidatIdAndReussiTrueOrderByTentativeAsc(Long testId, Long candidatId);
+    Optional<ResultatTest> findFirstByTestIdAndCandidatIdAndReussiTrueOrderByTentativeAsc(Long testId, Long candidatId);
 
     List<ResultatTest> findByCandidatIdOrderByDateDescIdDesc(Long candidatId);
 
-    List<ResultatTest> findByTest_IdOrderByDateDescIdDesc(Long testId);
+    List<ResultatTest> findByTestIdOrderByDateDescIdDesc(Long testId);
 
-    boolean existsByTest_Id(Long testId);
+    boolean existsByTestId(Long testId);
 
     long countByCandidatId(Long candidatId);
 

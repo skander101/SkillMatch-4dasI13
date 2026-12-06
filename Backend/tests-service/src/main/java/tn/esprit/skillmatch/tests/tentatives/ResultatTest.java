@@ -1,68 +1,53 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.ForeignKey;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-import tn.esprit.skillmatch.tests.catalogue.TestTechnique;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-@Entity
-@Table(
-        name = "resultat_test",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_resultat_test_candidat_tentative",
-                columnNames = {"test_id", "candidat_id", "tentative"}
-        ),
-        indexes = @Index(name = "ix_resultat_test_candidat", columnList = "candidat_id")
-)
+@Document(collection = "resultats_tests")
+@CompoundIndexes({
+        @CompoundIndex(name = "uk_resultat_test_candidat_tentative", def = "{'testId': 1, 'candidatId': 1, 'tentative': 1}", unique = true),
+        @CompoundIndex(name = "ix_resultat_test_candidat", def = "{'candidatId': 1, 'date': -1}")
+})
 public class ResultatTest {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "test_id", nullable = false, foreignKey = @ForeignKey(name = "fk_resultat_test"))
-    private TestTechnique test;
+    @Indexed
+    private Long testId;
 
-    @Column(name = "candidat_id", nullable = false, updatable = false)
+    @Indexed
     private Long candidatId;
 
-    @Column(nullable = false, length = 120, updatable = false)
     private String competence;
 
-    @Column(nullable = false, updatable = false)
     private int score;
 
-    @Column(nullable = false, updatable = false)
     private boolean reussi;
 
-    @Column(nullable = false, updatable = false)
     private int tentative;
 
-    @Column(name = "date_passage", nullable = false, updatable = false)
     private Instant date;
 
     protected ResultatTest() {
     }
 
-    ResultatTest(TestTechnique test, Long candidatId, int score, int tentative, Instant date) {
-        this.test = test;
+    ResultatTest(Long testId, Long candidatId, String competence, int score, boolean reussi, int tentative, Instant date) {
+        this.testId = testId;
         this.candidatId = candidatId;
-        this.competence = test.getCompetence();
+        this.competence = competence;
         this.score = score;
-        this.reussi = score >= test.getSeuilReussite();
+        this.reussi = reussi;
         this.tentative = tentative;
         this.date = date;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public Long getId() {
@@ -70,7 +55,7 @@ public class ResultatTest {
     }
 
     public Long getTestId() {
-        return test.getId();
+        return testId;
     }
 
     public Long getCandidatId() {

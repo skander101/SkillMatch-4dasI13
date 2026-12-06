@@ -1,39 +1,27 @@
 package tn.esprit.skillmatch.tests.catalogue;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
 import java.util.List;
 import java.util.Objects;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
-@Entity
-@Table(name = "test_technique")
+@Document(collection = "tests_techniques")
 public class TestTechnique {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 150)
     private String titre;
 
-    @Column(nullable = false, length = 100)
+    @Indexed
     private String competence;
 
-    @Column(nullable = false)
     private int dureeMinutes;
 
-    @Column(nullable = false)
     private int seuilReussite;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
     private List<Question> questions;
 
     protected TestTechnique() {
@@ -65,6 +53,10 @@ public class TestTechnique {
         this.dureeMinutes = dureeMinutes;
         this.seuilReussite = seuilReussite;
         this.questions = List.copyOf(questions);
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public Long getId() {

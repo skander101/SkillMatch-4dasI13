@@ -30,14 +30,14 @@ public class ConsultationResultatsService {
         if (!tests.existsById(testId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Test introuvable.");
         }
-        return resultats.findByTest_IdOrderByDateDescIdDesc(testId)
+        return resultats.findByTestIdOrderByDateDescIdDesc(testId)
                 .stream()
                 .map(ResultatTestVue::de)
                 .toList();
     }
 
     public ResultatTestVue verifierReussite(Long candidatId, Long testId) {
-        return resultats.findFirstByTest_IdAndCandidatIdAndReussiTrueOrderByTentativeAsc(testId, candidatId)
+        return resultats.findFirstByTestIdAndCandidatIdAndReussiTrueOrderByTentativeAsc(testId, candidatId)
                 .map(ResultatTestVue::de)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun résultat réussi."));
     }

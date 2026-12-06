@@ -26,7 +26,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("verification")
+@org.springframework.test.context.TestPropertySource(properties = {
+        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
+        "spring.data.mongodb.auto-index-creation=true",
+        "app.commun.url=http://localhost:9999"
+})
 class ParcoursTestsHttpTest {
+
+    @Autowired
+    private tn.esprit.skillmatch.tests.catalogue.TestTechniqueRepository tests;
+    @Autowired
+    private tn.esprit.skillmatch.tests.tentatives.ResultatTestRepository resultats;
+
+    @org.junit.jupiter.api.BeforeEach
+    void clean() {
+        resultats.deleteAll();
+        tests.deleteAll();
+    }
 
     private static final String ADMIN = "admin-verification";
     private static final String CANDIDAT = "candidat-verification";

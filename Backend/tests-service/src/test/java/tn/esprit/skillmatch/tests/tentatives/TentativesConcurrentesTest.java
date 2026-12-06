@@ -1,14 +1,15 @@
 package tn.esprit.skillmatch.tests.tentatives;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.tests.catalogue.Question;
+import tn.esprit.skillmatch.tests.catalogue.SequenceGeneratorService;
 import tn.esprit.skillmatch.tests.catalogue.TestTechnique;
 import tn.esprit.skillmatch.tests.catalogue.TestTechniqueRepository;
 
@@ -22,9 +23,12 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DataJpaTest(showSql = false)
-@Import(TentativeService.class)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@DataMongoTest
+@Import({TentativeService.class, SequenceGeneratorService.class})
+@TestPropertySource(properties = {
+        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
+        "spring.data.mongodb.auto-index-creation=true"
+})
 class TentativesConcurrentesTest {
     @Autowired
     private TestTechniqueRepository tests;
@@ -35,10 +39,18 @@ class TentativesConcurrentesTest {
     @Autowired
     private TentativeService service;
 
+    @BeforeEach
+    void clean() {
+        resultats.deleteAll();
+        tests.deleteAll();
+    }
+
     @Test
     void quatreEnvoisParallelesNeCreentQueTroisTentatives() throws Exception {
         var question = new Question("q1", "Quel outil compile le Java ?", List.of("javac", "git"), 0);
-        Long testId = tests.save(new TestTechnique("Java", "Java", 15, 50, List.of(question))).getId();
+        TestTechnique test = new TestTechnique("Java", "Java", 15, 50, List.of(question));
+        test.setId(1L);
+        Long testId = tests.save(test).getId();
         long candidatId = 47L;
         var depart = new CountDownLatch(1);
         var executeur = Executors.newFixedThreadPool(4);
@@ -61,7 +73,7 @@ class TentativesConcurrentesTest {
                 reponses.add(envoi.get(15, TimeUnit.SECONDS));
             }
             assertThat(reponses).containsExactlyInAnyOrder(1, 2, 3, HttpStatus.CONFLICT.value());
-            assertThat(resultats.countByTest_IdAndCandidatId(testId, candidatId)).isEqualTo(3);
+            assertThat(resultats.countByTestIdAndCandidatId(testId, candidatId)).isEqualTo(3);
         } finally {
             executeur.shutdownNow();
         }

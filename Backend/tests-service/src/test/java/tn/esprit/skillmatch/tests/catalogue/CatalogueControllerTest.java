@@ -1,12 +1,15 @@
 package tn.esprit.skillmatch.tests.catalogue;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import tn.esprit.skillmatch.tests.tentatives.ResultatTestRepository;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,12 +18,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
-@DataJpaTest(showSql = false)
-@Import(CatalogueTests.class)
+@DataMongoTest
+@Import({CatalogueTests.class, SequenceGeneratorService.class})
+@TestPropertySource(properties = {
+        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
+        "spring.data.mongodb.auto-index-creation=true"
+})
 class CatalogueControllerTest {
 
     @Autowired
     private CatalogueTests catalogue;
+    @Autowired
+    private TestTechniqueRepository repository;
+    @Autowired
+    private ResultatTestRepository resultats;
+
+    @BeforeEach
+    void clean() {
+        resultats.deleteAll();
+        repository.deleteAll();
+    }
 
     @Test
     void creeEtConsulteUnTestSansPublierLaCorrection() throws Exception {
