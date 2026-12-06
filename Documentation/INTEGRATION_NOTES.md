@@ -96,6 +96,9 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 
 ## Progress
 
+- dfbc033 docs: align polyglot db config and migration notes
+- 58a0816 feat(tests): migrate persistence to mongodb
+- f694ddc feat(messagerie): migrate persistence to mongodb
 - 3722c78 chore: align mongo init db names with services
 - 7ba5c35 docs: align env and README with polyglot databases
 - a14d44c docs: update polyglot migration progress and blockers
