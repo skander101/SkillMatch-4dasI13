@@ -84,7 +84,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création directe : Candidat → Candidat autorisé")
     void createDirect_candidatVersCandidat_autorise() {
-        when(conversationRepository.findByParticipantIds("[1,3]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,3L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveRole(3L, "tok-c1")).thenReturn("CANDIDAT");
 
@@ -95,7 +95,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création directe : Recruteur → Candidat autorisé")
     void createDirect_recruteurVersCandidat_autorise() {
-        when(conversationRepository.findByParticipantIds("[1,2]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveRole(1L, "tok-r1")).thenReturn("CANDIDAT");
 
@@ -106,7 +106,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création directe : Admin → Candidat et Admin → Recruteur autorisés")
     void createDirect_adminVersTous_autorise() {
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertDoesNotThrow(() -> conversationService.create(new CreateConversationRequest(List.of(99L, 1L)), admin));
@@ -117,7 +117,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création directe : Superuser → tous autorisé")
     void createDirect_superuserVersTous_autorise() {
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertDoesNotThrow(() -> conversationService.create(
@@ -167,7 +167,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création groupe : Candidat → Candidat + Recruteur autorisé")
     void createGroup_candidatAvecCandidatEtRecruteur_autorise() {
-        when(conversationRepository.findByParticipantIds("[1,2,3]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L,3L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveRole(2L, "tok-c1")).thenReturn("RECRUTEUR");
         when(userClient.resolveRole(3L, "tok-c1")).thenReturn("CANDIDAT");
@@ -179,7 +179,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création groupe : Recruteur → Candidats autorisé")
     void createGroup_recruteurAvecCandidats_autorise() {
-        when(conversationRepository.findByParticipantIds("[1,2,3]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L,3L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveRole(1L, "tok-r1")).thenReturn("CANDIDAT");
         when(userClient.resolveRole(3L, "tok-r1")).thenReturn("CANDIDAT");
@@ -191,7 +191,7 @@ class ConversationServiceAdminRuleTest {
     @Test
     @DisplayName("Création groupe : Admin → Candidat + Recruteur autorisé")
     void createGroup_adminVersTous_autorise() {
-        when(conversationRepository.findByParticipantIds("[1,2,99]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L,99L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         CreateConversationRequest req = new CreateConversationRequest(List.of(99L, 1L, 2L), "Support", "GROUPE");
@@ -231,7 +231,7 @@ class ConversationServiceAdminRuleTest {
     void updateParticipants_candidatAjouteCandidat_autorise() {
         Conversation groupe = new Conversation("g1", List.of(1L, 2L), 1L, "Équipe", Conversation.Type.GROUPE);
         when(conversationRepository.findById("g1")).thenReturn(Optional.of(groupe));
-        when(conversationRepository.findByParticipantIds("[1,2,3]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L,3L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveRole(2L, "tok-c1")).thenReturn("RECRUTEUR");
         when(userClient.resolveRole(3L, "tok-c1")).thenReturn("CANDIDAT");
@@ -245,7 +245,7 @@ class ConversationServiceAdminRuleTest {
     void updateParticipants_recruteurAjouteCandidat_autorise() {
         Conversation conv = new Conversation("c1", List.of(2L, 3L), 2L);
         when(conversationRepository.findById("c1")).thenReturn(Optional.of(conv));
-        when(conversationRepository.findByParticipantIds("[1,2,3]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L,3L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveRole(1L, "tok-r1")).thenReturn("CANDIDAT");
         when(userClient.resolveRole(3L, "tok-r1")).thenReturn("CANDIDAT");
@@ -259,7 +259,7 @@ class ConversationServiceAdminRuleTest {
     void updateParticipants_adminAjouteTous_autorise() {
         Conversation groupe = new Conversation("g1", List.of(99L, 1L), 99L, "Support", Conversation.Type.GROUPE);
         when(conversationRepository.findById("g1")).thenReturn(Optional.of(groupe));
-        when(conversationRepository.findByParticipantIds("[1,2,99]")).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(List.of(1L,2L,99L))).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         CreateConversationRequest req = new CreateConversationRequest(List.of(99L, 1L, 2L), "Support", "GROUPE");

@@ -74,13 +74,14 @@ class SignalementServiceTest {
         recruteur = new AuthenticatedUser(2L, "r@test.com", "RECRUTEUR", "tok-r");
         admin = new AuthenticatedUser(99L, "a@test.com", "ADMIN", "tok-a");
         conversation = new Conversation("conv-1", List.of(1L, 2L), 1L);
-        message = new Message("msg-1", "Contenu abusif", LocalDateTime.now(), conversation, 2L);
+        message = new Message("msg-1", "Contenu abusif", LocalDateTime.now(), conversation.getId(), 2L);
     }
 
     @Test
     @DisplayName("Signaler un message — crée le signalement, marque message/conversation et écrit dans l'audit")
     void signalerMessage_success() {
         when(messageRepository.findById("msg-1")).thenReturn(Optional.of(message));
+        when(conversationRepository.findById("conv-1")).thenReturn(Optional.of(conversation));
         when(signalementRepository.existsByMessageIdAndAuteurSignalementId("msg-1", 1L)).thenReturn(false);
         when(signalementRepository.save(any(Signalement.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveUsers(anyCollection(), anyString())).thenReturn(Map.of(
@@ -102,6 +103,7 @@ class SignalementServiceTest {
     @DisplayName("Signaler son propre message → 400 ; doublon → 409")
     void signalerMessage_validations() {
         when(messageRepository.findById("msg-1")).thenReturn(Optional.of(message));
+        when(conversationRepository.findById("conv-1")).thenReturn(Optional.of(conversation));
         assertThrows(BadRequestException.class, () ->
                 signalementService.signalerMessage("msg-1", new CreateSignalementRequest("Spam", null), recruteur));
 

@@ -66,7 +66,7 @@ class UserDataPurgeServiceTest {
     }
 
     private Message message(String id, Conversation conversation, Long sender) {
-        return new Message(id, "contenu", LocalDateTime.now(), conversation, sender);
+        return new Message(id, "contenu", LocalDateTime.now(), conversation.getId(), sender);
     }
 
     private Signalement signalement(String id) {
@@ -95,7 +95,7 @@ class UserDataPurgeServiceTest {
         Message m3 = message("m3", groupeMembre, 10L);
         Message m5 = message("m5", autreConversation, 10L);
 
-        when(conversationRepository.findByParticipantId("10"))
+        when(conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(10L))
                 .thenReturn(List.of(direct, groupeMembre, groupeCree, groupeDernier));
         when(messageRepository.findByConversationIdOrderByDateAsc("d1")).thenReturn(List.of(m1));
         when(messageRepository.findByConversationIdOrderByDateAsc("g2")).thenReturn(List.of(m2));
@@ -137,7 +137,7 @@ class UserDataPurgeServiceTest {
         Message m3 = message("m3", groupeMembre, 10L);
         Message m5 = message("m5", autreConversation, 10L);
 
-        when(conversationRepository.findByParticipantId("10"))
+        when(conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(10L))
                 .thenReturn(List.of(direct, groupeMembre, groupeCree, groupeDernier))
                 .thenReturn(List.of());
         when(messageRepository.findByConversationIdOrderByDateAsc("d1")).thenReturn(List.of(m1));

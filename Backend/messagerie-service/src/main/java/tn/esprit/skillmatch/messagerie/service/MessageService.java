@@ -2,9 +2,6 @@ package tn.esprit.skillmatch.messagerie.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.config.UserClient;
@@ -73,8 +70,7 @@ public class MessageService {
      * - Un Candidat ou Recruteur ne peut pas envoyer dans une conversation contenant un Admin (403).
      * - Les messages système sont générés côté serveur uniquement.
      */
-    @Transactional
-    public MessageResponse send(String conversationId, SendMessageRequest request, AuthenticatedUser user) {
+        public MessageResponse send(String conversationId, SendMessageRequest request, AuthenticatedUser user) {
         Conversation conversation = conversationService.getEntityById(conversationId);
         checkParticipant(conversation, user);
 
@@ -110,7 +106,7 @@ public class MessageService {
                 type,
                 now,
                 false,
-                conversation,
+                conversation.getId(),
                 user.id(),
                 Message.TYPE_FICHIER.equals(type) ? request.fichierNom() : null,
                 Message.TYPE_FICHIER.equals(type) ? request.fichierUrl() : null,
@@ -129,10 +125,14 @@ public class MessageService {
                 .filter(participantId -> !participantId.equals(user.id()))
                 .toList();
         MessageResponse response = toResponse(saved, usersMap);
-        publishAfterCommit(saved.getId(), conversationId, user.id(), senderName, recipientIds,
+        safePublish(saved.getId(), conversationId, user.id(), senderName, recipientIds,
                 saved.getContenu(), conversation.estGroupe(), conversation.getNomGroupe(), now);
         if (messageStreamService != null) {
-            messageStreamService.broadcastAfterCommit(conversation.getParticipantIds(), response);
+            try {
+                messageStreamService.broadcast(conversation.getParticipantIds(), response);
+            } catch (Exception ignored) {
+                // ne bloque pas l'envoi
+            }
         }
         return response;
     }
@@ -174,7 +174,7 @@ public class MessageService {
      */
     public MessageResponse findById(String id, AuthenticatedUser user) {
         Message message = getMessageOrThrow(id);
-        checkParticipant(message.getConversation(), user);
+        checkParticipant(conversationService.getEntityById(message.getConversationId()), user);
         Map<Long, UserClient.UserProfile> usersMap = !message.estSysteme() && message.getSenderId() != null
                 ? resolveSenders(List.of(message.getSenderId()), user)
                 : Map.of();
@@ -217,7 +217,7 @@ public class MessageService {
      */
     public MessageResponse markAsRead(String id, AuthenticatedUser user) {
         Message message = getMessageOrThrow(id);
-        Conversation conversation = message.getConversation();
+        Conversation conversation = conversationService.getEntityById(message.getConversationId());
 
         checkParticipant(conversation, user);
 
@@ -235,24 +235,14 @@ public class MessageService {
         return toResponse(saved, usersMap);
     }
 
-    private void publishAfterCommit(String messageId, String conversationId, Long senderId, String senderName,
-                                    List<Long> recipientIds, String contenu, boolean isGroup,
-                                    String conversationTitle, LocalDateTime sentAt) {
-        Runnable publish = () -> eventPublisher.publish(messageId, conversationId, senderId, senderName,
-                recipientIds, contenu, isGroup, conversationTitle, sentAt);
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    try {
-                        publish.run();
-                    } catch (Exception ignored) {
-                        // Une panne RabbitMQ ne doit jamais impacter l'envoi du message.
-                    }
-                }
-            });
-        } else {
-            publish.run();
+    private void safePublish(String messageId, String conversationId, Long senderId, String senderName,
+                             List<Long> recipientIds, String contenu, boolean isGroup,
+                             String conversationTitle, LocalDateTime sentAt) {
+        try {
+            eventPublisher.publish(messageId, conversationId, senderId, senderName,
+                    recipientIds, contenu, isGroup, conversationTitle, sentAt);
+        } catch (Exception ignored) {
+            // Une panne RabbitMQ ne doit jamais impacter l'envoi du message.
         }
     }
 
@@ -297,7 +287,7 @@ public class MessageService {
                 m.getType() != null ? m.getType() : Message.TYPE_TEXTE,
                 m.getDate(),
                 m.getLu(),
-                m.getConversation().getId(),
+                m.getConversationId(),
                 m.getSenderId(),
                 senderNom,
                 masque ? null : m.getFichierNom(),

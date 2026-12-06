@@ -4,54 +4,47 @@ server:
 spring:
   application:
     name: messagerie-service
-
-  datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:messagerie_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
-  jpa:
-    hibernate:
-      ddl-auto: update
-    open-in-view: false
-    properties:
-      hibernate:
-        format_sql: true
-
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/messagerie_db}
+      auto-index-creation: true
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5673}
-    username: ${RABBITMQ_USER:skillmatch}
-    password: ${RABBITMQ_PASSWORD:skillmatch-local}
-    virtual-host: ${RABBITMQ_VHOST:/}
-    connection-timeout: ${RABBITMQ_CONNECTION_TIMEOUT:3s}
-    listener:
-      simple:
-        auto-startup: ${RABBITMQ_LISTENER_AUTO_STARTUP:false}
-        missing-queues-fatal: false
-
-# JWT — secret partagé avec commun-service, validé localement (jamais généré ici)
-jwt:
-  secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
-
-# URL du commun-service pour résoudre l'id numérique de l'utilisateur via GET /skillmatch/auth/me
-# Si commun-service ajoute un claim userId dans le JWT, cet appel pourra être supprimé.
-commun:
-  service:
-    url: ${COMMUN_SERVICE_URL:http://localhost:8087}
-
-# Stockage des fichiers joints (CV, PDF, images) — répertoire local de messagerie-service uniquement
-messagerie:
-  fichiers:
-    dir: ${MESSAGERIE_FICHIERS_DIR:./uploads}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
-    register-with-eureka: ${EUREKA_REGISTER:false}
-    fetch-registry: ${EUREKA_FETCH:false}
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+skillmatch:
+  jwt:
+    secret: ${JWT_SECRET:skillmatch-super-secret-key-change-this-in-prod-1234567890}
+  rabbit:
+    exchange: ${SKILLMATCH_RABBIT_EXCHANGE:skillmatch.events}
+    routing:
+      message-sent: ${SKILLMATCH_RABBIT_ROUTING_MESSAGE_SENT:messaging.message.sent}
+  ai:
+    enabled: ${SKILLMATCH_AI_ENABLED:false}
+    base-url: ${SKILLMATCH_AI_BASE_URL:https://api.openai.com/v1}
+    model: ${SKILLMATCH_AI_MODEL:gpt-4o-mini}
+    api-key: ${SKILLMATCH_AI_API_KEY:}
+  internal:
+    client-key: ${INTERNAL_CLIENT_KEY:skillmatch-internal}
 
 management:
   endpoints:

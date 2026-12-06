@@ -1,7 +1,6 @@
 package tn.esprit.skillmatch.messagerie.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.skillmatch.messagerie.entity.AuditLog;
 import tn.esprit.skillmatch.messagerie.entity.Conversation;
 import tn.esprit.skillmatch.messagerie.entity.Message;
@@ -41,9 +40,8 @@ public class UserDataPurgeService {
         this.suspensionEnvoiRepository = suspensionEnvoiRepository;
     }
 
-    @Transactional
     public Map<String, Long> purge(Long userId, boolean dryRun) {
-        List<Conversation> conversations = conversationRepository.findByParticipantId(userId.toString());
+        List<Conversation> conversations = conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(userId);
 
         Map<String, Conversation> conversationsASupprimer = new LinkedHashMap<>();
         List<Conversation> groupesAQuitter = new ArrayList<>();
@@ -105,11 +103,9 @@ public class UserDataPurgeService {
             }
             if (!messages.isEmpty()) {
                 messageRepository.deleteAll(messages.values());
-                messageRepository.flush();
             }
             if (!conversationsASupprimer.isEmpty()) {
                 conversationRepository.deleteAll(conversationsASupprimer.values());
-                conversationRepository.flush();
             }
             for (Conversation conversation : groupesAQuitter) {
                 conversation.getParticipantIds().removeIf(participant -> participant.equals(userId));

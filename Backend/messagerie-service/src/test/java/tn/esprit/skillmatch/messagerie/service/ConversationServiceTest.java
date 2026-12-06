@@ -72,7 +72,7 @@ class ConversationServiceTest {
     @DisplayName("Créer une conversation directe — succès")
     void create_success() {
         CreateConversationRequest request = new CreateConversationRequest(List.of(1L, 2L));
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveUsers(anyCollection(), anyString())).thenReturn(Map.of(
                 1L, new UserClient.UserProfile(1L, "Attia", "CANDIDAT"),
@@ -95,7 +95,7 @@ class ConversationServiceTest {
     @DisplayName("Créer un groupe — persiste le message système de création")
     void create_group_savesSystemMessage() {
         CreateConversationRequest request = new CreateConversationRequest(List.of(1L, 2L, 3L), "Équipe recrutement", "GROUPE");
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userClient.resolveUsers(anyCollection(), anyString())).thenReturn(Map.of(
                 1L, new UserClient.UserProfile(1L, "Attia Ben", "CANDIDAT"),
@@ -138,7 +138,7 @@ class ConversationServiceTest {
     void create_duplicate_throws409() {
         CreateConversationRequest request = new CreateConversationRequest(List.of(1L, 2L));
         Conversation existing = new Conversation("existing-id", List.of(1L, 2L), 1L);
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.of(existing));
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of(existing));
 
         assertThrows(ConflictException.class, () -> conversationService.create(request, candidat));
         verify(conversationRepository, never()).save(any());
@@ -149,7 +149,7 @@ class ConversationServiceTest {
     void findByUser_normal() {
         Conversation c = new Conversation("c1", List.of(1L, 2L), 1L);
         c.setDernierMessageAt(LocalDateTime.now());
-        when(conversationRepository.findByParticipantId("1")).thenReturn(List.of(c));
+        when(conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(1L)).thenReturn(List.of(c));
 
         List<ConversationResponse> result = conversationService.findByUser(candidat);
 
@@ -161,14 +161,14 @@ class ConversationServiceTest {
     @DisplayName("findByUser — ADMIN voit uniquement ses propres conversations (pas findAll)")
     void findByUser_admin_onlyOwnConversations() {
         Conversation c1 = new Conversation("c1", List.of(1L, 99L), 99L);
-        when(conversationRepository.findByParticipantId("99")).thenReturn(List.of(c1));
+        when(conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(99L)).thenReturn(List.of(c1));
 
         List<ConversationResponse> result = conversationService.findByUser(admin);
 
         assertEquals(1, result.size());
         assertEquals("c1", result.get(0).id());
         verify(conversationRepository, never()).findAll();
-        verify(conversationRepository).findByParticipantId("99");
+        verify(conversationRepository).findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(99L);
     }
 
     @Test
@@ -181,7 +181,7 @@ class ConversationServiceTest {
         conv.setNomGroupe("Équipe recrutement");
         conv.setType(Conversation.Type.GROUPE.name());
         when(conversationRepository.save(any(Conversation.class))).thenReturn(conv);
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of());
         when(userClient.resolveUsers(anyCollection(), anyString())).thenReturn(Map.of(
                 1L, new UserClient.UserProfile(1L, "Attia", "CANDIDAT"),
                 2L, new UserClient.UserProfile(2L, "Meriem", "RECRUTEUR"),
@@ -228,7 +228,7 @@ class ConversationServiceTest {
     void updateParticipants_success() {
         Conversation conversation = new Conversation("c1", List.of(1L, 2L), 1L);
         when(conversationRepository.findById("c1")).thenReturn(Optional.of(conversation));
-        when(conversationRepository.findByParticipantIds(anyString())).thenReturn(Optional.empty());
+        when(conversationRepository.findByParticipantIds(anyList())).thenReturn(List.of());
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ConversationResponse response = conversationService.updateParticipants(

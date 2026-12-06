@@ -81,7 +81,7 @@ class MessageServiceTest {
         assertFalse(response.lu());
         verify(eventPublisher).publish(anyString(), eq("conv-1"), eq(1L), eq("Quelqu'un"), eq(List.of(2L)),
                 eq("Bonjour"), eq(false), isNull(), any(LocalDateTime.class));
-        verify(messageStreamService).broadcastAfterCommit(eq(List.of(1L, 2L)), any(MessageResponse.class));
+        verify(messageStreamService).broadcast(eq(List.of(1L, 2L)), any(MessageResponse.class));
     }
 
     @Test
@@ -109,8 +109,8 @@ class MessageServiceTest {
     @DisplayName("Lister les messages — triés par date croissante")
     void listByConversation_ordered() {
         when(conversationService.getEntityById("conv-1")).thenReturn(conversation);
-        Message m1 = new Message("m1", "Premier", LocalDateTime.of(2026, 1, 1, 10, 0), conversation, 1L);
-        Message m2 = new Message("m2", "Deuxième", LocalDateTime.of(2026, 1, 1, 11, 0), conversation, 2L);
+        Message m1 = new Message("m1", "Premier", LocalDateTime.of(2026, 1, 1, 10, 0), conversation.getId(), 1L);
+        Message m2 = new Message("m2", "Deuxième", LocalDateTime.of(2026, 1, 1, 11, 0), conversation.getId(), 2L);
         when(messageRepository.findByConversationIdOrderByDateAsc("conv-1")).thenReturn(List.of(m1, m2));
 
         List<MessageResponse> result = messageService.listByConversation("conv-1", sender);
@@ -123,7 +123,7 @@ class MessageServiceTest {
     @Test
     @DisplayName("Modifier un message — par l'expéditeur → succès")
     void update_bySender_success() {
-        Message message = new Message("m1", "Ancien", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Ancien", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
         when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -135,7 +135,7 @@ class MessageServiceTest {
     @Test
     @DisplayName("Modifier un message — par un non-expéditeur → 403")
     void update_byNonSender_throws403() {
-        Message message = new Message("m1", "Ancien", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Ancien", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
 
         assertThrows(AccessForbiddenException.class,
@@ -145,7 +145,7 @@ class MessageServiceTest {
     @Test
     @DisplayName("Supprimer un message — par l'expéditeur → succès")
     void delete_bySender_success() {
-        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
 
         messageService.delete("m1", sender);
@@ -156,7 +156,7 @@ class MessageServiceTest {
     @Test
     @DisplayName("Supprimer un message — par un non-expéditeur → 403")
     void delete_byNonSender_throws403() {
-        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
 
         assertThrows(AccessForbiddenException.class, () -> messageService.delete("m1", recipient));
@@ -166,8 +166,9 @@ class MessageServiceTest {
     @Test
     @DisplayName("Marquer comme lu — par un destinataire → succès")
     void markAsRead_byRecipient_success() {
-        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
+        when(conversationService.getEntityById("conv-1")).thenReturn(conversation);
         when(messageRepository.save(any(Message.class))).thenAnswer(inv -> inv.getArgument(0));
 
         MessageResponse response = messageService.markAsRead("m1", recipient);
@@ -178,8 +179,9 @@ class MessageServiceTest {
     @Test
     @DisplayName("Marquer comme lu — par l'expéditeur → 403")
     void markAsRead_bySender_throws403() {
-        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
+        when(conversationService.getEntityById("conv-1")).thenReturn(conversation);
 
         assertThrows(AccessForbiddenException.class, () -> messageService.markAsRead("m1", sender));
     }
@@ -187,8 +189,9 @@ class MessageServiceTest {
     @Test
     @DisplayName("Marquer comme lu — non participant → 403")
     void markAsRead_nonParticipant_throws403() {
-        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation, 1L);
+        Message message = new Message("m1", "Contenu", LocalDateTime.now(), conversation.getId(), 1L);
         when(messageRepository.findById("m1")).thenReturn(Optional.of(message));
+        when(conversationService.getEntityById("conv-1")).thenReturn(conversation);
 
         assertThrows(AccessForbiddenException.class, () -> messageService.markAsRead("m1", outsider));
     }

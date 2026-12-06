@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.config.UserClient;
@@ -108,8 +107,7 @@ public class ConversationService {
      * - Un Candidat ou Recruteur ne peut pas inclure un Admin (403).
      * - Les ids sont triés pour la détection de doublons (409).
      */
-    @Transactional
-    public ConversationResponse create(CreateConversationRequest request, AuthenticatedUser user) {
+        public ConversationResponse create(CreateConversationRequest request, AuthenticatedUser user) {
         List<Long> rawOrderIds = request.participantIds().stream()
                 .filter(Objects::nonNull)
                 .distinct()
@@ -142,8 +140,7 @@ public class ConversationService {
         List<Long> sortedIds = new ArrayList<>(rawOrderIds);
         Collections.sort(sortedIds);
 
-        String sortedJson = toJson(sortedIds);
-        conversationRepository.findByParticipantIds(sortedJson).ifPresent(existing -> {
+        conversationRepository.findByParticipantIds(sortedIds).stream().findFirst().ifPresent(existing -> {
             throw new ConflictException("Une conversation existe déjà entre ces participants.");
         });
 
@@ -178,7 +175,7 @@ public class ConversationService {
      * Liste les conversations auxquelles l'utilisateur courant participe (y compris pour un ADMIN).
      */
     public List<ConversationResponse> findByUser(AuthenticatedUser user) {
-        List<Conversation> conversations = conversationRepository.findByParticipantId(user.id().toString());
+        List<Conversation> conversations = conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(user.id());
         if (conversations.isEmpty()) {
             return List.of();
         }
@@ -210,8 +207,7 @@ public class ConversationService {
      * sans exposer d'e-mail. Masque les administrateurs aux rôles CANDIDAT et RECRUTEUR.
      * Retourne les contacts récents lorsque la recherche est vide.
      */
-    @Transactional(readOnly = true)
-    public List<ParticipantSummary> searchUsers(String query, String role, AuthenticatedUser user) {
+        public List<ParticipantSummary> searchUsers(String query, String role, AuthenticatedUser user) {
         if (user == null || user.id() == null) {
             throw new AccessForbiddenException("Authentification requise.");
         }
@@ -224,7 +220,7 @@ public class ConversationService {
 
         String trimmedQuery = query != null ? query.trim() : "";
         if (trimmedQuery.length() < 2) {
-            List<Conversation> convs = conversationRepository.findByParticipantId(user.id().toString());
+            List<Conversation> convs = conversationRepository.findByParticipantIdsContainingOrderByDernierMessageAtDescDateCreationDesc(user.id());
             Set<Long> recentIds = new LinkedHashSet<>();
             for (Conversation c : convs) {
                 if (c.getParticipantIds() != null) {
@@ -262,13 +258,11 @@ public class ConversationService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public MessagerieAdminDashboardResponse getAdminDashboard(String scope, String query, AuthenticatedUser user) {
+        public MessagerieAdminDashboardResponse getAdminDashboard(String scope, String query, AuthenticatedUser user) {
         return getAdminDashboard(scope, query, null, null, null, null, user);
     }
 
-    @Transactional(readOnly = true)
-    public MessagerieAdminDashboardResponse getAdminDashboard(String scope,
+        public MessagerieAdminDashboardResponse getAdminDashboard(String scope,
                                                               String query,
                                                               String type,
                                                               String statut,
@@ -276,8 +270,7 @@ public class ConversationService {
         return getAdminDashboard(scope, query, type, statut, null, null, user);
     }
 
-    @Transactional(readOnly = true)
-    public MessagerieAdminDashboardResponse getAdminDashboard(String scope,
+        public MessagerieAdminDashboardResponse getAdminDashboard(String scope,
                                                               String query,
                                                               String type,
                                                               String statut,
@@ -323,8 +316,7 @@ public class ConversationService {
         return new MessagerieAdminDashboardResponse(stats, pagedRows, totalElements, totalPages, safePage, safeSize);
     }
 
-    @Transactional
-    public AdminConversationDetailResponse getAdminConversationDetail(String id, AuthenticatedUser user) {
+        public AdminConversationDetailResponse getAdminConversationDetail(String id, AuthenticatedUser user) {
         ensureAdmin(user);
 
         Conversation conversation = getConversationOrThrow(id);
@@ -432,8 +424,7 @@ public class ConversationService {
         );
     }
 
-    @Transactional
-    public AdminConversationSummaryResponse updateModeration(String id,
+        public AdminConversationSummaryResponse updateModeration(String id,
                                                             ConversationModerationRequest request,
                                                             AuthenticatedUser user) {
         ensureAdmin(user);
@@ -476,8 +467,7 @@ public class ConversationService {
         return toAdminSummary(saved, user, usersMap);
     }
 
-    @Transactional
-    public String exportSingleConversationCsv(String id, AuthenticatedUser user) {
+        public String exportSingleConversationCsv(String id, AuthenticatedUser user) {
         ensureAdmin(user);
         Conversation conversation = getConversationOrThrow(id);
         Set<Long> userIds = new LinkedHashSet<>(conversation.getParticipantIds());
@@ -516,13 +506,11 @@ public class ConversationService {
                 + "\r\n";
     }
 
-    @Transactional(readOnly = true)
-    public String exportAdminDashboardCsv(String scope, String query, AuthenticatedUser user) {
+        public String exportAdminDashboardCsv(String scope, String query, AuthenticatedUser user) {
         return exportAdminDashboardCsv(scope, query, null, null, user);
     }
 
-    @Transactional(readOnly = true)
-    public String exportAdminDashboardCsv(String scope,
+        public String exportAdminDashboardCsv(String scope,
                                           String query,
                                           String type,
                                           String statut,
@@ -567,8 +555,7 @@ public class ConversationService {
      * Passage direct → groupe : nomGroupe requis.
      * Passage groupe → direct : uniquement si explicitement demandé (type=direct) avec 2 participants.
      */
-    @Transactional
-    public ConversationResponse updateParticipants(String id, CreateConversationRequest request, AuthenticatedUser user) {
+        public ConversationResponse updateParticipants(String id, CreateConversationRequest request, AuthenticatedUser user) {
         Conversation conversation = getConversationOrThrow(id);
         checkManager(conversation, user);
 
@@ -619,9 +606,9 @@ public class ConversationService {
         }
 
         enforceNoAdminForNonAdmin(ids, user);
-
-        String sortedJson = toJson(ids);
-        conversationRepository.findByParticipantIds(sortedJson).ifPresent(existing -> {
+        List<Long> sortedIds = new ArrayList<>(ids);
+        Collections.sort(sortedIds);
+        conversationRepository.findByParticipantIds(sortedIds).stream().findFirst().ifPresent(existing -> {
             if (!existing.getId().equals(id)) {
                 throw new ConflictException("Une conversation existe déjà entre ces participants.");
             }
@@ -685,8 +672,7 @@ public class ConversationService {
      *   au plus ancien participant (jamais un Admin si d'autres rôles existent).
      * - S'il reste moins de 2 membres, refuse (400) en invitant à convertir en directe ou supprimer.
      */
-    @Transactional
-    public ConversationResponse quitterGroupe(String id, AuthenticatedUser user) {
+        public ConversationResponse quitterGroupe(String id, AuthenticatedUser user) {
         Conversation conversation = getConversationOrThrow(id);
         if (!conversation.estGroupe()) {
             throw new BadRequestException("Impossible de quitter une conversation directe.");
@@ -737,8 +723,7 @@ public class ConversationService {
     /**
      * Supprime une conversation et ses messages. Seul le créateur ou ADMIN peut supprimer.
      */
-    @Transactional
-    public void delete(String id, AuthenticatedUser user) {
+        public void delete(String id, AuthenticatedUser user) {
         Conversation conversation = getConversationOrThrow(id);
         checkManager(conversation, user);
         if (signalementRepository != null) {
@@ -894,7 +879,7 @@ public class ConversationService {
                 Message.TYPE_SYSTEME,
                 now,
                 true,
-                conversation,
+                conversation.getId(),
                 actorUserId != null ? actorUserId : 0L,
                 null,
                 null,
@@ -999,7 +984,7 @@ public class ConversationService {
                 message.getType(),
                 message.getDate(),
                 message.getLu(),
-                message.getConversation() != null ? message.getConversation().getId() : null,
+                message.getConversationId(),
                 message.getSenderId(),
                 senderNom,
                 visibleContent ? message.getFichierNom() : null,
@@ -1238,8 +1223,7 @@ public class ConversationService {
         }
     }
 
-    @Transactional(readOnly = true)
-    public long getUnreadCount(String id, AuthenticatedUser user) {
+        public long getUnreadCount(String id, AuthenticatedUser user) {
         Conversation conversation = getConversationOrThrow(id);
         checkParticipant(conversation, user);
         return unreadCount(conversation, user);

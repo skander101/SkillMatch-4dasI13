@@ -101,9 +101,9 @@ class ConversationAdminDashboardServiceTest {
         when(messageRepository.countByConversationIdAndLuFalseAndSenderIdNot("g1", 99L)).thenReturn(2L);
         when(messageRepository.countByConversationIdAndLuFalseAndSenderIdNot("d1", 99L)).thenReturn(0L);
         when(messageRepository.findFirstByConversationIdOrderByDateDesc("g1"))
-                .thenReturn(Optional.of(new Message("m1", "Merci pour votre retour", LocalDateTime.of(2026, 11, 19, 11, 0), groupe, 2L)));
+                .thenReturn(Optional.of(new Message("m1", "Merci pour votre retour", LocalDateTime.of(2026, 11, 19, 11, 0), groupe.getId(), 2L)));
         when(messageRepository.findFirstByConversationIdOrderByDateDesc("d1"))
-                .thenReturn(Optional.of(new Message("m2", "Entretien confirmé", LocalDateTime.of(2026, 11, 18, 9, 0), archivee, 4L)));
+                .thenReturn(Optional.of(new Message("m2", "Entretien confirmé", LocalDateTime.of(2026, 11, 18, 9, 0), archivee.getId(), 4L)));
 
         MessagerieAdminDashboardResponse response = conversationService.getAdminDashboard("GROUPES", "meriem", admin);
 
@@ -168,9 +168,9 @@ class ConversationAdminDashboardServiceTest {
         Conversation directAncien = new Conversation("d-old", List.of(3L, 4L), 3L);
         directAncien.setDateCreation(now.minusWeeks(2));
 
-        Message m1 = new Message("m1", "Salut", now.withHour(11).withMinute(5), groupeRecent, 1L);
-        Message m2 = new Message("m2", "Bonjour", now.withHour(11).withMinute(25), directRecent, 2L);
-        Message m3 = new Message("m3", "Ok", now.withHour(15).withMinute(10), directRecent, 1L);
+        Message m1 = new Message("m1", "Salut", now.withHour(11).withMinute(5), groupeRecent.getId(), 1L);
+        Message m2 = new Message("m2", "Bonjour", now.withHour(11).withMinute(25), directRecent.getId(), 2L);
+        Message m3 = new Message("m3", "Ok", now.withHour(15).withMinute(10), directRecent.getId(), 1L);
 
         when(conversationRepository.findAllByOrderByDernierMessageAtDescDateCreationDesc())
                 .thenReturn(List.of(groupeRecent, directRecent, directAncien));
@@ -201,8 +201,8 @@ class ConversationAdminDashboardServiceTest {
     void getAdminConversationDetail_returnsDetailAndMessages() {
         Conversation conv = new Conversation("c-detail", List.of(1L, 2L), 1L);
         conv.setOrdreParticipants(List.of(1L, 2L));
-        Message msgNormal = new Message("m1", "Voici mon CV", LocalDateTime.of(2026, 11, 25, 10, 15), conv, 1L);
-        Message msgSignale = new Message("m2", "Message inapproprié", LocalDateTime.of(2026, 11, 25, 10, 20), conv, 2L);
+        Message msgNormal = new Message("m1", "Voici mon CV", LocalDateTime.of(2026, 11, 25, 10, 15), conv.getId(),  1L);
+        Message msgSignale = new Message("m2", "Message inapproprié", LocalDateTime.of(2026, 11, 25, 10, 20), conv.getId(),  2L);
         msgSignale.setSignalee(true);
 
         when(conversationRepository.findById("c-detail")).thenReturn(Optional.of(conv));
@@ -308,7 +308,7 @@ class ConversationAdminDashboardServiceTest {
         ));
         when(messageRepository.countByConversationId("g1")).thenReturn(87L);
         when(messageRepository.findFirstByConversationIdOrderByDateDesc("g1"))
-                .thenReturn(Optional.of(new Message("m1", "Bonjour", LocalDateTime.of(2026, 11, 25, 11, 30), conv, 1L)));
+                .thenReturn(Optional.of(new Message("m1", "Bonjour", LocalDateTime.of(2026, 11, 25, 11, 30), conv.getId(),  1L)));
 
         String csv = conversationService.exportAdminDashboardCsv("GROUPES", "equipe", admin);
 

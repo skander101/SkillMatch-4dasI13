@@ -1,7 +1,6 @@
 package tn.esprit.skillmatch.messagerie.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.config.UserClient;
 import tn.esprit.skillmatch.messagerie.dto.CreateSignalementRequest;
@@ -55,7 +54,6 @@ public class SignalementService {
         this.userClient = userClient;
     }
 
-    @Transactional
     public SignalementResponse signalerMessage(String messageId,
                                                CreateSignalementRequest request,
                                                AuthenticatedUser user) {
@@ -64,7 +62,8 @@ public class SignalementService {
         }
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Message introuvable : " + messageId));
-        Conversation conversation = message.getConversation();
+        Conversation conversation = conversationRepository.findById(message.getConversationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Conversation introuvable : " + message.getConversationId()));
 
         if (!user.isAdmin() && !conversation.estParticipant(user.id())) {
             throw new AccessForbiddenException("Vous n'êtes pas participant de cette conversation.");
@@ -125,7 +124,6 @@ public class SignalementService {
         return toResponse(saved, message, usersMap, false);
     }
 
-    @Transactional(readOnly = true)
     public List<SignalementResponse> listForAdmin(String statut, AuthenticatedUser user) {
         ensureAdmin(user);
         List<Signalement> items = (statut != null && !statut.isBlank())
@@ -144,7 +142,6 @@ public class SignalementService {
                 .toList();
     }
 
-    @Transactional
     public SignalementResponse consulterMessageSignale(String signalementId, AuthenticatedUser user) {
         ensureAdmin(user);
         Signalement signalement = signalementRepository.findById(signalementId)
@@ -173,7 +170,6 @@ public class SignalementService {
         return toResponse(signalement, message, usersMap, true);
     }
 
-    @Transactional
     public SignalementResponse traiterSignalement(String signalementId,
                                                   TraiterSignalementRequest request,
                                                   AuthenticatedUser user) {
