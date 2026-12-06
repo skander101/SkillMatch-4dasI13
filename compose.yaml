@@ -50,7 +50,7 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-skillmatch}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-skillmatch}
-      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-notifications_db}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-commun_notifications}
     volumes:
       - mongo_data:/data/db
       - ./docker/mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
