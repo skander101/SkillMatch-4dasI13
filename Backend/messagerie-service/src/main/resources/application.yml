@@ -6,7 +6,7 @@ spring:
     name: messagerie-service
   data:
     mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/messagerie_db}
+      uri: ${MESSAGERIE_MONGODB_URI:mongodb://${MONGO_USER:skillmatch}:${MONGO_PASSWORD:skillmatch}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/messagerie_db?authSource=${MONGO_AUTH_DATABASE:admin}}
       auto-index-creation: true
   autoconfigure:
     exclude:
