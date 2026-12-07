@@ -13,8 +13,8 @@ import java.util.UUID;
 public record EvenementEntreprise(
         UUID eventId,
         String type,
-        @JsonProperty("date") @JsonAlias("occurredAt") Instant date,
-        @JsonProperty("donnees") @JsonAlias("data") Object donnees
+        @JsonProperty("occurredAt") @JsonAlias("date") Instant date,
+        @JsonProperty("data") @JsonAlias("donnees") Object donnees
 ) {
 
     public static final String AVIS_MODERE = "AvisModere";

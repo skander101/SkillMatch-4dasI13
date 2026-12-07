@@ -1,7 +1,9 @@
 package tn.esprit.skillmatch.profils.messaging;
 
-import org.springframework.stereotype.Component;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.profils.event.EventEnvelope;
 import tn.esprit.skillmatch.profils.service.ProfilService;
@@ -11,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@ConditionalOnProperty(name = "messaging.enabled", havingValue = "true")
 public class TestPassedConsumer {
 
     private final ProfilService profilService;
@@ -22,6 +25,7 @@ public class TestPassedConsumer {
         this.publisher = publisher;
     }
 
+    @RabbitListener(queues = "${messaging.queue}")
     public void consommer(EventEnvelope<Map<String, Object>> envelope) {
         if (envelope == null || envelope.eventId() == null
                 || !evenementsTraites.add(envelope.eventId())) {
