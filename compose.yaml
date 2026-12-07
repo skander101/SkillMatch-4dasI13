@@ -1,5 +1,10 @@
 name: skillmatch
 
+# Shared defaults for local app runs (scripts/start-all.sh). Infra only below.
+# JWT_SECRET=dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789
+# RABBITMQ_LISTENER_ENABLED=true
+# MESSAGING_ENABLED=true
+
 services:
   rabbitmq:
     image: rabbitmq:4.4.1-management

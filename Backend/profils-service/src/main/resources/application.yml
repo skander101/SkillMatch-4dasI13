@@ -34,7 +34,7 @@ eureka:
     fetch-registry: ${EUREKA_FETCH:false}
 
 jwt:
-  secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
+  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
   expiration-ms: ${JWT_EXPIRATION_MS:3600000}
 
 commun-service:
@@ -48,8 +48,8 @@ messaging:
   enabled: ${MESSAGING_ENABLED:true}
   exchange: ${SKILLMATCH_EXCHANGE:skillmatch.events}
   queue: ${PROFILS_TEST_PASSED_QUEUE:profils.test-passed}
-  routing-key: ${TEST_PASSED_ROUTING_KEY:test.passed}
-  published-routing-key: ${PROFILE_UPDATED_ROUTING_KEY:profile.updated}
+  routing-key: ${TEST_PASSED_ROUTING_KEY:TestPassed}
+  published-routing-key: ${PROFILE_UPDATED_ROUTING_KEY:ProfileUpdated}
 
 management:
   endpoints:

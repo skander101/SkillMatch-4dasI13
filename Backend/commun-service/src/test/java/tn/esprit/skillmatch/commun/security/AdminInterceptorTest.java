@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AdminInterceptorTest {
 
-    private static final String SECRET = "skillmatch-local-development-secret-key-change-me";
+    private static final String SECRET = "dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789";
     private final JwtService jwtService = new JwtService(SECRET, 86400000L);
     private final AdminInterceptor interceptor = new AdminInterceptor(jwtService, new ObjectMapper());
 

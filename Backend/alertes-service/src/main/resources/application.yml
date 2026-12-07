@@ -28,7 +28,7 @@ spring:
 
 # Même secret que commun-service : le JWT est vérifié localement
 jwt:
-  secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
+  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
 
 alertes:
   # Règle métier : 5 alertes actives maximum par candidat (422 au-delà)
@@ -42,10 +42,10 @@ alertes:
     verification-enabled: ${OFFRES_VERIFICATION_ENABLED:false}
   messaging:
     # true quand RabbitMQ est démarré (docker compose up -d rabbitmq)
-    enabled: ${MESSAGING_ENABLED:false}
+    enabled: ${MESSAGING_ENABLED:true}
     exchange: ${RABBITMQ_EXCHANGE:skillmatch.events}
     queue-offer-published: ${ALERTES_QUEUE:alertes.offer-published}
-    routing-key-offer-published: offer.published
+    routing-key-offer-published: ${ALERTES_ROUTING_KEY_OFFER_PUBLISHED:OfferPublished}
     routing-key-alert-matched: ${ALERTES_ROUTING_KEY_ALERT_MATCHED:AlertMatched}
 
 eureka:

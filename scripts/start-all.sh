@@ -29,6 +29,8 @@ export EUREKA_REGISTER="${EUREKA_REGISTER_FULL:-true}"
 export EUREKA_FETCH="${EUREKA_FETCH_FULL:-true}"
 export EUREKA_URL="${EUREKA_URL:-http://localhost:8761/eureka/}"
 export GATEWAY_PORT="${GATEWAY_PORT:-8090}"
+export JWT_SECRET="${JWT_SECRET:-dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}"
+export MESSAGING_ENABLED="${MESSAGING_ENABLED:-true}"
 
 SERVICES=(
   "commun-service"

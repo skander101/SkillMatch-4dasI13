@@ -37,10 +37,7 @@ commun:
 
 skillmatch:
   jwt:
-    secret: ${JWT_SECRET:skillmatch-super-secret-key-change-this-in-prod-1234567890}
-
-jwt:
-  secret: ${JWT_SECRET:skillmatch-super-secret-key-change-this-in-prod-1234567890}
+    secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
   rabbit:
     exchange: ${SKILLMATCH_RABBIT_EXCHANGE:skillmatch.events}
     routing:
@@ -52,6 +49,9 @@ jwt:
     api-key: ${SKILLMATCH_AI_API_KEY:}
   internal:
     client-key: ${INTERNAL_CLIENT_KEY:skillmatch-internal}
+
+jwt:
+  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
 
 management:
   endpoints:

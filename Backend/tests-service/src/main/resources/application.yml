@@ -39,9 +39,9 @@ skillmatch:
   rabbit:
     exchange: ${SKILLMATCH_RABBIT_EXCHANGE:skillmatch.events}
     routing:
-      test-passed: ${SKILLMATCH_RABBIT_ROUTING_TEST_PASSED:candidate.test.passed}
+      test-passed: ${SKILLMATCH_RABBIT_ROUTING_TEST_PASSED:TestPassed}
   jwt:
-    secret: ${JWT_SECRET:skillmatch-super-secret-key-change-this-in-prod-1234567890}
+    secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
   internal:
     client-key: ${INTERNAL_CLIENT_KEY:skillmatch-internal}
 

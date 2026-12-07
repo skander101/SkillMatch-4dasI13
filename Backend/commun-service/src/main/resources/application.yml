@@ -37,7 +37,7 @@ commun:
     ensure-indexes: ${MONGO_ENSURE_INDEXES:true}
 
 jwt:
-  secret: ${JWT_SECRET:skillmatch-local-development-secret-key-change-me}
+  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
   expiration-ms: ${JWT_EXPIRATION_MS:3600000}
 
 swagger:
