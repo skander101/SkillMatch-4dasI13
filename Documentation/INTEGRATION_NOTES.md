@@ -95,6 +95,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-12-01: `Frontend/npm run build` passed after the messagerie merge; `mvn -q test` passed in `messagerie-service`, `api-gateway`, and `commun-service`.
 
 ## Progress
+- 158d97d fix(mongo): align authenticated MongoDB URIs and init script
 - 999bdc1 docs: finalize polyglot allocation and smoke notes
 - ca4b281 test: use Testcontainers (mongo:7) for Mongo services
 
