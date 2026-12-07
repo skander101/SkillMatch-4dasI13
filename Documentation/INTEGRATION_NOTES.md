@@ -197,10 +197,33 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - Infra : `compose.yaml` + `docker/postgres/init.sql` (offres/entreprises/alertes) + `docker/mongo/init.js` (messagerie/commun_notifications/tests). `.env.example`/`README` alignés. Conteneurs existants réutilisés ; MySQL/RabbitMQ inchangés.
 - Données existantes non migrées ; anciens schémas MySQL conservés. Aucune modification API/JSON/enums/codes/ports/gateway/CORS/JWT/RabbitMQ/Frontend. Vérification : 8/8 modules backend `mvn -q test` PASS, `Frontend npm run build` PASS. Smoke (services directs + Mongo réel, auth JWT mocké) : messagerie create/list conversation+message avec IDs UUID string conservés ; tests create/list + 4 soumissions => 200/200/200 puis 409 limite 3 tentatives. Smoke gateway/Eureka complet non rejoué (discovery/gateway non démarrés dans cette session).
 - Tests Mongo (messagerie-service, tests-service) : Testcontainers `mongo:7` (`@ServiceConnection`) => `mvn test` requiert Docker en fonctionnement. CI GitHub Actions (`ubuntu-latest`) dispose de Docker, workflow inchangé.
+- 2026-12-07: Messagerie IDs restent des UUID `String` (Mongo ObjectId-like UUID) pour conversations/messages/signalements/audit/suspensions. Les consommateurs (Angular types/routes, lien notification `/messagerie/{id}`, événement MessageSent `conversationId/messageId`) traitent les ids comme des chaînes opaques; aucun `parseInt/Number` sur ces ids côté frontend.
+
+### Audit allocation (2026-12-07)
+- DONE PostgreSQL: `offres-service` (`offres_db`, JPA/Postgres, converter compétences, purge interne, expiry job, validations/événements conservés).
+- DONE PostgreSQL: `entreprises-service` (`entreprises_db`, JPA/Postgres, noteMoyenne recalculée sur avis PUBLIE, unique avis (company,user), une entreprise par recruteur, purge interne).
+- DONE PostgreSQL: `alertes-service` (`alertes_db`, JPA/Postgres, motsCles converter, max 5 actives 422, favoris uniques, OfferPublished->AlertMatched, purge interne).
+- DONE MongoDB: `messagerie-service` (`messagerie_db`, UUID String ids conservés, index participants/conversationId+date, purge interne).
+- DONE MongoDB: `tests-service` (`tests_db`, ids Long compteur atomique, tentatives uniques (testId,candidatId,tentative), purge interne).
+- DONE MongoDB: notifications `commun-service` (`commun_notifications`, users/auth restent MySQL; `@EnableJpaRepositories`/`@EnableMongoRepositories` séparés; ids Long compteur; index (userId,lu,date desc); `processed_events` unique eventId; purge interne).
+- DONE MySQL: users/auth `commun-service` (`commun_db`), `profils-service` (`profils_db`).
+- MISSING: aucun (allocation cible conforme au code).
+
+### Smoke gateway 8090 (2026-12-07, session partielle)
+- OK (gateway 8090 + Eureka): register/login, `GET /api/users/me`.
+- OK (MySQL profils): POST /api/profiles + upload CV PDF (`/api/profiles/me/cv`).
+- OK (Postgres): create company (SUPERUSER), publish offer, apply with cvId, status transitions RECUE->PRESELECTIONNEE->ENTRETIEN_PLANIFIE->ACCEPTEE.
+- OK (Mongo notifications): notification APPLICATION_RECEIVED reçue côté recruteur via gateway.
+- BLOQUANT (préexistant, pas polyglot): mismatch bindings RabbitMQ — offres publie routing keys `OfferPublished`/`StatusChanged`/`ApplicationSubmitted` vers queues `skillmatch.offres.*` alors que alertes consomme `alertes.offer-published` (routing `offer.published`) et commun consomme `commun.*`; résultat: `alertes.offer-published` 0 consumer, `skillmatch.offres.StatusChanged` messages non consommés, notifications candidat status-change non livrées.
+- BLOQUANT (env): `messagerie-service` instance en cours rejette JWT HS384 (clé 344 bits < 384) => smoke messagerie/conversation non terminé via gateway; `tests-service` non démarré dans la stack en cours. Tests unitaires Mongo des 2 services passent (Testcontainers).
+- Non rejoué sur cette stack: alert/favorite/AlertMatched bout-en-bout, review+noteMoyenne via gateway, test/admin/submit 409, reset dryRun/real (endpoint présent, tests commun OK), Swagger agrégé complet.
+
 ### TODO (polyglot restant)
 - [ ] Migrer les données existantes MySQL -> MongoDB/PostgreSQL si un environnement contient déjà des données.
-- [ ] Rejouer smoke bout-en-bout via gateway `8090` + Swagger agrégé avec stack complète (discovery + gateway + services + DBs).
+- [ ] Rejouer smoke bout-en-bout via gateway `8090` + Swagger agrégé avec stack complète (discovery + gateway + services + DBs) après correction bindings RabbitMQ + secret JWT cohérent (>=384 bits pour HS384) + démarrage tests/messagerie.
 - [x] Testcontainers Mongo activé pour `messagerie-service`/`tests-service` (Docker requis pour `mvn test`).
+
+No MySQL data migrated (new databases start empty, recreate data with swagger_test_bodies.txt); old MySQL schemas untouched.
 
 ## Koussay update review (2026-12-03)
 

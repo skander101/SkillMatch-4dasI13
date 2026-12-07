@@ -38,7 +38,7 @@ L'application suit une architecture microservices :
 - six **microservices métier** indépendants ;
 - un **service commun** pour l'authentification, l'annuaire et les notifications ;
 - **RabbitMQ dans Docker** pour les événements asynchrones, configuré dans [`compose.yaml`](compose.yaml). Démarrage depuis la racine : `docker compose up -d --wait rabbitmq`. Le profil `mysql` peut aussi fournir MySQL et phpMyAdmin. Voir le [guide RabbitMQ](Backend/offres-service/RABBITMQ.md).
-- persistance polyglotte : **MySQL** pour la majorité des services, **PostgreSQL 16** pour `alertes-service` et **MongoDB 7** pour les notifications de `commun-service` (une base distincte par service) ;
+- persistance polyglotte : **PostgreSQL** (`offres_db`, `entreprises_db`, `alertes_db`), **MongoDB** (`commun_notifications`, `messagerie_db`, `tests_db`), **MySQL** (`commun_db` auth/utilisateurs, `profils_db`) ; une base par responsabilité ;
 - un **frontend** unique qui consomme l'API via la gateway.
 
 Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Documentation/Diagrams/`](Documentation/Diagrams/).
@@ -73,7 +73,7 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `commun_db`, `profils_db` | MySQL 8.0 | 3306 | XAMPP ou `mysql` (profil `mysql`) | Auth/utilisateurs et profils |
 | Événements | RabbitMQ 4 | 5673 (UI 15673) | `rabbitmq` | Tous les services |
 
-`commun-service` conserve les utilisateurs/auth sur MySQL (`commun_db`) ; seules les notifications + l'idempotence sont sur MongoDB. `messagerie-service` et `tests-service` ne sont pas encore migrés vers MongoDB sur cette branche (voir `Documentation/INTEGRATION_NOTES.md`). Anciennes données MySQL non migrées / non supprimées.
+`commun-service` conserve les utilisateurs/auth sur MySQL (`commun_db`) ; notifications + idempotence `processed_events` sur MongoDB. `messagerie-service` et `tests-service` sont sur MongoDB. Anciennes données MySQL non migrées / non supprimées (nouvelles bases démarrent vides).
 
 ```bash
 docker compose up -d --wait postgres mongo rabbitmq
