@@ -21,17 +21,25 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.MongoDBContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("verification")
 @org.springframework.test.context.TestPropertySource(properties = {
-        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
         "spring.data.mongodb.auto-index-creation=true",
         "app.commun.url=http://localhost:9999"
 })
+@org.testcontainers.junit.jupiter.Testcontainers
 class ParcoursTestsHttpTest {
+    @Container
+    @ServiceConnection
+    static MongoDBContainer mongo = new MongoDBContainer("mongo:7");
+
 
     @Autowired
     private tn.esprit.skillmatch.tests.catalogue.TestTechniqueRepository tests;

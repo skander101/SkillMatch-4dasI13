@@ -6,7 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.MongoDBContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.tests.catalogue.Question;
 import tn.esprit.skillmatch.tests.catalogue.SequenceGeneratorService;
@@ -20,12 +23,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @DataMongoTest
+@org.springframework.test.context.TestPropertySource(properties = "spring.data.mongodb.auto-index-creation=true")
+@Testcontainers
 @Import({TentativeService.class, ConsultationResultatsService.class, SequenceGeneratorService.class})
-@TestPropertySource(properties = {
-        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
-        "spring.data.mongodb.auto-index-creation=true"
-})
+
 class ConsultationResultatsServiceTest {
+    @Container
+    @ServiceConnection
+    static MongoDBContainer mongo = new MongoDBContainer("mongo:7");
+
     @Autowired
     private TestTechniqueRepository tests;
 

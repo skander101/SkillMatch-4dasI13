@@ -5,16 +5,22 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.MongoDBContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataMongoTest
-@TestPropertySource(properties = {
-        "spring.data.mongodb.uri=mongodb://skillmatch:skillmatch@localhost:27017/tests_db_test?authSource=admin",
-        "spring.data.mongodb.auto-index-creation=true"
-})
+@org.springframework.test.context.TestPropertySource(properties = "spring.data.mongodb.auto-index-creation=true")
+@Testcontainers
+
 class TestTechniqueRepositoryTest {
+    @Container
+    @ServiceConnection
+    static MongoDBContainer mongo = new MongoDBContainer("mongo:7");
+
 
     @Autowired
     private TestTechniqueRepository repository;
