@@ -82,6 +82,14 @@ spring:
           uri: lb://commun-service
           predicates:
             - Path=/api/notifications/**
+          metadata:
+            response-timeout: -1
+        - id: commun-admin-events
+          uri: lb://commun-service
+          predicates:
+            - Path=/api/admin/**
+          metadata:
+            response-timeout: -1
         - id: commun-dev
           uri: lb://commun-service
           predicates:
