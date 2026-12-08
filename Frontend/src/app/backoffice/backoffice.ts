@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, EventEmitter, HostListener, inject, input, OnInit, Output, signal } from '@angular/core';
+import { Component, computed, EventEmitter, HostListener, inject, input, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { Avis, Entreprise, ModerationRequest } from '../entreprises/entreprise.model';
 import { EntrepriseService } from '../entreprises/entreprise.service';
 import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
 import { NAV_SERVICES, NOTIFICATIONS, AppNotification } from './nav.data';
+import { AdminEventItem, AdminEventService } from './admin-events.service';
 import { AuthService } from '../user/auth.service';
 import { CreateUserRequest, Role, UpdateUserRequest, User } from '../user/user.model';
 import { UserService } from '../user/user.service';
@@ -58,7 +59,7 @@ type PendingDelete =
   templateUrl: './backoffice.html',
   styleUrl: './backoffice.css'
 })
-export class BackOffice implements OnInit {
+export class BackOffice implements OnInit, OnDestroy {
   /** Offres affichées sur le site, pour montrer le titre d'une offre au lieu de son id. */
   readonly offres = input<OffreResume[]>([]);
   @Output() deconnexion = new EventEmitter<void>();
@@ -69,6 +70,7 @@ export class BackOffice implements OnInit {
   private readonly cvService = inject(CvService);
   private readonly entrepriseService = inject(EntrepriseService);
   private readonly auth = inject(AuthService);
+  private readonly adminEventsApi = inject(AdminEventService);
 
   readonly navServices = NAV_SERVICES;
   readonly notifications = NOTIFICATIONS;
@@ -131,7 +133,7 @@ export class BackOffice implements OnInit {
     { label: 'Lun', value: 42 }, { label: 'Mar', value: 68 }, { label: 'Mer', value: 55 },
     { label: 'Jeu', value: 82 }, { label: 'Ven', value: 64 }, { label: 'Sam', value: 30 }, { label: 'Dim', value: 22 }
   ];
-  readonly activities = [
+  private readonly fallbackActivities = [
     { tag: 'StatusChanged', text: 'Candidature de Lina Ben Ali acceptée chez TechNova', time: 'il y a 12 min' },
     { tag: 'OfferPublished', text: 'Nouvelle offre « Data Analyst » publiée par DataPlus', time: 'il y a 45 min' },
     { tag: 'TestPassed', text: 'Badge Angular décerné à Sami Trabelsi', time: 'il y a 2 h' },
@@ -239,6 +241,22 @@ export class BackOffice implements OnInit {
   readonly openNav = signal<string | null>(null);
   readonly notificationsOpen = signal(false);
   readonly unreadCount = signal(4);
+  readonly adminEvents = signal<AdminEventItem[]>([]);
+  readonly adminEventsConnected = signal(false);
+  readonly activities = computed(() => {
+    const events = this.adminEvents();
+    if (!events.length) {
+      return this.fallbackActivities;
+    }
+    return events.map((event) => ({
+      tag: event.type,
+      text: this.adminEventText(event),
+      time: this.formatAdminEventTime(event.timestamp)
+    }));
+  });
+  private adminEventStream?: AbortController;
+  private adminEventReconnectTimer?: number;
+  private adminEventDelay = 1000;
   readonly navMessage = signal('');
   readonly query = signal('');
   readonly alertsEnabled = signal(true);
@@ -326,6 +344,113 @@ export class BackOffice implements OnInit {
   ngOnInit(): void {
     this.loadUsers();
     this.loadEntreprises();
+    this.loadRecentAdminEvents();
+    this.startAdminEventStream();
+  }
+
+  ngOnDestroy(): void {
+    this.stopAdminEventStream();
+  }
+
+  private loadRecentAdminEvents(): void {
+    this.adminEventsApi.getRecent().subscribe({
+      next: (events) => this.adminEvents.set(events.slice(0, 50)),
+      error: () => {}
+    });
+  }
+
+  private startAdminEventStream(): void {
+    if (this.adminEventStream) {
+      return;
+    }
+    const token = this.auth.token();
+    if (!token) {
+      return;
+    }
+    const controller = new AbortController();
+    this.adminEventStream = controller;
+    this.adminEventsApi.streamEvents(token, (event) => this.mergeAdminEvent(event), () => {
+      this.adminEventsConnected.set(true);
+      this.adminEventDelay = 1000;
+    }, controller.signal)
+      .catch(() => {})
+      .finally(() => {
+        if (this.adminEventStream !== controller) {
+          return;
+        }
+        this.adminEventStream = undefined;
+        this.adminEventsConnected.set(false);
+        if (!controller.signal.aborted) {
+          this.scheduleAdminEventReconnect();
+        }
+      });
+  }
+
+  private stopAdminEventStream(): void {
+    window.clearTimeout(this.adminEventReconnectTimer);
+    this.adminEventReconnectTimer = undefined;
+    this.adminEventStream?.abort();
+    this.adminEventStream = undefined;
+    this.adminEventsConnected.set(false);
+  }
+
+  private scheduleAdminEventReconnect(): void {
+    const delay = this.adminEventDelay;
+    this.adminEventDelay = Math.min(delay * 2, 30000);
+    this.adminEventReconnectTimer = window.setTimeout(() => this.startAdminEventStream(), delay);
+  }
+
+  private mergeAdminEvent(event: AdminEventItem): void {
+    const key = this.adminEventKey(event);
+    this.adminEvents.update((list) => {
+      if (list.some((item) => this.adminEventKey(item) === key)) {
+        return list;
+      }
+      return [event, ...list].slice(0, 50);
+    });
+  }
+
+  private adminEventKey(event: AdminEventItem): string {
+    return [event.eventId ?? '', event.type, event.recipientId ?? '', event.timestamp, event.result].join('|');
+  }
+
+  private adminEventText(event: AdminEventItem): string {
+    const parts = [event.type];
+    if (event.summary) {
+      parts.push(event.summary);
+    }
+    if (event.recipientId) {
+      parts.push(`destinataire #${event.recipientId}`);
+    }
+    if (event.result && event.result !== 'created') {
+      parts.push(this.adminResultLabel(event.result));
+    }
+    return parts.join(' · ');
+  }
+
+  private adminResultLabel(result: string): string {
+    switch (result) {
+      case 'ignored': return 'ignoré';
+      case 'duplicate': return 'doublon';
+      case 'failed': return 'échec';
+      default: return result;
+    }
+  }
+
+  private formatAdminEventTime(iso: string): string {
+    const parsed = Date.parse(iso);
+    if (!Number.isFinite(parsed)) {
+      return iso;
+    }
+    const diffSec = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+    if (diffSec < 60) {
+      return "à l'instant";
+    }
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) {
+      return `il y a ${diffMin} min`;
+    }
+    return new Date(parsed).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   }
 
   loadUsers(): void {

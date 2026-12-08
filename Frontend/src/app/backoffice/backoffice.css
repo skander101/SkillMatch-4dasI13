@@ -74,3 +74,5 @@ td b{color:var(--text)}
 .user-form-grid textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line-strong);background:var(--panel);color:var(--text);border-radius:8px;padding:10px;outline-color:var(--accent);font:inherit}
 .row-action.approve{color:var(--accent)}
 .row-action:disabled{opacity:.5;cursor:not-allowed}
+.event-status{font-size:10px;font-weight:850;letter-spacing:.7px;text-transform:uppercase;color:#8a9690;background:#f1f5f2;border:1px solid #e2ece6;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.event-status.live{color:#078445;background:#eaf7ef;border-color:#bfe6cd}

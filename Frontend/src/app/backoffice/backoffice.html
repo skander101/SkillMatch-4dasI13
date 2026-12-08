@@ -93,9 +93,9 @@
               </table></div>
             </section>
             <section class="panel">
-              <div class="panel-head"><div><h3>Activité récente</h3><p>Événements RabbitMQ</p></div></div>
+              <div class="panel-head"><div><h3>Activité récente</h3><p>Événements RabbitMQ</p></div><span class="event-status" [class.live]="adminEventsConnected()">{{ adminEventsConnected() ? 'Live' : 'Hors ligne' }}</span></div>
               <div class="activity">
-                @for (item of activities; track item.time) {
+                @for (item of activities(); track $index) {
                   <div class="activity-item"><span class="activity-dot"></span><div><span class="event-tag">{{ item.tag }}</span><p>{{ item.text }}</p><small>{{ item.time }}</small></div></div>
                 }
               </div>
