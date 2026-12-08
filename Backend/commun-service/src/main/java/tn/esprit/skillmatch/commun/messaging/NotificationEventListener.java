@@ -13,9 +13,11 @@ public class NotificationEventListener {
     private static final Logger log = LoggerFactory.getLogger(NotificationEventListener.class);
 
     private final NotificationService notificationService;
+    private final AdminEventLog adminEventLog;
 
-    public NotificationEventListener(NotificationService notificationService) {
+    public NotificationEventListener(NotificationService notificationService, AdminEventLog adminEventLog) {
         this.notificationService = notificationService;
+        this.adminEventLog = adminEventLog;
     }
 
     @RabbitListener(queues = "commun.status-changed")
@@ -49,6 +51,13 @@ public class NotificationEventListener {
         } catch (Exception exception) {
             log.error("Failed handling event type={} eventId={}", expectedType,
                     envelope != null ? envelope.eventId() : null, exception);
+            adminEventLog.record(
+                    envelope != null ? envelope.eventId() : null,
+                    envelope != null ? envelope.type() : expectedType,
+                    envelope != null ? envelope.source() : null,
+                    null,
+                    null,
+                    "failed");
         }
     }
 }

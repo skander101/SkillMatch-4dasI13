@@ -16,5 +16,7 @@ public interface NotificationRepository extends MongoRepository<Notification, Lo
 
     long countByUserId(Long userId);
 
+    long countByUserIdAndLuFalse(Long userId);
+
     long deleteByUserId(Long userId);
 }

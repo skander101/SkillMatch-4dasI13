@@ -9,8 +9,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.commun.dto.EventEnvelope;
+import tn.esprit.skillmatch.commun.dto.NotificationResponse;
 import tn.esprit.skillmatch.commun.entity.Canal;
 import tn.esprit.skillmatch.commun.entity.Notification;
+import tn.esprit.skillmatch.commun.messaging.AdminEventLog;
+import tn.esprit.skillmatch.commun.messaging.NotificationStreamService;
 import tn.esprit.skillmatch.commun.repository.mongo.NotificationRepository;
 import tn.esprit.skillmatch.commun.repository.mongo.ProcessedEventRepository;
 
@@ -22,6 +25,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,12 +35,15 @@ class NotificationServiceTest {
     @Mock ProcessedEventRepository processedEventRepository;
     @Mock EmailSender emailSender;
     @Mock SequenceGeneratorService sequenceGenerator;
+    @Mock NotificationStreamService notificationStreamService;
+    @Mock AdminEventLog adminEventLog;
 
     NotificationService service;
 
     @BeforeEach
     void setUp() {
-        service = new NotificationService(notificationRepository, processedEventRepository, emailSender, sequenceGenerator);
+        service = new NotificationService(notificationRepository, processedEventRepository, emailSender,
+                sequenceGenerator, notificationStreamService, adminEventLog);
         lenient().when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(sequenceGenerator.nextId(anyString())).thenReturn(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L);
     }
@@ -105,6 +112,20 @@ class NotificationServiceTest {
         service.handleEvent(env);
 
         verify(notificationRepository, times(1)).save(any());
+    }
+
+    @Test
+    void createdNotificationIsStreamedAndLoggedForAdmins() {
+        when(notificationRepository.countByUserIdAndLuFalse(22L)).thenReturn(1L);
+        var env = new EventEnvelope("evt-live", "ApplicationSubmitted", "2030-01-01T10:00:00Z", "offres-service",
+                Map.of("recruteurId", 22L, "titreOffre", "Dev Java"));
+
+        service.handleEvent(env);
+
+        verify(notificationStreamService).publishNotification(eq(22L), any(NotificationResponse.class));
+        verify(notificationStreamService).publishUnreadCount(22L, 1L);
+        verify(adminEventLog).record("evt-live", "ApplicationSubmitted", "offres-service", 22L,
+                "Nouvelle candidature", "created");
     }
 
     @Test

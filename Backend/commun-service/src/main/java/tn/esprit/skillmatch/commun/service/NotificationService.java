@@ -11,6 +11,8 @@ import tn.esprit.skillmatch.commun.dto.NotificationResponse;
 import tn.esprit.skillmatch.commun.entity.Canal;
 import tn.esprit.skillmatch.commun.entity.Notification;
 import tn.esprit.skillmatch.commun.entity.ProcessedEvent;
+import tn.esprit.skillmatch.commun.messaging.AdminEventLog;
+import tn.esprit.skillmatch.commun.messaging.NotificationStreamService;
 import tn.esprit.skillmatch.commun.repository.mongo.NotificationRepository;
 import tn.esprit.skillmatch.commun.repository.mongo.ProcessedEventRepository;
 
@@ -34,15 +36,21 @@ public class NotificationService {
     private final ProcessedEventRepository processedEventRepository;
     private final EmailSender emailSender;
     private final SequenceGeneratorService sequenceGenerator;
+    private final NotificationStreamService notificationStreamService;
+    private final AdminEventLog adminEventLog;
 
     public NotificationService(NotificationRepository notificationRepository,
                                ProcessedEventRepository processedEventRepository,
                                EmailSender emailSender,
-                               SequenceGeneratorService sequenceGenerator) {
+                               SequenceGeneratorService sequenceGenerator,
+                               NotificationStreamService notificationStreamService,
+                               AdminEventLog adminEventLog) {
         this.notificationRepository = notificationRepository;
         this.processedEventRepository = processedEventRepository;
         this.emailSender = emailSender;
         this.sequenceGenerator = sequenceGenerator;
+        this.notificationStreamService = notificationStreamService;
+        this.adminEventLog = adminEventLog;
     }
 
     public List<NotificationResponse> findByUserId(Long userId) {
@@ -59,41 +67,50 @@ public class NotificationService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé à cette notification");
         }
         notification.setLu(true);
-        return toResponse(notificationRepository.save(notification));
+        Notification saved = notificationRepository.save(notification);
+        publishLive(saved);
+        return toResponse(saved);
     }
 
     public void markAllAsRead(Long currentUserId) {
         List<Notification> unread = notificationRepository.findByUserIdAndLuFalse(currentUserId);
         unread.forEach(notification -> notification.setLu(true));
         notificationRepository.saveAll(unread);
+        notificationStreamService.publishUnreadCount(currentUserId,
+                notificationRepository.countByUserIdAndLuFalse(currentUserId));
     }
 
     public void handleEvent(EventEnvelope envelope) {
         if (envelope == null) {
             log.warn("Ignored null event envelope");
+            adminEventLog.record(null, "UNKNOWN", null, null, null, "ignored");
             return;
         }
         String eventId = envelope.eventId();
         if (eventId == null || eventId.isBlank()) {
             log.warn("Ignored event without eventId: {}", envelope);
+            adminEventLog.record(eventId, envelope.type(), envelope.source(), null, null, "ignored");
             return;
         }
         try {
             processedEventRepository.save(new ProcessedEvent(eventId, LocalDateTime.now()));
         } catch (DuplicateKeyException exception) {
             log.info("Ignored duplicate event {}", eventId);
+            adminEventLog.record(eventId, envelope.type(), envelope.source(), null, null, "duplicate");
             return;
         }
 
         String eventType = envelope.type() == null || envelope.type().isBlank() ? "UNKNOWN" : envelope.type();
         if ("MessageSent".equals(eventType)) {
-            handleMessageSent(envelope.data());
+            handleMessageSent(eventId, envelope.source(), envelope.data());
             return;
         }
 
         NotificationSpec spec = resolveNotification(eventType, envelope.data());
         if (spec == null || spec.userId() == null) {
             log.warn("Ignored event {} without target userId", eventId);
+            adminEventLog.record(eventId, eventType, envelope.source(),
+                    spec != null ? spec.userId() : null, spec != null ? spec.titre() : null, "ignored");
             return;
         }
 
@@ -105,10 +122,20 @@ public class NotificationService {
         if (saved.getCanal() == Canal.EMAIL) {
             emailSender.send(saved);
         }
+        publishLive(saved);
+        adminEventLog.record(eventId, eventType, envelope.source(), saved.getUserId(), saved.getTitre(), "created");
     }
 
-    private void handleMessageSent(Map<String, Object> data) {
+    private void publishLive(Notification notification) {
+        Long userId = notification.getUserId();
+        notificationStreamService.publishNotification(userId, toResponse(notification));
+        notificationStreamService.publishUnreadCount(userId,
+                notificationRepository.countByUserIdAndLuFalse(userId));
+    }
+
+    private void handleMessageSent(String eventId, String source, Map<String, Object> data) {
         if (data == null) {
+            adminEventLog.record(eventId, "MessageSent", source, null, null, "ignored");
             return;
         }
         String conversationId = stringOr(data.get("conversationId"), null);
@@ -142,6 +169,7 @@ public class NotificationService {
                 ? "/messagerie/" + conversationId
                 : null;
 
+        int delivered = 0;
         for (Long recipientId : new LinkedHashSet<>(recipients)) {
             if (recipientId == null || recipientId <= 0 || recipientId.equals(senderId)) {
                 continue;
@@ -155,6 +183,7 @@ public class NotificationService {
             Optional<Notification> existing = lien != null
                     ? notificationRepository.findFirstByUserIdAndLienAndLuFalseOrderByDateDesc(recipientId, lien)
                     : Optional.empty();
+            Notification saved;
             if (existing.isPresent()) {
                 Notification notification = existing.get();
                 int count = (notification.getCount() == null ? 1 : notification.getCount()) + 1;
@@ -165,7 +194,7 @@ public class NotificationService {
                 notification.setAvatarUserId(senderId);
                 notification.setDate(sentAt);
                 notification.setLu(false);
-                notificationRepository.save(notification);
+                saved = notificationRepository.save(notification);
             } else {
                 Notification notification = new Notification(recipientId, "MessageSent", baseMessage,
                         Canal.IN_APP, false, sentAt, lien);
@@ -173,8 +202,14 @@ public class NotificationService {
                 notification.setCount(1);
                 notification.setAvatarUserId(senderId);
                 notification.setId(sequenceGenerator.nextId(SequenceGeneratorService.NOTIFICATION_SEQ));
-                notificationRepository.save(notification);
+                saved = notificationRepository.save(notification);
             }
+            publishLive(saved);
+            adminEventLog.record(eventId, "MessageSent", source, recipientId, titre, "created");
+            delivered++;
+        }
+        if (delivered == 0) {
+            adminEventLog.record(eventId, "MessageSent", source, null, null, "ignored");
         }
     }
 
