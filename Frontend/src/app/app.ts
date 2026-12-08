@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, HostListener, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './user/auth.service';
 import { NotificationItem, NotificationService } from './user/notification.service';
@@ -105,8 +105,17 @@ export class App implements OnInit, OnDestroy {
   readonly notifications = signal<NotificationItem[]>([]);
   readonly notificationsLoading = signal(false);
   readonly notificationsError = signal('');
-  readonly unreadCount = computed(() => this.notifications().filter((n) => !n.lu).length);
+  private readonly serverUnreadCount = signal<number | null>(null);
+  readonly unreadCount = computed(() => this.serverUnreadCount() ?? this.notifications().filter((n) => !n.lu).length);
+  readonly notificationToast = signal<NotificationItem | null>(null);
+  readonly notificationsMuted = signal(localStorage.getItem('skillmatch.notifications.muted') === '1');
+  private readonly baseTitle = document.title;
   private notifPollTimer?: number;
+  private notifStream?: AbortController;
+  private notifReconnectTimer?: number;
+  private notifReconnectDelay = 1000;
+  private notificationToastTimer?: number;
+  private notificationAudio?: HTMLAudioElement;
   private navMessageTimer?: number;
   private readonly onSessionExpired = (): void => {
     this.logout();
@@ -154,6 +163,13 @@ export class App implements OnInit, OnDestroy {
   readonly authError = signal('');
   readonly authLoading = signal(false);
 
+  constructor() {
+    effect(() => {
+      const count = this.unreadCount();
+      document.title = count > 0 ? `(${count}) ${this.baseTitle}` : this.baseTitle;
+    });
+  }
+
   readonly entreprises = signal<Entreprise[]>([]);
   readonly entreprisesLoading = signal(false);
   readonly entreprisesError = signal('');
@@ -181,6 +197,7 @@ export class App implements OnInit, OnDestroy {
     this.loadEntreprises();
     if (this.isLoggedIn()) {
       this.loadNotifications();
+      this.startNotificationStream();
     }
     this.notifPollTimer = window.setInterval(() => {
       if (this.isLoggedIn()) {
@@ -195,6 +212,8 @@ export class App implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     window.removeEventListener('skillmatch:session-expired', this.onSessionExpired);
+    this.stopNotificationStream();
+    window.clearTimeout(this.notificationToastTimer);
     if (this.notifPollTimer) {
       clearInterval(this.notifPollTimer);
     }
@@ -311,6 +330,7 @@ export class App implements OnInit, OnDestroy {
     this.notificationService.getMyNotifications().subscribe({
       next: (items) => {
         this.notifications.set(items);
+        this.serverUnreadCount.set(null);
         this.notificationsLoading.set(false);
       },
       error: () => {
@@ -319,10 +339,110 @@ export class App implements OnInit, OnDestroy {
       }
     });
   }
+  toggleNotificationSound(): void {
+    this.notificationsMuted.update((muted) => {
+      const next = !muted;
+      localStorage.setItem('skillmatch.notifications.muted', next ? '1' : '0');
+      return next;
+    });
+  }
+
+  dismissNotificationToast(event?: Event): void {
+    event?.stopPropagation();
+    window.clearTimeout(this.notificationToastTimer);
+    this.notificationToast.set(null);
+  }
+
+  private startNotificationStream(): void {
+    if (!this.isLoggedIn() || this.notifStream) {
+      return;
+    }
+    const token = this.auth.token();
+    if (!token) {
+      return;
+    }
+    const controller = new AbortController();
+    this.notifStream = controller;
+    this.notificationService.streamNotifications(token, {
+      onNotification: (notification) => this.handleLiveNotification(notification),
+      onUnreadCount: (count) => this.serverUnreadCount.set(count),
+      onConnected: () => {
+        this.notifReconnectDelay = 1000;
+      }
+    }, controller.signal)
+      .catch(() => {})
+      .finally(() => {
+        if (this.notifStream !== controller) {
+          return;
+        }
+        this.notifStream = undefined;
+        if (!controller.signal.aborted) {
+          this.scheduleNotificationReconnect();
+        }
+      });
+  }
+
+  private stopNotificationStream(): void {
+    window.clearTimeout(this.notifReconnectTimer);
+    this.notifReconnectTimer = undefined;
+    this.notifStream?.abort();
+    this.notifStream = undefined;
+  }
+
+  private scheduleNotificationReconnect(): void {
+    if (!this.isLoggedIn()) {
+      return;
+    }
+    const delay = this.notifReconnectDelay;
+    this.notifReconnectDelay = Math.min(delay * 2, 30000);
+    this.notifReconnectTimer = window.setTimeout(() => this.startNotificationStream(), delay);
+  }
+
+  private handleLiveNotification(notification: NotificationItem): void {
+    if (!notification?.id) {
+      return;
+    }
+    this.notifications.update((list) => {
+      const index = list.findIndex((item) => item.id === notification.id);
+      if (index < 0) {
+        return [notification, ...list];
+      }
+      const next = [...list];
+      next[index] = notification;
+      return next;
+    });
+    this.serverUnreadCount.set(null);
+    this.playNotificationSound();
+    this.showNotificationToast(notification);
+  }
+
+  private showNotificationToast(notification: NotificationItem): void {
+    this.notificationToast.set(notification);
+    window.clearTimeout(this.notificationToastTimer);
+    this.notificationToastTimer = window.setTimeout(() => this.notificationToast.set(null), 6000);
+  }
+
+  private playNotificationSound(): void {
+    if (this.notificationsMuted()) {
+      return;
+    }
+    try {
+      this.notificationAudio ??= new Audio('assets/notification.wav');
+      this.notificationAudio.currentTime = 0;
+      this.notificationAudio.volume = 0.35;
+      void this.notificationAudio.play().catch(() => {});
+    } catch {
+      // Audio indisponible : la notification reste visible.
+    }
+  }
+
   markAllRead(): void {
     if (!this.isLoggedIn()) return;
     this.notificationService.markAllAsRead().subscribe({
-      next: () => this.notifications.update((list) => list.map((n) => ({ ...n, lu: true }))),
+      next: () => {
+        this.notifications.update((list) => list.map((n) => ({ ...n, lu: true })));
+        this.serverUnreadCount.set(0);
+      },
       error: () => {}
     });
   }
@@ -396,6 +516,7 @@ export class App implements OnInit, OnDestroy {
     const ids = new Set(notifications.filter((n) => !n.lu).map((n) => n.id));
     if (!ids.size) return;
     this.notifications.update((list) => list.map((n) => (ids.has(n.id) ? { ...n, lu: true } : n)));
+    this.serverUnreadCount.set(null);
     ids.forEach((id) => this.notificationService.markAsRead(id).subscribe({ error: () => {} }));
   }
   formatRelativeDate(iso: string): string {
@@ -688,6 +809,7 @@ export class App implements OnInit, OnDestroy {
         this.closeModal();
         if (this.isAdmin()) this.backOfficeOpen.set(true);
         this.loadNotifications();
+        this.startNotificationStream();
         if (this.isCandidat()) {
           this.loadFavorites();
           this.loadOffresResume();
@@ -704,6 +826,11 @@ export class App implements OnInit, OnDestroy {
 
   logout(): void {
     this.auth.logout();
+    this.stopNotificationStream();
+    this.notifReconnectDelay = 1000;
+    window.clearTimeout(this.notificationToastTimer);
+    this.notificationToast.set(null);
+    this.serverUnreadCount.set(null);
     this.notifications.set([]);
     this.backOfficeOpen.set(false);
     this.profileOpen.set(false);
