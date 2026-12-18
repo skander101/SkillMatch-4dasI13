@@ -54,7 +54,7 @@ jobs:
       MYSQL_PORT: 3306
       MYSQL_USER: root
       MYSQL_PASSWORD: root
-      JWT_SECRET: ci-only-secret-key-for-tests-at-least-32-characters
+      JWT_SECRET: ci-only-secret-key-for-tests-at-least-64-bytes-20261218-skillmatch-0123456789abcdef
       EUREKA_REGISTER: "false"
       EUREKA_FETCH: "false"
       MESSAGING_ENABLED: "false"
