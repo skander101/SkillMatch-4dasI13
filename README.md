@@ -1,6 +1,6 @@
 # SkillMatch
 
-Plateforme de mise en relation entre candidats et recruteurs, construite en microservices dans le cadre du projet AWD de la filière 4DAS (Data & AI) à ESPRIT.
+Plateforme  de mise en relation entre candidats et recruteurs, construite en microservices dans le cadre du projet AWD de la filière 4DAS (Data & AI) à ESPRIT.
 
 > Validation intermédiaire — séance 4. Le projet reste en cours : ce dépôt contient la conception, la structure, la répartition du travail et les premières tranches fonctionnelles fusionnées sur `main` et `skander_entreprise+avis`.
 

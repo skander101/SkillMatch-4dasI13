@@ -95,6 +95,7 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-12-01: `Frontend/npm run build` passed after the messagerie merge; `mvn -q test` passed in `messagerie-service`, `api-gateway`, and `commun-service`.
 
 ## Progress
+- 651bebe docs: log live notifications progress
 - 24106c9 feat(admin): live RabbitMQ events panel
 - a5acd45 feat(frontend): live notifications with toast, sound and title badge
 - 37c5ec8 feat(gateway): pass notification stream through
