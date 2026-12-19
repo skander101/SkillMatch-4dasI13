@@ -45,9 +45,10 @@ public class CandidatureService {
     public List<CandidatureResponse> lister(String token) {
         Identite u = identites.courante(token);
         List<Candidature> liste = switch (u.role()) {
-            case "ADMIN", "SUPERUSER" -> candidatures.findAll();
+            case "ADMIN" -> candidatures.findAll();
             case "RECRUTEUR" -> candidatures.findByOffreRecruteurId(u.id());
-            default -> candidatures.findByUserId(u.id());
+            case "CANDIDAT" -> candidatures.findByUserId(u.id());
+            default -> throw erreur(403, "Rôle non autorisé");
         };
         return liste.stream().map(c -> CandidatureResponse.depuis(c, u.role())).toList();
     }
@@ -72,17 +73,13 @@ public class CandidatureService {
 
     public CandidatureResponse creer(CandidatureRequest d, String token) {
         Identite u = identites.courante(token);
-        if ("RECRUTEUR".equals(u.role())) throw erreur(403, "Un recruteur ne peut pas postuler pour un candidat");
+        if (!"CANDIDAT".equals(u.role()) && !"ADMIN".equals(u.role()))
+            throw erreur(403, "Opération réservée aux candidats et administrateurs");
         if (d.cvId() == null) throw erreur(400, "Le CV est obligatoire");
         Long candidat = u.id();
         if ("ADMIN".equals(u.role())) {
             identites.verifierCandidat(d.userId(), token);
             candidat = d.userId();
-        } else if ("SUPERUSER".equals(u.role())) {
-            if (d.userId() != null) {
-                identites.verifierCandidat(d.userId(), token);
-                candidat = d.userId();
-            }
         } else if (d.userId() != null && !candidat.equals(d.userId())) {
             throw erreur(403, "Impossible de postuler au nom d'un autre candidat");
         }
@@ -137,7 +134,7 @@ public class CandidatureService {
 
     private Candidature trouverAccessible(Long id, Identite u) {
         Candidature c = candidatures.findById(id).orElseThrow(() -> erreur(404, "Candidature introuvable"));
-        boolean autorise = "ADMIN".equals(u.role()) || "SUPERUSER".equals(u.role())
+        boolean autorise = "ADMIN".equals(u.role())
                 || ("CANDIDAT".equals(u.role()) && c.getUserId().equals(u.id()))
                 || ("RECRUTEUR".equals(u.role()) && c.getOffre().getRecruteurId().equals(u.id()));
         if (!autorise) throw erreur(403, "Cette candidature ne vous est pas accessible");

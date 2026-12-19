@@ -135,7 +135,7 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     disable-swagger-default-url: true
-    persist-authorization: true
+    persist-authorization: false
     urls:
       - name: Offres
         url: /offres/v3/api-docs
@@ -186,7 +186,7 @@ info:
 
 swagger:
   dev-auth:
-    enabled: ${SWAGGER_DEV_AUTH_ENABLED:true}
+    enabled: ${SWAGGER_DEV_AUTH_ENABLED:false}
   tester:
     email: ${SWAGGER_TESTER_EMAIL:tester@swagger.tn}
     password: ${SWAGGER_TESTER_PASSWORD:111111}

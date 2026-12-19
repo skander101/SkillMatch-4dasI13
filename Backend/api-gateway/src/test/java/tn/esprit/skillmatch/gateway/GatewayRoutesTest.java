@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des services.
     private static final HttpServer offres = destination("offres");
     private static final HttpServer commun = destination("commun");
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.context.ApplicationContext context;
     @LocalServerPort int port; // Port libre choisi pour la Gateway.
 
     @DynamicPropertySource
@@ -29,6 +31,17 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
                 () -> "http://127.0.0.1:" + offres.getAddress().getPort());
         properties.add("spring.cloud.discovery.client.simple.instances.commun-service[0].uri",
                 () -> "http://127.0.0.1:" + commun.getAddress().getPort());
+    }
+
+    @Test
+    void swaggerExigeUnTokenFourniManuellement() throws Exception {
+        org.junit.jupiter.api.Assertions.assertTrue(context.getBeansOfType(
+                tn.esprit.skillmatch.gateway.filter.SwaggerDevAuthFilter.class).isEmpty());
+        HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/api/offers"))
+                .header("Referer", "http://localhost:8090/swagger-ui/index.html")
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals("offres|GET|/api/offers|null|", response.body());
     }
 
     @AfterAll

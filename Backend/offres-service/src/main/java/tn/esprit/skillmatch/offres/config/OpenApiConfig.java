@@ -3,6 +3,7 @@ package tn.esprit.skillmatch.offres.config;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -14,7 +15,8 @@ import java.util.List;
 
 @Configuration
 @OpenAPIDefinition(
-        info = @Info(title = "SkillMatch - Offres et candidatures", version = "v1"))
+        info = @Info(title = "SkillMatch - Offres et candidatures", version = "v1"),
+        security = @SecurityRequirement(name = "bearerAuth"))
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP,
         scheme = "bearer", bearerFormat = "JWT")
 public class OpenApiConfig {

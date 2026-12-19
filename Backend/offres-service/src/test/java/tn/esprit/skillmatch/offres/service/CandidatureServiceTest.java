@@ -105,31 +105,24 @@ class CandidatureServiceTest {
     }
 
     @Test
-    void superuserVoitToutesLesCandidatures() {
+    void superuserNePeutPlusListerLesCandidatures() {
         connecter("SUPERUSER", 9L);
-        when(candidatures.findAll()).thenReturn(List.of(candidature));
-        assertEquals(1, service.lister(token).size());
-        verify(candidatures).findAll();
+        erreur(403, () -> service.lister(token));
+        verifyNoInteractions(candidatures);
     }
 
     @Test
-    void superuserCreePourUnCandidatVerifie() {
+    void superuserNePeutPlusPostulerPourUnAutreCandidat() {
         connecter("SUPERUSER", 9L);
-        when(offres.findById(10L)).thenReturn(Optional.of(offre));
-        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
-        assertEquals(7L, service.creer(new CandidatureRequest(10L, "Lettre", 3L, 7L), token).userId());
-        verify(identites).verifierCandidat(7L, token);
-        verify(profilsClient).verifierCv(7L, 3L, token);
+        erreur(403, () -> service.creer(new CandidatureRequest(10L, "Lettre", 3L, 7L), token));
+        verifyNoInteractions(candidatures, offres);
     }
 
     @Test
-    void superuserSansCandidatExpliciteUtiliseSonPropreId() {
+    void superuserNePeutPlusPostulerEnSonNom() {
         connecter("SUPERUSER", 9L);
-        when(offres.findById(10L)).thenReturn(Optional.of(offre));
-        when(candidatures.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
-        assertEquals(9L, service.creer(demande(), token).userId());
-        verify(identites, never()).verifierCandidat(any(), any());
-        verify(profilsClient).verifierCv(9L, 3L, token);
+        erreur(403, () -> service.creer(demande(), token));
+        verifyNoInteractions(candidatures, offres);
     }
 
     @Test

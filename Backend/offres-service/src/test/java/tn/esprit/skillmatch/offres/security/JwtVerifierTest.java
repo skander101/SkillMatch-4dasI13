@@ -17,11 +17,16 @@ class JwtVerifierTest {
     private final JwtVerifier verifier = new JwtVerifier(secret);
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "RECRUTEUR", "CANDIDAT", "SUPERUSER"})
+    @ValueSource(strings = {"ADMIN", "RECRUTEUR", "CANDIDAT"})
     void accepteLesRolesConnusAvecUnJwtValide(String role) {
         var claims = verifier.verifier(token(role, Instant.now().plusSeconds(120), "test@example.invalid", secret));
         assertEquals(role, claims.get("role", String.class));
         assertEquals("test@example.invalid", claims.getSubject()); // L'email est le subject, comme dans commun-service.
+    }
+
+    @Test
+    void refuseLeRoleSuperuserMemeAvecUnJwtValide() {
+        refuse(token("SUPERUSER", Instant.now().plusSeconds(120), "test@example.invalid", secret));
     }
 
     @Test
