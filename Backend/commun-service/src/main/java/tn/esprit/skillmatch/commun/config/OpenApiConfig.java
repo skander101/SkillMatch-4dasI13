@@ -17,7 +17,7 @@ import java.util.List;
         info = @Info(
                 title = "SkillMatch · Commun",
                 version = "v1",
-                description = "Authentification, utilisateurs et notifications."
+                description = "Authentification et utilisateurs."
         )
 )
 @SecurityScheme(

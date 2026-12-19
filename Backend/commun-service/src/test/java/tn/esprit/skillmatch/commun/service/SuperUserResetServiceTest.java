@@ -35,7 +35,7 @@ class SuperUserResetServiceTest {
                     }
                     return new ServiceReport(service, "OK", Map.of("x", 1L), null);
                 });
-        when(userDataPurgeService.purge(7L, true)).thenReturn(Map.of("notifications", 2L));
+        when(userDataPurgeService.purge(7L, true)).thenReturn(Map.of());
 
         SuperUserResetService service = new SuperUserResetService(internalPurgeClient, userDataPurgeService);
         UserDataResetReport report = service.reset(7L, true);
@@ -53,6 +53,6 @@ class SuperUserResetServiceTest {
         ServiceReport commun = report.services().get(report.services().size() - 1);
         assertEquals("commun-service", commun.service());
         assertEquals("OK", commun.status());
-        assertEquals(Map.of("notifications", 2L), commun.deleted());
+        assertEquals(Map.of(), commun.deleted());
     }
 }

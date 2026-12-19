@@ -1,6 +1,7 @@
-package tn.esprit.skillmatch.commun.entity;
+package tn.esprit.skillmatch.alertes.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.TypeAlias;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -9,6 +10,7 @@ import java.time.LocalDateTime;
 
 @Document(collection = "notifications")
 @CompoundIndex(name = "notif_user_lu_date", def = "{'userId': 1, 'lu': 1, 'date': -1}")
+@TypeAlias("tn.esprit.skillmatch.commun.entity.Notification")
 public class Notification {
 
     @Id

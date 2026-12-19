@@ -16,9 +16,9 @@ import java.util.List;
 @Configuration
 @OpenAPIDefinition(
         info = @Info(
-                title = "SkillMatch · Alertes et favoris",
+                title = "SkillMatch · Alertes, favoris et notifications",
                 version = "v1",
-                description = "Alertes emploi et offres sauvegardées."
+                description = "Alertes emploi, offres sauvegardées et notifications utilisateurs."
         ),
         security = @SecurityRequirement(name = "bearerAuth")
 )

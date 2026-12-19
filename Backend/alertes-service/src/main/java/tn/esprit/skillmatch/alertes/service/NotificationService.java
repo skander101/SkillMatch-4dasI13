@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.service;
+package tn.esprit.skillmatch.alertes.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -6,15 +6,15 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import tn.esprit.skillmatch.commun.dto.EventEnvelope;
-import tn.esprit.skillmatch.commun.dto.NotificationResponse;
-import tn.esprit.skillmatch.commun.entity.Canal;
-import tn.esprit.skillmatch.commun.entity.Notification;
-import tn.esprit.skillmatch.commun.entity.ProcessedEvent;
-import tn.esprit.skillmatch.commun.messaging.AdminEventLog;
-import tn.esprit.skillmatch.commun.messaging.NotificationStreamService;
-import tn.esprit.skillmatch.commun.repository.mongo.NotificationRepository;
-import tn.esprit.skillmatch.commun.repository.mongo.ProcessedEventRepository;
+import tn.esprit.skillmatch.alertes.dto.EventEnvelope;
+import tn.esprit.skillmatch.alertes.dto.NotificationResponse;
+import tn.esprit.skillmatch.alertes.entity.Canal;
+import tn.esprit.skillmatch.alertes.entity.Notification;
+import tn.esprit.skillmatch.alertes.entity.ProcessedEvent;
+import tn.esprit.skillmatch.alertes.messaging.AdminEventLog;
+import tn.esprit.skillmatch.alertes.messaging.NotificationStreamService;
+import tn.esprit.skillmatch.alertes.repository.mongo.NotificationRepository;
+import tn.esprit.skillmatch.alertes.repository.mongo.ProcessedEventRepository;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -124,6 +124,8 @@ public class NotificationService {
         }
         publishLive(saved);
         adminEventLog.record(eventId, eventType, envelope.source(), saved.getUserId(), saved.getTitre(), "created");
+        log.info("Notification creee : type={} eventId={} userId={} notificationId={}",
+                eventType, eventId, saved.getUserId(), saved.getId());
     }
 
     private void publishLive(Notification notification) {
@@ -206,6 +208,8 @@ public class NotificationService {
             }
             publishLive(saved);
             adminEventLog.record(eventId, "MessageSent", source, recipientId, titre, "created");
+            log.info("Notification creee : type=MessageSent eventId={} userId={} notificationId={}",
+                    eventId, recipientId, saved.getId());
             delivered++;
         }
         if (delivered == 0) {

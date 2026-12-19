@@ -1,10 +1,10 @@
-package tn.esprit.skillmatch.commun.messaging;
+package tn.esprit.skillmatch.alertes.messaging;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import tn.esprit.skillmatch.commun.dto.AdminEventResponse;
+import tn.esprit.skillmatch.alertes.dto.AdminEventResponse;
 
 import java.io.IOException;
 import java.util.List;

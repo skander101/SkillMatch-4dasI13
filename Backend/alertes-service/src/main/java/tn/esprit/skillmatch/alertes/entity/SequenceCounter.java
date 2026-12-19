@@ -1,9 +1,11 @@
-package tn.esprit.skillmatch.commun.entity;
+package tn.esprit.skillmatch.alertes.entity;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.TypeAlias;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "counters")
+@TypeAlias("tn.esprit.skillmatch.commun.entity.SequenceCounter")
 public class SequenceCounter {
 
     @Id

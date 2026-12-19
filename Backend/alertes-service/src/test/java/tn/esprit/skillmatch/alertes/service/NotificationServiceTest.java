@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.service;
+package tn.esprit.skillmatch.alertes.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,14 +8,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.server.ResponseStatusException;
-import tn.esprit.skillmatch.commun.dto.EventEnvelope;
-import tn.esprit.skillmatch.commun.dto.NotificationResponse;
-import tn.esprit.skillmatch.commun.entity.Canal;
-import tn.esprit.skillmatch.commun.entity.Notification;
-import tn.esprit.skillmatch.commun.messaging.AdminEventLog;
-import tn.esprit.skillmatch.commun.messaging.NotificationStreamService;
-import tn.esprit.skillmatch.commun.repository.mongo.NotificationRepository;
-import tn.esprit.skillmatch.commun.repository.mongo.ProcessedEventRepository;
+import tn.esprit.skillmatch.alertes.dto.EventEnvelope;
+import tn.esprit.skillmatch.alertes.dto.NotificationResponse;
+import tn.esprit.skillmatch.alertes.entity.Canal;
+import tn.esprit.skillmatch.alertes.entity.Notification;
+import tn.esprit.skillmatch.alertes.messaging.AdminEventLog;
+import tn.esprit.skillmatch.alertes.messaging.NotificationStreamService;
+import tn.esprit.skillmatch.alertes.repository.mongo.NotificationRepository;
+import tn.esprit.skillmatch.alertes.repository.mongo.ProcessedEventRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -103,7 +103,7 @@ class NotificationServiceTest {
 
     @Test
     void duplicateEventIdIsIgnored() {
-        when(processedEventRepository.save(any())).thenReturn(new tn.esprit.skillmatch.commun.entity.ProcessedEvent())
+        when(processedEventRepository.save(any())).thenReturn(new tn.esprit.skillmatch.alertes.entity.ProcessedEvent())
                 .thenThrow(new DuplicateKeyException("evt-dup"));
         var env = new EventEnvelope("evt-dup", "ApplicationSubmitted", "2030-01-01T10:00:00Z", "offres-service",
                 Map.of("recruteurId", 22L, "titreOffre", "Dev Java"));
@@ -223,7 +223,7 @@ class NotificationServiceTest {
 
     @Test
     void replayedMessageSentEventDoesNotDuplicate() {
-        when(processedEventRepository.save(any())).thenReturn(new tn.esprit.skillmatch.commun.entity.ProcessedEvent())
+        when(processedEventRepository.save(any())).thenReturn(new tn.esprit.skillmatch.alertes.entity.ProcessedEvent())
                 .thenThrow(new DuplicateKeyException("evt-msg-dup"));
         var env = new EventEnvelope("evt-msg-dup", "MessageSent", "2030-01-01T10:00:00Z", "messagerie-service",
                 Map.of("conversationId", "conv-1", "messageId", "m5", "senderId", 22L, "senderName", "Sara",

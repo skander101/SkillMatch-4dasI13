@@ -1,7 +1,7 @@
-package tn.esprit.skillmatch.commun.repository.mongo;
+package tn.esprit.skillmatch.alertes.repository.mongo;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
-import tn.esprit.skillmatch.commun.entity.Notification;
+import tn.esprit.skillmatch.alertes.entity.Notification;
 
 import java.util.List;
 import java.util.Optional;

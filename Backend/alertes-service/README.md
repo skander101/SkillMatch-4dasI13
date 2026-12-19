@@ -1,6 +1,13 @@
 # alertes-service
 
-Microservice Spring Boot **Alertes & Favoris** de SkillMatch (responsable : Amir Khemissi).
+Microservice Spring Boot **Alertes, Favoris et Notifications** de SkillMatch (responsable : Amir Khemissi).
+
+Les notifications ont été séparées de Commun et sont maintenant traitées ici :
+consommateurs RabbitMQ, stockage MongoDB et API `/api/notifications` (dont SSE).
+Commun conserve les utilisateurs et la connexion. Les alertes/favoris utilisent PostgreSQL ;
+les notifications utilisent la base MongoDB existante `commun_notifications`.
+Voir le [guide de validation Offres](../../Documentation/OFFRES_COMMUNICATION_VALIDATION.md)
+pour les chemins du code, les trois événements et les consoles à montrer.
 
 ## Responsabilités
 
@@ -11,24 +18,25 @@ Microservice Spring Boot **Alertes & Favoris** de SkillMatch (responsable : Amir
 ## Port et configuration
 
 - Port : `8085`
-- Base : `alertes_db`
+- Bases : PostgreSQL `alertes_db` (alertes/favoris) et MongoDB `commun_notifications` (notifications).
 - Nom Spring : `alertes-service`
 - Configuration : `src/main/resources/application.yml`
 
 Variables d'environnement possibles :
 
 - `SERVER_PORT`
-- `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`
+- `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`
+- `ALERTES_MONGODB_URI` (prioritaire) ou `MONGODB_URI` ; à défaut, variables `MONGO_*`.
 - `JWT_SECRET` (le même que `commun-service`)
 - `COMMUN_SERVICE_URL` (défaut `http://localhost:8087`)
 - `OFFRES_SERVICE_URL` (défaut `http://localhost:8081`), `OFFRES_VERIFICATION_ENABLED` (défaut `false`)
-- `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `MESSAGING_ENABLED` (défaut `false`)
+- `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `MESSAGING_ENABLED` (défaut `true`)
 - `ALERTES_MAX_ACTIVES` (défaut `5`)
 - `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
 
-La base `alertes_db` est créée automatiquement si l'utilisateur MySQL a le droit `CREATE`, puis Hibernate crée les tables avec `ddl-auto: update`.
+La base PostgreSQL `alertes_db` doit exister avant le lancement ; Hibernate gère ses tables selon `ddl-auto`.
 
-Les erreurs JSON ont la forme `{"status":422,"message":"Un candidat ne peut pas avoir plus de 5 alertes actives"}`.
+Les erreurs utilisent `application/problem+json` (`status`, `title`, `detail`).
 
 ## Sécurité
 

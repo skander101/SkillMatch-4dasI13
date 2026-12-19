@@ -1,6 +1,7 @@
 package tn.esprit.skillmatch.alertes.service;
 
 import org.springframework.stereotype.Service;
+import tn.esprit.skillmatch.alertes.repository.mongo.NotificationRepository;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.skillmatch.alertes.repository.AlerteEmploiRepository;
 import tn.esprit.skillmatch.alertes.repository.OffreSauvegardeeRepository;
@@ -11,12 +12,14 @@ import java.util.Map;
 @Service
 public class UserDataPurgeService {
 
+    private final NotificationRepository notificationRepository;
     private final AlerteEmploiRepository alerteRepository;
     private final OffreSauvegardeeRepository favoriRepository;
 
     public UserDataPurgeService(
             AlerteEmploiRepository alerteRepository,
-            OffreSauvegardeeRepository favoriRepository) {
+            OffreSauvegardeeRepository favoriRepository, NotificationRepository notificationRepository) {
+        this.notificationRepository = notificationRepository;
         this.alerteRepository = alerteRepository;
         this.favoriRepository = favoriRepository;
     }
@@ -28,6 +31,8 @@ public class UserDataPurgeService {
         Map<String, Long> counts = new LinkedHashMap<>();
         counts.put("alertes", alertes);
         counts.put("favoris", favoris);
+        counts.put("notifications", dryRun ? notificationRepository.countByUserId(userId)
+                : notificationRepository.deleteByUserId(userId));
         return counts;
     }
 }

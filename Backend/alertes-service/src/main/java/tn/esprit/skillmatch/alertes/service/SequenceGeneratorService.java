@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.service;
+package tn.esprit.skillmatch.alertes.service;
 
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoOperations;
@@ -6,7 +6,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
-import tn.esprit.skillmatch.commun.entity.SequenceCounter;
+import tn.esprit.skillmatch.alertes.entity.SequenceCounter;
 
 @Service
 public class SequenceGeneratorService {

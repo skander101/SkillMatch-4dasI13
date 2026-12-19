@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.entity;
+package tn.esprit.skillmatch.alertes.entity;
 
 public enum Canal {
     IN_APP,

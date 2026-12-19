@@ -5,14 +5,6 @@ spring:
   application:
     name: commun-service
 
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5673}
-    username: ${RABBITMQ_USER:skillmatch}
-    password: ${RABBITMQ_PASSWORD:skillmatch-local}
-    virtual-host: ${RABBITMQ_VHOST:/}
-    connection-timeout: 3s
-
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:commun_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${MYSQL_USER:root}
@@ -26,15 +18,6 @@ spring:
     properties:
       hibernate:
         format_sql: true
-
-  data:
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://${MONGO_USER:skillmatch}:${MONGO_PASSWORD:skillmatch}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DATABASE:commun_notifications}?authSource=${MONGO_AUTH_DATABASE:admin}&serverSelectionTimeoutMS=${MONGO_SERVER_SELECTION_TIMEOUT_MS:3000}}
-      auto-index-creation: false
-
-commun:
-  mongo:
-    ensure-indexes: ${MONGO_ENSURE_INDEXES:true}
 
 jwt:
   secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}

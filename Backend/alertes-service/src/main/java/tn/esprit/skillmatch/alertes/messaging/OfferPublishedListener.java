@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Scénario « nouvelle offre » : offres-service émet OfferPublished -> alertes-service évalue les critères
- * -> publie AlertMatched pour chaque alerte active correspondante -> commun-service notifie le candidat.
+ * -> publie AlertMatched pour chaque alerte active correspondante -> alertes-service crée la notification du candidat.
  */
 @Component
 @ConditionalOnProperty(name = "alertes.messaging.enabled", havingValue = "true")

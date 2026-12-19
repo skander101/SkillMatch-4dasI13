@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.controller;
+package tn.esprit.skillmatch.alertes.controller;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import tn.esprit.skillmatch.commun.dto.AdminEventResponse;
-import tn.esprit.skillmatch.commun.messaging.AdminEventLog;
+import tn.esprit.skillmatch.alertes.dto.AdminEventResponse;
+import tn.esprit.skillmatch.alertes.messaging.AdminEventLog;
 
 import java.util.List;
 

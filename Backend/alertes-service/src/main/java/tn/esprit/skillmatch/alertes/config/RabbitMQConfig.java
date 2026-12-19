@@ -1,16 +1,18 @@
-package tn.esprit.skillmatch.commun.config;
+package tn.esprit.skillmatch.alertes.config;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
-import org.springframework.amqp.support.converter.MessageConverter;
+
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "alertes.messaging.enabled", havingValue = "true")
+// Legacy queue names are retained to preserve pending messages during the move.
 public class RabbitMQConfig {
 
     public static final String EXCHANGE = "skillmatch.events";
@@ -20,10 +22,7 @@ public class RabbitMQConfig {
     public static final String TEST_PASSED_QUEUE = "commun.test-passed";
     public static final String MESSAGE_SENT_QUEUE = "commun.message-sent";
 
-    @Bean
-    public TopicExchange skillmatchEventsExchange() {
-        return new TopicExchange(EXCHANGE, true, false);
-    }
+
 
     @Bean
     public Queue statusChangedQueue() {
@@ -51,32 +50,29 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Binding statusChangedBinding(Queue statusChangedQueue, TopicExchange skillmatchEventsExchange) {
-        return BindingBuilder.bind(statusChangedQueue).to(skillmatchEventsExchange).with("StatusChanged");
+    public Binding statusChangedBinding(Queue statusChangedQueue, TopicExchange skillmatchExchange) {
+        return BindingBuilder.bind(statusChangedQueue).to(skillmatchExchange).with("StatusChanged");
     }
 
     @Bean
-    public Binding applicationSubmittedBinding(Queue applicationSubmittedQueue, TopicExchange skillmatchEventsExchange) {
-        return BindingBuilder.bind(applicationSubmittedQueue).to(skillmatchEventsExchange).with("ApplicationSubmitted");
+    public Binding applicationSubmittedBinding(Queue applicationSubmittedQueue, TopicExchange skillmatchExchange) {
+        return BindingBuilder.bind(applicationSubmittedQueue).to(skillmatchExchange).with("ApplicationSubmitted");
     }
 
     @Bean
-    public Binding alertMatchedBinding(Queue alertMatchedQueue, TopicExchange skillmatchEventsExchange) {
-        return BindingBuilder.bind(alertMatchedQueue).to(skillmatchEventsExchange).with("AlertMatched");
+    public Binding alertMatchedBinding(Queue alertMatchedQueue, TopicExchange skillmatchExchange) {
+        return BindingBuilder.bind(alertMatchedQueue).to(skillmatchExchange).with("AlertMatched");
     }
 
     @Bean
-    public Binding testPassedBinding(Queue testPassedQueue, TopicExchange skillmatchEventsExchange) {
-        return BindingBuilder.bind(testPassedQueue).to(skillmatchEventsExchange).with("TestPassed");
+    public Binding testPassedBinding(Queue testPassedQueue, TopicExchange skillmatchExchange) {
+        return BindingBuilder.bind(testPassedQueue).to(skillmatchExchange).with("TestPassed");
     }
 
     @Bean
-    public Binding messageSentBinding(Queue messageSentQueue, TopicExchange skillmatchEventsExchange) {
-        return BindingBuilder.bind(messageSentQueue).to(skillmatchEventsExchange).with("MessageSent");
+    public Binding messageSentBinding(Queue messageSentQueue, TopicExchange skillmatchExchange) {
+        return BindingBuilder.bind(messageSentQueue).to(skillmatchExchange).with("MessageSent");
     }
 
-    @Bean
-    public MessageConverter jackson2JsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
-    }
+
 }

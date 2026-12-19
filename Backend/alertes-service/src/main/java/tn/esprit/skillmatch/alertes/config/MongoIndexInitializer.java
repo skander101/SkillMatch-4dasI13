@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.config;
+package tn.esprit.skillmatch.alertes.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,11 +9,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.stereotype.Component;
-import tn.esprit.skillmatch.commun.entity.Notification;
-import tn.esprit.skillmatch.commun.entity.ProcessedEvent;
+import tn.esprit.skillmatch.alertes.entity.Notification;
 
 @Component
-@ConditionalOnProperty(name = "commun.mongo.ensure-indexes", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "alertes.mongo.ensure-indexes", havingValue = "true", matchIfMissing = true)
 public class MongoIndexInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(MongoIndexInitializer.class);
@@ -32,11 +31,8 @@ public class MongoIndexInitializer {
                     .on("lu", Sort.Direction.ASC)
                     .on("date", Sort.Direction.DESC)
                     .named("notif_user_lu_date"));
-            mongoTemplate.indexOps(ProcessedEvent.class).ensureIndex(new Index()
-                    .on("eventId", Sort.Direction.ASC)
-                    .unique()
-                    .named("uk_processed_event_event_id"));
-            log.info("MongoDB indexes ensured for notifications and processed_events");
+            // ProcessedEvent.eventId maps to _id, whose unique index is managed by MongoDB.
+            log.info("MongoDB indexes ensured for notifications");
         } catch (Exception exception) {
             log.warn("MongoDB index initialization skipped: {}", exception.getMessage());
         }

@@ -1,9 +1,9 @@
-package tn.esprit.skillmatch.commun.service;
+package tn.esprit.skillmatch.alertes.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import tn.esprit.skillmatch.commun.entity.Notification;
+import tn.esprit.skillmatch.alertes.entity.Notification;
 
 @Component
 public class LoggingEmailSender implements EmailSender {

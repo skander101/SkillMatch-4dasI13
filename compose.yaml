@@ -46,7 +46,7 @@ services:
       retries: 10
       start_period: 10s
 
-  # Required by commun-service notifications (start it after this service is healthy)
+  # Required by alertes-service notifications (start it after this service is healthy)
   mongo:
     image: mongo:7
     restart: unless-stopped

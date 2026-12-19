@@ -94,7 +94,18 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - 2026-12-01: Merged `origin/attia_meriem_messagerie` into `main`; resolved `.gitignore`, gateway CORS/routes, app shell, and back-office conflicts as unions. Added `messagerie-service`, frontend messagerie/admin modules, and the commun annuaire API.
 - 2026-12-01: `Frontend/npm run build` passed after the messagerie merge; `mvn -q test` passed in `messagerie-service`, `api-gateway`, and `commun-service`.
 
+## Séparation des notifications vers Alertes
+
+- Commun conserve l'authentification et les utilisateurs MySQL ; MongoDB et RabbitMQ sont retirés de ce module.
+- Les consommateurs, l'API, le flux SSE, le journal admin et les repositories MongoDB des notifications sont déplacés dans Alertes. La gateway conserve les URL publiques et change leur destination.
+- Alertes conserve PostgreSQL pour les alertes/favoris et réutilise MongoDB `commun_notifications`. Les noms historiques des files `commun.*` et les alias MongoDB sont préservés, sans migration des documents ni purge des files.
+- La purge interne des données de notifications appartient maintenant à Alertes ; Commun ne purge plus de notifications.
+- Offres conserve ses trois événements. Des logs `SYNC` sont ajoutés à la candidature, et Alertes journalise la réception RabbitMQ et la notification enregistrée. Le consumer OfferPublished accepte aussi le champ `offreId` émis par Offres.
+- Validation : Offres (114 tests), Gateway (21), Alertes (47), Commun (28 tests isolés) réussis. Les deux tests de contexte Commun nécessitant la vraie base MySQL ne sont pas exécutés. Quatre exécutables reconstruits proprement, redémarrés et UP ; les six consumers RabbitMQ appartiennent à la connexion d'Alertes. Swagger expose les notifications dans Alertes et plus dans Commun ; les routes restent protégées (401 sans token).
+- Guide professeur : `Documentation/OFFRES_COMMUNICATION_VALIDATION.md`. Une candidature réelle a confirmé le parcours synchrone Profils puis asynchrone ApplicationSubmitted jusqu'à la notification du recruteur. Les consommateurs doivent être activés au lancement d'Alertes (`MESSAGING_ENABLED=true`).
+
 ## Progress
+- 9d2a791 fix(offres): require manual JWT authentication without SUPERUSER
 - dea006d docs: touch readme
 - 651bebe docs: log live notifications progress
 - 24106c9 feat(admin): live RabbitMQ events panel

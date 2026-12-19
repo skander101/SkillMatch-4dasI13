@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des services.
     private static final HttpServer offres = destination("offres");
     private static final HttpServer commun = destination("commun");
+    private static final HttpServer alertes = destination("alertes");
     @org.springframework.beans.factory.annotation.Autowired
     org.springframework.context.ApplicationContext context;
     @LocalServerPort int port; // Port libre choisi pour la Gateway.
@@ -31,6 +32,8 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
                 () -> "http://127.0.0.1:" + offres.getAddress().getPort());
         properties.add("spring.cloud.discovery.client.simple.instances.commun-service[0].uri",
                 () -> "http://127.0.0.1:" + commun.getAddress().getPort());
+        properties.add("spring.cloud.discovery.client.simple.instances.alertes-service[0].uri",
+                () -> "http://127.0.0.1:" + alertes.getAddress().getPort());
     }
 
     @Test
@@ -48,6 +51,7 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
     static void fermer() { // Ne laisse aucun serveur de test actif.
         offres.stop(0);
         commun.stop(0);
+        alertes.stop(0);
     }
 
     @Test
@@ -71,7 +75,9 @@ class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des s
     @CsvSource({"GET,/api/offers,200,offres", "POST,/api/applications,201,offres",
             "PUT,/api/offers/12,200,offres", "DELETE,/api/applications/12,204,offres",
             "GET,/api/offers/introuvable,404,offres", "GET,/api/users/me,200,commun",
-            "GET,/api/users,200,commun", "POST,/api/dev/superuser/reset,201,commun"})
+            "GET,/api/users,200,commun", "POST,/api/dev/superuser/reset,201,commun",
+            "GET,/api/notifications,200,alertes", "PUT,/api/notifications/12/read,200,alertes",
+            "GET,/api/admin/events/recent,200,alertes"})
     void transmetLaRequete(String methode, String chemin, int code, String service) throws Exception {
         String url = chemin + "?search=java&sort=titreDesc"; // Vérifie aussi les paramètres.
         String corps = methode.equals("POST") || methode.equals("PUT") ? "corps-test" : "";

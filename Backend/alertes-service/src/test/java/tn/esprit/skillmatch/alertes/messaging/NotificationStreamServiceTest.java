@@ -1,11 +1,11 @@
-package tn.esprit.skillmatch.commun.messaging;
+package tn.esprit.skillmatch.alertes.messaging;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import tn.esprit.skillmatch.commun.dto.NotificationResponse;
-import tn.esprit.skillmatch.commun.entity.Canal;
+import tn.esprit.skillmatch.alertes.dto.NotificationResponse;
+import tn.esprit.skillmatch.alertes.entity.Canal;
 
 import java.io.IOException;
 import java.time.LocalDateTime;

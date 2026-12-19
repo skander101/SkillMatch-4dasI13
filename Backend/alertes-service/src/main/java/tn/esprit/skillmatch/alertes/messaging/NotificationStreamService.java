@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.messaging;
+package tn.esprit.skillmatch.alertes.messaging;
 
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import tn.esprit.skillmatch.commun.dto.NotificationResponse;
+import tn.esprit.skillmatch.alertes.dto.NotificationResponse;
 
 import java.io.IOException;
 import java.util.Map;

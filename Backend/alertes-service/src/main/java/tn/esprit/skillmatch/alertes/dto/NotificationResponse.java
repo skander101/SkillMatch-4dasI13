@@ -1,6 +1,6 @@
-package tn.esprit.skillmatch.commun.dto;
+package tn.esprit.skillmatch.alertes.dto;
 
-import tn.esprit.skillmatch.commun.entity.Canal;
+import tn.esprit.skillmatch.alertes.entity.Canal;
 
 import java.time.LocalDateTime;
 

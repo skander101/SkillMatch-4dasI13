@@ -20,6 +20,7 @@ import java.util.List;
 @Service
 @Transactional
 public class CandidatureService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CandidatureService.class);
 
     private final CandidatureRepository candidatures;
     private final OffreRepository offres;
@@ -88,9 +89,15 @@ public class CandidatureService {
         if (offre.getStatut() != OffreStatut.PUBLIEE) throw erreur(409, "Cette offre n'est pas ouverte");
         if (offreService.estExpiree(offre)) throw erreur(422, "Cette offre est expirée");
         if (candidatures.existsByUserIdAndOffreId(candidat, offre.getId())) throw erreur(409, "Vous avez déjà postulé à cette offre");
+        log.info("SYNC -> profils-service : verification CV userId={} cvId={}", candidat, d.cvId());
         profils.verifierCv(candidat, d.cvId(), token);
-        if (offre.getTestRequisId() != null && !tests.aReussi(candidat, offre.getTestRequisId(), token))
-            throw erreur(403, "Le test requis n'a pas été réussi");
+        log.info("SYNC <- profils-service : CV valide userId={} cvId={}", candidat, d.cvId());
+        if (offre.getTestRequisId() != null) {
+            log.info("SYNC -> tests-service : verification resultat userId={} testId={}", candidat, offre.getTestRequisId());
+            boolean reussi = tests.aReussi(candidat, offre.getTestRequisId(), token);
+            log.info("SYNC <- tests-service : reussi={} userId={} testId={}", reussi, candidat, offre.getTestRequisId());
+            if (!reussi) throw erreur(403, "Le test requis n'a pas été réussi");
+        }
 
         Candidature c = new Candidature();
         c.setOffre(offre);

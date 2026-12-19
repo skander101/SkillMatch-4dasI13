@@ -1,13 +1,14 @@
-package tn.esprit.skillmatch.commun.messaging;
+package tn.esprit.skillmatch.alertes.messaging;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
-import tn.esprit.skillmatch.commun.dto.EventEnvelope;
-import tn.esprit.skillmatch.commun.service.NotificationService;
+import tn.esprit.skillmatch.alertes.dto.EventEnvelope;
+import tn.esprit.skillmatch.alertes.service.NotificationService;
 
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "alertes.messaging.enabled", havingValue = "true")
 public class NotificationEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationEventListener.class);
@@ -47,6 +48,8 @@ public class NotificationEventListener {
 
     private void handle(String expectedType, EventEnvelope envelope) {
         try {
+            log.info("RabbitMQ recu : {} eventId={} source={}", expectedType,
+                    envelope != null ? envelope.eventId() : null, envelope != null ? envelope.source() : null);
             notificationService.handleEvent(envelope);
         } catch (Exception exception) {
             log.error("Failed handling event type={} eventId={}", expectedType,

@@ -1,4 +1,4 @@
-package tn.esprit.skillmatch.commun.dto;
+package tn.esprit.skillmatch.alertes.dto;
 
 import java.time.Instant;
 
