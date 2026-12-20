@@ -78,7 +78,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
-    command: ["start-dev", "--import-realm", "--http-port=8080", "--hostname-url=http://localhost:8091", "--hostname-strict=false"]
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8091}:8080"
@@ -87,8 +87,10 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
       KC_DB_USERNAME: ${POSTGRES_USER:-skillmatch}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-skillmatch}
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8091}
+      KC_HOSTNAME_STRICT: "false"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-dev-only}
     volumes:
       - ./docker/keycloak/skillmatch-realm.json:/opt/keycloak/data/import/skillmatch-realm.json:ro
     depends_on:
@@ -132,6 +134,8 @@ services:
       MYSQL_DATABASE: commun_db
       MYSQL_USER: root
       MYSQL_PASSWORD: ""
+      POSTGRES_USER: ${POSTGRES_USER:-skillmatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillmatch}
       EUREKA_URL: http://discovery-service:8761/eureka/
       EUREKA_REGISTER: "true"
       EUREKA_FETCH: "true"
@@ -141,7 +145,8 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-skillmatch-local}
       SPRING_RABBITMQ_HOST: rabbitmq
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/skillmatch/protocol/openid-connect/certs
-      KEYCLOAK_ISSUER_URI: http://localhost:8091/realms/skillmatch
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8091}/realms/skillmatch
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-skillmatch-internal-dev-token}
       SWAGGER_DEV_AUTH_ENABLED: "true"
       SWAGGER_TESTER_ENABLED: "true"
       MESSAGING_ENABLED: "true"
@@ -354,11 +359,15 @@ services:
       EUREKA_REGISTER: "true"
       EUREKA_FETCH: "true"
       SWAGGER_DEV_AUTH_ENABLED: "true"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/skillmatch/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8091}/realms/skillmatch
       KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/skillmatch/protocol/openid-connect/token
       KEYCLOAK_CLIENT_ID: skillmatch-frontend
       SWAGGER_TESTER_EMAIL: ${KEYCLOAK_TESTER_USER:-tester}
       SWAGGER_TESTER_PASSWORD: ${KEYCLOAK_TESTER_PASSWORD:-dev-only}
     depends_on:
+      keycloak:
+        condition: service_healthy
       discovery-service:
         condition: service_healthy
       commun-service:
