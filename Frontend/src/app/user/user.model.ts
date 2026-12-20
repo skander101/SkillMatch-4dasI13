@@ -20,7 +20,7 @@ export interface RegisterRequest {
 }
 
 export interface AuthResponse {
-  token: string;
+  token: string | null;
   user: User;
 }
 

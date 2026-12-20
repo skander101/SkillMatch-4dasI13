@@ -189,6 +189,9 @@
     <label>Mot de passe<input type="password" autocomplete="current-password" placeholder="••••••••" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" name="password" required minlength="6"></label>
     <button type="submit" class="btn btn-solid modal-cta" [disabled]="authLoading()">{{ authLoading() ? 'Patientez...' : (mode === 'connexion' ? 'Connexion' : 'Créer mon compte') }}</button>
     </form>
+    @if (mode === 'connexion') {
+      <button type="button" class="btn btn-ghost modal-cta" (click)="loginWithKeycloak()">Se connecter via Keycloak</button>
+    }
     @if (authError()) { <p class="auth-error">{{ authError() }}</p> }
     @if (infoMessage()) { <p class="demo-notice">{{ infoMessage() }}</p> }<button class="text-link" (click)="openAuth(mode === 'connexion' ? 'inscription' : 'connexion')">{{mode === 'connexion' ? 'Pas de compte ? Inscrivez-vous' : 'Déjà un compte ? Connectez-vous'}}</button></section></div>
 }

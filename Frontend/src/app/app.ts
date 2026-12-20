@@ -195,6 +195,21 @@ export class App implements OnInit, OnDestroy {
   ngOnInit(): void {
     window.addEventListener('skillmatch:session-expired', this.onSessionExpired);
     this.loadEntreprises();
+    this.auth.handleKeycloakCallback().subscribe({
+      next: (session) => {
+        if (session) {
+          if (this.isAdmin()) this.backOfficeOpen.set(true);
+          this.loadNotifications();
+          this.startNotificationStream();
+          if (this.isCandidat()) {
+            this.loadFavorites();
+            this.loadOffresResume();
+          }
+          this.showMessage(`Bienvenue ${session.user.nom} — rôle ${session.user.role}`);
+        }
+      },
+      error: () => this.showMessage('Connexion Keycloak impossible pour le moment.')
+    });
     if (this.isLoggedIn()) {
       this.loadNotifications();
       this.startNotificationStream();
@@ -822,6 +837,10 @@ export class App implements OnInit, OnDestroy {
         this.authError.set(error?.error?.message ?? error?.error?.detail ?? error?.message ?? 'Service utilisateur indisponible pour le moment.');
       }
     });
+  }
+
+  loginWithKeycloak(): void {
+    void this.auth.loginWithKeycloak();
   }
 
   logout(): void {
