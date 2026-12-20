@@ -1,7 +1,5 @@
 package tn.esprit.skillmatch.commun.controller;
 
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -21,7 +19,7 @@ import tn.esprit.skillmatch.commun.dto.AnnuaireUserResponse;
 import tn.esprit.skillmatch.commun.entity.Role;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;
 import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
-import tn.esprit.skillmatch.commun.security.JwtService;
+import tn.esprit.skillmatch.commun.security.KeycloakTokenService;
 
 import java.text.Normalizer;
 import java.util.Comparator;
@@ -49,11 +47,11 @@ public class AnnuaireController {
     private static final int MAX_LIMIT = 10;
 
     private final UtilisateurRepository utilisateurRepository;
-    private final JwtService jwtService;
+    private final KeycloakTokenService keycloakTokens;
 
-    public AnnuaireController(UtilisateurRepository utilisateurRepository, JwtService jwtService) {
+    public AnnuaireController(UtilisateurRepository utilisateurRepository, KeycloakTokenService keycloakTokens) {
         this.utilisateurRepository = utilisateurRepository;
-        this.jwtService = jwtService;
+        this.keycloakTokens = keycloakTokens;
     }
 
     /**
@@ -143,22 +141,7 @@ public class AnnuaireController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise");
         }
 
-        String token = authorization.substring(7);
-        String email;
-        try {
-            email = jwtService.extractEmail(token);
-        } catch (ExpiredJwtException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
-        } catch (JwtException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
-        }
-
-        if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
-        }
-
-        return utilisateurRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide"));
+        return keycloakTokens.synchroniser(authorization.substring(7));
     }
 
     private Role parseRole(String role) {

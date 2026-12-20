@@ -12,7 +12,6 @@ import tn.esprit.skillmatch.commun.dto.UserResponse;
 import tn.esprit.skillmatch.commun.entity.Utilisateur;
 import tn.esprit.skillmatch.commun.entity.Role;
 import tn.esprit.skillmatch.commun.repository.jpa.UtilisateurRepository;
-import tn.esprit.skillmatch.commun.security.JwtService;
 
 @Service
 @Transactional
@@ -20,16 +19,10 @@ public class AuthService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
 
-    public AuthService(
-            UtilisateurRepository utilisateurRepository,
-            PasswordEncoder passwordEncoder,
-            JwtService jwtService
-    ) {
+    public AuthService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -73,7 +66,7 @@ public class AuthService {
     }
 
     private AuthResponse toAuthResponse(Utilisateur utilisateur) {
-        return new AuthResponse(jwtService.generateToken(utilisateur), toUserResponse(utilisateur));
+        return new AuthResponse(null, toUserResponse(utilisateur));
     }
 
     private UserResponse toUserResponse(Utilisateur utilisateur) {

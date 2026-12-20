@@ -1,28 +1,29 @@
 package tn.esprit.skillmatch.commun.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Collection;
 
 @Component
 public class AdminInterceptor implements HandlerInterceptor {
 
-    private final JwtService jwtService;
+    private final KeycloakTokenService keycloakTokens;
     private final ObjectMapper objectMapper;
 
-    public AdminInterceptor(JwtService jwtService, ObjectMapper objectMapper) {
-        this.jwtService = jwtService;
+    public AdminInterceptor(KeycloakTokenService keycloakTokens, ObjectMapper objectMapper) {
+        this.keycloakTokens = keycloakTokens;
         this.objectMapper = objectMapper;
     }
 
@@ -34,17 +35,16 @@ public class AdminInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        String token = authorization.substring(7);
         try {
-            jwtService.extractEmail(token);
-            String role = jwtService.extractRole(token);
-            if (!"ADMIN".equals(role) && !"SUPERUSER".equals(role)) {
+            Collection<GrantedAuthority> authorities = keycloakTokens.authorities(
+                    keycloakTokens.verify(authorization.substring(7)));
+            boolean admin = authorities.stream().anyMatch(authority ->
+                    "ROLE_ADMIN".equals(authority.getAuthority())
+                            || "ROLE_SUPERUSER".equals(authority.getAuthority()));
+            if (!admin) {
                 writeError(response, 403, "Accès réservé aux administrateurs");
                 return false;
             }
-        } catch (ExpiredJwtException exception) {
-            writeError(response, 401, "Session expirée");
-            return false;
         } catch (JwtException | IllegalArgumentException exception) {
             writeError(response, 401, "Token invalide");
             return false;

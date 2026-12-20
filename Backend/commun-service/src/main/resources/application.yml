@@ -19,9 +19,9 @@ spring:
       hibernate:
         format_sql: true
 
-jwt:
-  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
-  expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
 
 swagger:
   tester:
@@ -29,7 +29,7 @@ swagger:
     id: ${SWAGGER_TESTER_ID:66}
     email: ${SWAGGER_TESTER_EMAIL:tester@swagger.tn}
     nom: ${SWAGGER_TESTER_NOM:Tester}
-    password: ${SWAGGER_TESTER_PASSWORD:111111}
+    password: ${SWAGGER_TESTER_PASSWORD:dev-only}
 
 eureka:
   client:

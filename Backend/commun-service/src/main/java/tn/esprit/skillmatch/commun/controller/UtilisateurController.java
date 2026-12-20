@@ -1,21 +1,27 @@
 package tn.esprit.skillmatch.commun.controller;
 
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.skillmatch.commun.dto.CreateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UpdateUtilisateurRequest;
 import tn.esprit.skillmatch.commun.dto.UserResponse;
+import tn.esprit.skillmatch.commun.entity.Utilisateur;
 import tn.esprit.skillmatch.commun.security.CurrentUser;
-import tn.esprit.skillmatch.commun.security.JwtService;
-import tn.esprit.skillmatch.commun.service.AuthService;
+import tn.esprit.skillmatch.commun.security.KeycloakTokenService;
 import tn.esprit.skillmatch.commun.service.UtilisateurService;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.List;
 
@@ -25,13 +31,11 @@ import java.util.List;
 public class UtilisateurController {
 
     private final UtilisateurService utilisateurService;
-    private final AuthService authService;
-    private final JwtService jwtService;
+    private final KeycloakTokenService keycloakTokens;
 
-    public UtilisateurController(UtilisateurService utilisateurService, AuthService authService, JwtService jwtService) {
+    public UtilisateurController(UtilisateurService utilisateurService, KeycloakTokenService keycloakTokens) {
         this.utilisateurService = utilisateurService;
-        this.authService = authService;
-        this.jwtService = jwtService;
+        this.keycloakTokens = keycloakTokens;
     }
 
     @GetMapping
@@ -44,14 +48,9 @@ public class UtilisateurController {
         if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise");
         }
-        try {
-            String token = authorization.substring(7);
-            return authService.currentUser(jwtService.extractEmail(token));
-        } catch (ExpiredJwtException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
-        } catch (JwtException | IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
-        }
+        Utilisateur utilisateur = keycloakTokens.synchroniser(authorization.substring(7));
+        return new UserResponse(utilisateur.getId(), utilisateur.getNom(), utilisateur.getEmail(),
+                utilisateur.getRole(), utilisateur.isActive());
     }
 
     @GetMapping("/{id}")
