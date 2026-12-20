@@ -46,6 +46,17 @@ Les schémas d'architecture et de séquence JWT sont disponibles dans [`Document
 
 ## Démarrage complet avec Docker Compose
 
+Sous **Linux / Ubuntu** (construit les images, démarre tout et vérifie les endpoints + login Keycloak) :
+```bash
+./scripts/linux/docker-up.sh
+```
+
+Sous **Windows (PowerShell)** :
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\docker-up.ps1
+```
+
+Ou manuellement :
 ```bash
 cp .env.example .env
 docker compose up -d --build
@@ -60,7 +71,7 @@ Ordre de démarrage automatique (healthchecks + `depends_on: condition: service_
 
 Comptes de développement Keycloak importés (`docker/keycloak/skillmatch-realm.json`, mot de passe de dev défini dans le fichier d'import) : `admin`, `candidat`, `recruteur`, `tester` (`SUPERUSER`). L'inscription publique est réservée aux rôles `CANDIDAT` et `RECRUTEUR`.
 
-Pour le mode développement **hors Docker**, les scripts [`scripts/start-all.sh`](scripts/start-all.sh) et [`scripts/stop-all.sh`](scripts/stop-all.sh) restent disponibles (avec `JWT_SECRET` de 64 octets dans `.env.example`).
+Pour le mode développement **hors Docker**, les scripts [`scripts/linux/start-all.sh`](scripts/linux/start-all.sh) / [`scripts/linux/stop-all.sh`](scripts/linux/stop-all.sh) (Linux) et [`scripts/windows/start-all.ps1`](scripts/windows/start-all.ps1) / [`scripts/windows/stop-all.ps1`](scripts/windows/stop-all.ps1) (Windows) restent disponibles (avec `JWT_SECRET` de 64 octets dans `.env.example`).
 
 ## Microservices
 
@@ -103,7 +114,7 @@ Le détail des contrats, des entités, des appels synchrones et des événements
 
 Le frontend consomme l’authentification, la gestion des utilisateurs et le service Tests & Compétences via la passerelle. Le parcours des tests est disponible dans le frontoffice et dans le backoffice administrateur. Les instructions de démarrage figurent dans le [README du frontend](Frontend/README.md#tests--compétences).
 
-Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/api/companies/**` et `/api/reviews/**` passent par la gateway sur `http://localhost:8090` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger unifié est disponible sur `http://localhost:8090/swagger-ui.html` via la gateway (et directement sur `http://localhost:8083/swagger-ui.html`). Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl) et automatisé via `scripts/smoke.sh`.
+Le service `entreprises-service` fournit le CRUD de l'entité `Entreprise`, la publication et la modération des avis avec recalcul de la moyenne, ainsi que les événements RabbitMQ `AvisModere` (publié) et `ProfileUpdated` (consommé). Les routes `/api/companies/**` et `/api/reviews/**` passent par la gateway sur `http://localhost:8090` et sont protégées par JWT : lecture publique, publication par `CANDIDAT`/`RECRUTEUR`, modération et CRUD entreprise par `ADMIN`. Swagger unifié est disponible sur `http://localhost:8090/swagger-ui.html` via la gateway (et directement sur `http://localhost:8083/swagger-ui.html`). Le frontend est désormais connecté à ces routes : le back office `ADMIN` gère entreprises et modération, tandis que le site public affiche l'annuaire filtrable et les avis `APPROUVE` et permet à un `CANDIDAT`/`RECRUTEUR` connecté de publier un avis. Le scénario de vérification complet est dans [`Backend/README.md`](Backend/README.md#scénario-de-vérification-complet-curl) et automatisé via `scripts/linux/smoke.sh` (Linux) et `scripts/windows/smoke.ps1` (Windows).
 
 ## Technologies
 

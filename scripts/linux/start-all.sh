@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 RUN_DIR="$ROOT_DIR/.run"
 LOG_DIR="$RUN_DIR/logs"
 mkdir -p "$LOG_DIR"
@@ -94,7 +95,7 @@ wait_for_url() {
 cleanup() {
   echo ""
   echo "Stopping all SkillMatch processes..."
-  "$ROOT_DIR/scripts/stop-all.sh"
+  "$SCRIPT_DIR/stop-all.sh"
 }
 
 if [[ "$BACKGROUND" == "false" ]]; then
@@ -141,7 +142,7 @@ echo "  Gateway:    http://localhost:${GATEWAY_PORT}"
 echo "  Swagger UI: http://localhost:${GATEWAY_PORT}/swagger-ui.html"
 echo "  Frontend:   http://localhost:4200"
 echo "  Logs:       $LOG_DIR/*.log"
-echo "  Stop all:   ./scripts/stop-all.sh"
+echo "  Stop all:   ./scripts/linux/stop-all.sh"
 echo ""
 
 if [[ "$BACKGROUND" == "true" ]]; then

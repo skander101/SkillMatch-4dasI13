@@ -33,7 +33,7 @@ class AuthControllerTest {
     private static class RecordingAuthService extends AuthService {
 
         private RecordingAuthService() {
-            super(null, null);
+            super(null, null, null);
         }
 
         @Override

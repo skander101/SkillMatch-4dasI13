@@ -19,10 +19,14 @@ public class AuthService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
+    private final KeycloakUserProvisioningService keycloakUserProvisioningService;
 
-    public AuthService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UtilisateurRepository utilisateurRepository,
+                       PasswordEncoder passwordEncoder,
+                       KeycloakUserProvisioningService keycloakUserProvisioningService) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
+        this.keycloakUserProvisioningService = keycloakUserProvisioningService;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -33,14 +37,20 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cet email est déjà utilisé");
         }
 
+        String keycloakUserId = keycloakUserProvisioningService.createUser(request);
         Utilisateur utilisateur = new Utilisateur(
                 request.nom(),
                 request.email(),
                 passwordEncoder.encode(request.password()),
                 request.role()
         );
-        Utilisateur saved = utilisateurRepository.save(utilisateur);
-        return toAuthResponse(saved);
+        try {
+            Utilisateur saved = utilisateurRepository.save(utilisateur);
+            return toAuthResponse(saved);
+        } catch (RuntimeException exception) {
+            keycloakUserProvisioningService.deleteUserQuietly(keycloakUserId);
+            throw exception;
+        }
     }
 
     @Transactional(readOnly = true)

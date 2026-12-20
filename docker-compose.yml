@@ -146,6 +146,10 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/skillmatch/protocol/openid-connect/certs
       KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_PORT:-8091}/realms/skillmatch
+      KEYCLOAK_ADMIN_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-skillmatch}
+      KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USER:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-dev-only}
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-skillmatch-internal-dev-token}
       SWAGGER_DEV_AUTH_ENABLED: "true"
       SWAGGER_TESTER_ENABLED: "true"
@@ -401,7 +405,7 @@ services:
       api-gateway:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://localhost/ >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/ >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10

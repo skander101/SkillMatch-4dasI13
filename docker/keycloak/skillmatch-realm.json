@@ -18,6 +18,8 @@
       { "name": "RECRUTEUR", "description": "Recruteur SkillMatch" },
       { "name": "ADMIN", "description": "Administrateur SkillMatch" },
       { "name": "SUPERUSER", "description": "Compte de développement pour les outils Swagger" },
+      { "name": "offline_access", "description": "${role_offline-access}" },
+      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
       {
         "name": "default-roles-skillmatch",
         "description": "Roles applied to every new SkillMatch user",
@@ -43,7 +45,7 @@
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
-      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"],
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
       "optionalClientScopes": ["offline_access", "address", "phone"],
       "protocolMappers": [
         {
