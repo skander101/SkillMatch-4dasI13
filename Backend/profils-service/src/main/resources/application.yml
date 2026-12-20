@@ -33,9 +33,9 @@ eureka:
     register-with-eureka: ${EUREKA_REGISTER:false}
     fetch-registry: ${EUREKA_FETCH:false}
 
-jwt:
-  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
-  expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
 
 commun-service:
   url: ${COMMUN_SERVICE_URL:${GATEWAY_URL:http://localhost:8088}}

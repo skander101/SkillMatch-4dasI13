@@ -1,6 +1,7 @@
 package tn.esprit.skillmatch.profils.security;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tn.esprit.skillmatch.profils.exception.IdentityResolutionException;
@@ -18,9 +19,10 @@ public class IdentityResolver {
     }
 
     public Identity resolve(String token) {
-        Long claimUserId = jwtService.extractUserId(token);
-        String email = jwtService.extractEmail(token);
-        String role = jwtService.extractRole(token);
+        Jwt jwt = jwtService.decode(token);
+        Long claimUserId = jwtService.extractUserId(jwt);
+        String email = jwtService.extractEmail(jwt);
+        String role = jwtService.extractRole(jwt);
         if (claimUserId != null && email != null && role != null) {
             return new Identity(claimUserId, email, role);
         }

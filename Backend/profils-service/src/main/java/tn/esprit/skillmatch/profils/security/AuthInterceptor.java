@@ -1,20 +1,19 @@
 package tn.esprit.skillmatch.profils.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.servlet.HandlerInterceptor;
 import tn.esprit.skillmatch.profils.exception.IdentityResolutionException;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
-
 import java.net.URI;
+import java.util.Locale;
 
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
@@ -37,7 +36,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
+        if (header == null || !header.startsWith("Bearer ") || header.length() <= 7) {
             writeError(response, 401, "Authentification requise");
             return false;
         }
@@ -47,11 +46,12 @@ public class AuthInterceptor implements HandlerInterceptor {
             request.setAttribute("email", identity.email());
             request.setAttribute("role", identity.role());
             return true;
-        } catch (ExpiredJwtException exception) {
-            writeError(response, 401, "Session expirée");
-            return false;
-        } catch (JwtException | RestClientException | IdentityResolutionException exception) {
-            writeError(response, 401, "Token invalide");
+        } catch (JwtException | IllegalArgumentException | RestClientException | IdentityResolutionException exception) {
+            String message = exception.getMessage() != null
+                    && exception.getMessage().toLowerCase(Locale.ROOT).contains("expired")
+                    ? "Session expirée"
+                    : "Token invalide";
+            writeError(response, 401, message);
             return false;
         }
     }
