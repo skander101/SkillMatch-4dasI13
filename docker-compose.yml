@@ -110,6 +110,7 @@ services:
       - "127.0.0.1:${EUREKA_PORT:-8761}:8761"
     environment:
       SERVER_PORT: 8761
+      EUREKA_HOSTNAME: discovery-service
     healthcheck: &java-healthcheck
       test: ["CMD-SHELL", "curl -fsS http://localhost:8761/actuator/health || exit 1"]
       interval: 10s

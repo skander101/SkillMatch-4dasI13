@@ -7,7 +7,7 @@ spring:
 
 eureka:
   instance:
-    hostname: localhost
+    hostname: ${EUREKA_HOSTNAME:localhost}
   client:
     # Un serveur local unique ne cherche pas d'autres serveurs Eureka.
     register-with-eureka: false
