@@ -32,9 +32,9 @@ spring:
     password: ${RABBITMQ_PASSWORD:skillmatch-local}
     virtual-host: ${RABBITMQ_VHOST:/}
 
-# Même secret que commun-service : le JWT est vérifié localement
-jwt:
-  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
 
 alertes:
   mongo:

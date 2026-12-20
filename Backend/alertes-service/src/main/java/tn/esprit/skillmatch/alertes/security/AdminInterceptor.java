@@ -1,26 +1,21 @@
 package tn.esprit.skillmatch.alertes.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Locale;
 
-/**
- * Même principe que AdminInterceptor de commun-service, pour les routes du back office
- * (/skillmatch/alerts/admin/** et /skillmatch/favorites/admin/**) :
- * JWT obligatoire (401), rôle ADMIN obligatoire (403).
- */
 @Component
 public class AdminInterceptor implements HandlerInterceptor {
 
@@ -35,7 +30,7 @@ public class AdminInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws IOException {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-            return true; // requête CORS préliminaire
+            return true;
         }
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) {
@@ -43,18 +38,19 @@ public class AdminInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        Claims claims;
+        Jwt jwt;
         try {
-            claims = jwtService.parseClaims(authorization.substring(7));
-        } catch (ExpiredJwtException exception) {
-            writeError(response, 401, "Session expirée");
-            return false;
+            jwt = jwtService.parseJwt(authorization.substring(7));
         } catch (JwtException | IllegalArgumentException exception) {
-            writeError(response, 401, "Token invalide");
+            String message = exception.getMessage() != null
+                    && exception.getMessage().toLowerCase(Locale.ROOT).contains("expired")
+                    ? "Session expirée"
+                    : "Token invalide";
+            writeError(response, 401, message);
             return false;
         }
 
-        String role = claims.get("role", String.class);
+        String role = jwtService.extractRole(jwt);
         if (!"ADMIN".equals(role) && !"SUPERUSER".equals(role)) {
             writeError(response, 403, "Accès réservé aux administrateurs");
             return false;

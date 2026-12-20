@@ -1,10 +1,11 @@
 package tn.esprit.skillmatch.alertes.controller;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,24 +16,32 @@ import tn.esprit.skillmatch.alertes.security.JwtService;
 import tn.esprit.skillmatch.alertes.security.NotificationInterceptor;
 import tn.esprit.skillmatch.alertes.service.NotificationService;
 
-import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class NotificationControllerTest {
-    private static final String SECRET = "notification-tests-secret-64-bytes-0123456789abcdef0123456789abcdef0123456789";
     private final NotificationService service = mock(NotificationService.class);
     private final CommunClient commun = mock(CommunClient.class);
     private final NotificationStreamService stream = mock(NotificationStreamService.class);
+    private final JwtDecoder decoder = mock(JwtDecoder.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setup() {
+        when(decoder.decode("invalid")).thenThrow(new BadJwtException("invalid"));
         mvc = MockMvcBuilders.standaloneSetup(new NotificationController(service, stream))
-                .addInterceptors(new NotificationInterceptor(new JwtService(SECRET), commun))
+                .addInterceptors(new NotificationInterceptor(new JwtService(decoder), commun))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -46,7 +55,7 @@ class NotificationControllerTest {
 
     @Test
     void recruiterReadsOwnNotificationsAndCannotChooseAnotherUser() throws Exception {
-        String auth = token("RECRUTEUR");
+        String auth = token("recruiter-tok", "RECRUTEUR");
         when(commun.fetchUserId(auth)).thenReturn(22L);
         when(service.findByUserId(22L)).thenReturn(List.of());
         mvc.perform(get("/api/notifications").param("userId", "999")
@@ -58,7 +67,7 @@ class NotificationControllerTest {
 
     @Test
     void candidateUsesOwnIdentityWhenMarkingNotificationAsRead() throws Exception {
-        String auth = token("CANDIDAT");
+        String auth = token("candidate-tok", "CANDIDAT");
         when(commun.fetchUserId(auth)).thenReturn(11L);
         mvc.perform(put("/api/notifications/5/read").header("Authorization", auth))
                 .andExpect(status().isOk());
@@ -67,7 +76,7 @@ class NotificationControllerTest {
 
     @Test
     void missingCommunReturns503InsteadOfAnEmptyInbox() throws Exception {
-        String auth = token("RECRUTEUR");
+        String auth = token("recruiter-tok", "RECRUTEUR");
         when(commun.fetchUserId(auth)).thenThrow(new ResponseStatusException(
                 HttpStatus.SERVICE_UNAVAILABLE, "commun-service indisponible"));
         mvc.perform(get("/api/notifications").header("Authorization", auth))
@@ -76,8 +85,12 @@ class NotificationControllerTest {
         verifyNoInteractions(service);
     }
 
-    private String token(String role) {
-        return "Bearer " + Jwts.builder().subject("user@example.test").claim("role", role)
-                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8))).compact();
+    private String token(String value, String role) {
+        when(decoder.decode(value)).thenReturn(new Jwt(
+                value, Instant.now().minusSeconds(10), Instant.now().plusSeconds(3600),
+                Map.of("alg", "RS256"),
+                Map.of("sub", "kc-sub", "email", "user@example.test",
+                        "realm_access", Map.of("roles", List.of(role)))));
+        return "Bearer " + value;
     }
 }
