@@ -29,7 +29,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -47,6 +46,8 @@ public class SwaggerDevAuthFilter implements GlobalFilter, Ordered {
 
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
+    private final String tokenUrl;
+    private final String clientId;
     private final String testerEmail;
     private final String testerPassword;
     private final AtomicReference<CachedToken> cachedToken = new AtomicReference<>();
@@ -56,10 +57,12 @@ public class SwaggerDevAuthFilter implements GlobalFilter, Ordered {
     public SwaggerDevAuthFilter(
             @LoadBalanced WebClient.Builder loadBalancedWebClientBuilder,
             ObjectMapper objectMapper,
-            @Value("${swagger.tester.email:tester@swagger.tn}") String testerEmail,
-            @Value("${swagger.tester.password:111111}") String testerPassword
+            @Value("${keycloak.token-url:http://localhost:8091/realms/skillmatch/protocol/openid-connect/token}") String tokenUrl,
+            @Value("${keycloak.client-id:skillmatch-frontend}") String clientId,
+            @Value("${swagger.tester.email:tester}") String testerEmail,
+            @Value("${swagger.tester.password:dev-only}") String testerPassword
     ) {
-        this(loadBalancedWebClientBuilder.build(), objectMapper, testerEmail, testerPassword);
+        this(loadBalancedWebClientBuilder.build(), objectMapper, tokenUrl, clientId, testerEmail, testerPassword);
     }
 
     SwaggerDevAuthFilter(
@@ -68,8 +71,23 @@ public class SwaggerDevAuthFilter implements GlobalFilter, Ordered {
             String testerEmail,
             String testerPassword
     ) {
+        this(webClient, objectMapper,
+                "http://localhost:8091/realms/skillmatch/protocol/openid-connect/token",
+                "skillmatch-frontend", testerEmail, testerPassword);
+    }
+
+    SwaggerDevAuthFilter(
+            WebClient webClient,
+            ObjectMapper objectMapper,
+            String tokenUrl,
+            String clientId,
+            String testerEmail,
+            String testerPassword
+    ) {
         this.webClient = webClient;
         this.objectMapper = objectMapper;
+        this.tokenUrl = tokenUrl;
+        this.clientId = clientId;
         this.testerEmail = testerEmail;
         this.testerPassword = testerPassword;
     }
@@ -175,16 +193,18 @@ public class SwaggerDevAuthFilter implements GlobalFilter, Ordered {
 
     private Mono<String> fetchToken() {
         return webClient.post()
-                .uri("http://commun-service/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(Map.of("email", testerEmail, "password", testerPassword))
+                .uri(tokenUrl)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .bodyValue("grant_type=password&client_id=" + clientId
+                        + "&username=" + testerEmail + "&password=" + testerPassword
+                        + "&scope=openid email profile")
                 .retrieve()
                 .bodyToMono(JsonNode.class)
                 .timeout(Duration.ofSeconds(5))
                 .map(body -> {
-                    JsonNode tokenNode = body.get("token");
+                    JsonNode tokenNode = body.get("access_token");
                     if (tokenNode == null || tokenNode.isNull()) {
-                        tokenNode = body.get("accessToken");
+                        tokenNode = body.get("token");
                     }
                     return tokenNode != null && !tokenNode.isNull() ? tokenNode.asText() : null;
                 });

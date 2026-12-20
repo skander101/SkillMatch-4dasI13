@@ -15,7 +15,8 @@ import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "eureka.client.enabled=false")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"eureka.client.enabled=false", "gateway.jwt-validation.enabled=false"})
 class GatewayRoutesTest { // Vérifie le transport, pas la logique métier des services.
     private static final HttpServer offres = destination("offres");
     private static final HttpServer commun = destination("commun");

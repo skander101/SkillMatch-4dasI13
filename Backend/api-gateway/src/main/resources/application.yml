@@ -12,8 +12,7 @@ spring:
         cors-configurations:
           '[/**]':
             allowedOriginPatterns:
-              - "http://localhost:*"
-              - "http://127.0.0.1:*"
+              - "http://localhost:4200"
             allowedMethods:
               - GET
               - POST
@@ -22,7 +21,10 @@ spring:
               - OPTIONS
               - PATCH
             allowedHeaders:
-              - "*"
+              - Authorization
+              - Content-Type
+              - Accept
+              - X-Internal-Call
             allowCredentials: false
             maxAge: 3600
       default-filters:
@@ -188,5 +190,15 @@ swagger:
   dev-auth:
     enabled: ${SWAGGER_DEV_AUTH_ENABLED:false}
   tester:
-    email: ${SWAGGER_TESTER_EMAIL:tester@swagger.tn}
-    password: ${SWAGGER_TESTER_PASSWORD:111111}
+    email: ${SWAGGER_TESTER_EMAIL:tester}
+    password: ${SWAGGER_TESTER_PASSWORD:dev-only}
+
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
+  token-url: ${KEYCLOAK_TOKEN_URL:http://localhost:8091/realms/skillmatch/protocol/openid-connect/token}
+  client-id: ${KEYCLOAK_CLIENT_ID:skillmatch-frontend}
+
+gateway:
+  jwt-validation:
+    enabled: ${GATEWAY_JWT_VALIDATION_ENABLED:true}
