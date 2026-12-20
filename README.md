@@ -46,7 +46,7 @@ Les schémas d'architecture et de séquence JWT sont disponibles dans [`Document
 
 ## Démarrage complet avec Docker Compose
 
-Sous **Linux / Ubuntu** (construit les images, démarre tout et vérifie les endpoints + login Keycloak) :
+Sous **Linux / Ubuntu** (construit les images, gère les conflits de port MySQL `3306` → `3307`, vérifie les bases PostgreSQL, démarre tout et valide les endpoints + login Keycloak) :
 ```bash
 ./scripts/linux/docker-up.sh
 ```
@@ -55,6 +55,8 @@ Sous **Windows (PowerShell)** :
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\docker-up.ps1
 ```
+
+Options utiles : `--no-build` / `-NoBuild`, `--build-mode auto|local|docker` / `-BuildMode`, `--skip-verify` / `-SkipVerify`, `--logs` / `-Logs`. Le mode `auto` compile les JAR via Maven local (cache `~/.m2` partagé, hors ligne en priorité) puis les empaquette dans `eclipse-temurin:17-jre` ; sans Maven local, il bascule sur un `docker compose build` séquentiel pour éviter la saturation DNS parallèle.
 
 Ou manuellement :
 ```bash
@@ -69,7 +71,9 @@ Ordre de démarrage automatique (healthchecks + `depends_on: condition: service_
 4. Passerelle : `api-gateway` (`http://localhost:8090`, Swagger unifié `http://localhost:8090/swagger-ui.html`) ;
 5. Interface web : `frontend` (`http://localhost:4200`).
 
-Comptes de développement Keycloak importés (`docker/keycloak/skillmatch-realm.json`, mot de passe de dev défini dans le fichier d'import) : `admin`, `candidat`, `recruteur`, `tester` (`SUPERUSER`). L'inscription publique est réservée aux rôles `CANDIDAT` et `RECRUTEUR`.
+Comptes de développement Keycloak importés (`docker/keycloak/skillmatch-realm.json`, mot de passe de dev `dev-only`) : `admin`, `candidat`, `recruteur`, `tester` (`SUPERUSER`). Console d'administration Keycloak : `http://localhost:8091/admin/master/console/` (`admin` / `dev-only`, realm `skillmatch`).
+
+L'inscription publique (`POST /api/auth/register`) est réservée aux rôles `CANDIDAT` et `RECRUTEUR` : `commun-service` crée désormais le compte et assigne son rôle dans Keycloak via l'API Admin REST (`KEYCLOAK_ADMIN_*`), avec rollback automatique en cas d'échec MySQL. Le client `skillmatch-frontend` inclut le scope `basic` (claim `sub`) et le realm déclare explicitement `offline_access` et `uma_authorization` pour Keycloak 26.4.
 
 Pour le mode développement **hors Docker**, les scripts [`scripts/linux/start-all.sh`](scripts/linux/start-all.sh) / [`scripts/linux/stop-all.sh`](scripts/linux/stop-all.sh) (Linux) et [`scripts/windows/start-all.ps1`](scripts/windows/start-all.ps1) / [`scripts/windows/stop-all.ps1`](scripts/windows/stop-all.ps1) (Windows) restent disponibles (avec `JWT_SECRET` de 64 octets dans `.env.example`).
 

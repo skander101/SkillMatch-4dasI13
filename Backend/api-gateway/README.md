@@ -4,27 +4,27 @@ Passerelle Spring Cloud Gateway de SkillMatch.
 
 ## Rôle
 
-- Point d'entrée HTTP du frontend : `http://localhost:8090`.
-- Route les appels d'authentification vers `commun-service` sur `http://localhost:8087`.
-- Route le catalogue, les soumissions et les résultats vers `tests-service` sur `http://localhost:8084`.
-- Route les appels entreprises et avis vers `entreprises-service` sur `http://localhost:8083`.
-- Autorise les requêtes CORS en développement ; à restreindre en production.
+- Point d'entrée HTTP unique du frontend : `http://localhost:8090`.
+- Valide les JWT **Keycloak 26.4** (RS256 via JWKS) dans `KeycloakJwtFilter` :
+  - extrait les rôles `CANDIDAT`, `RECRUTEUR`, `ADMIN`, `SUPERUSER` depuis `realm_access.roles` et propage `X-Auth-Roles` via une copie mutable des en-têtes (`ServerHttpRequestDecorator`) pour éviter `UnsupportedOperationException` sur `ReadOnlyHttpHeaders` ;
+  - renvoie `401 application/problem+json` (`Token invalide`) uniquement sur `JwtException` / `IllegalArgumentException`, sans masquer les erreurs aval.
+- Bloque toute exposition publique des routes `/internal/**` (`InternalPathBlockingFilter`).
+- Route tous les microservices via Eureka (`lb://`) et agrège les documentations OpenAPI dans Swagger UI (`http://localhost:8090/swagger-ui.html`).
+- Supporte l'injection dev d'un JWT `SUPERUSER` pour les appels locaux depuis Swagger UI (`SwaggerDevAuthFilter`, désactivable via `SWAGGER_DEV_AUTH_ENABLED=false`).
+- CORS autorisé uniquement pour `http://localhost:4200` (avec en-tête `Authorization`).
 
-## Routes actuelles
+## Routes canoniques
 
 | Route | Destination |
 |---|---|
-| `/skillmatch/auth/**` | `commun-service` |
-| `/skillmatch/utilisateurs/**` | `commun-service` |
-| `/skillmatch/offres/**` | `lb://offres-service` via Eureka |
-| `/skillmatch/candidatures/**` | `lb://offres-service` via Eureka |
-| `/skillmatch/profiles/**` | `profils-service` |
-| `/skillmatch/cvs/**` | `profils-service` |
-| `/api/tests`, `/api/tests/**`, `/api/results/me`, `/api/results/check` | `tests-service` |
-| `/skillmatch/entreprises/**` | `entreprises-service` |
-| `/skillmatch/avis/**` | `entreprises-service` |
-| `/skillmatch/alerts/**`, `/skillmatch/favorites/**` | `alertes-service` (`ALERTES_SERVICE_URL`, défaut `http://localhost:8085`) |
-| `/offres/v3/api-docs` | `lb://offres-service/v3/api-docs` via Eureka et `SetPath` |
+| `/api/auth/**`, `/api/users/**`, `/api/annuaire/**`, `/api/dev/**` | `lb://commun-service` |
+| `/api/offers/**`, `/api/applications/**` | `lb://offres-service` |
+| `/api/profiles/**` | `lb://profils-service` |
+| `/api/tests`, `/api/tests/**`, `/api/results/me`, `/api/results/check` | `lb://tests-service` |
+| `/api/companies/**`, `/api/reviews/**` | `lb://entreprises-service` |
+| `/api/alerts/**`, `/api/favorites/**`, `/api/notifications/**`, `/api/admin/**` | `lb://alertes-service` (`response-timeout: -1` pour SSE) |
+| `/api/conversations/**`, `/api/messages/**`, `/api/messagerie/**` | `lb://messagerie-service` |
+| `/{service}/v3/api-docs` | `lb://{service}-service/v3/api-docs` via `SetPath` |
 
 ## Swagger unifié (Offres et candidatures)
 
@@ -79,16 +79,15 @@ Le frontend consomme ces routes pour ses deux flux : le back office `ADMIN` util
 - Nom Spring : `api-gateway`
 - Fichier : `src/main/resources/application.yml`
 
-Variables possibles :
+Variables principales :
 
-- `SERVER_PORT`
-- `COMMUN_SERVICE_URL`
-- `OFFRES_SERVICE_URL` (par défaut `lb://offres-service`, découvert via Eureka)
-- `PROFILS_SERVICE_URL` (par défaut `http://localhost:8082`)
-- `TESTS_SERVICE_URL` (par défaut `http://localhost:8084`)
-- `ENTREPRISES_SERVICE_URL` (par défaut `http://localhost:8083`)
-- `ALERTES_SERVICE_URL` (par défaut `http://localhost:8085`)
+- `GATEWAY_PORT` / `SERVER_PORT` (défaut `8090`)
 - `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
+- `KEYCLOAK_JWK_SET_URI` (`http://keycloak:8080/realms/skillmatch/protocol/openid-connect/certs` dans Docker)
+- `KEYCLOAK_ISSUER_URI` (`http://localhost:8091/realms/skillmatch`)
+- `KEYCLOAK_TOKEN_URL`, `KEYCLOAK_CLIENT_ID`
+- `GATEWAY_JWT_VALIDATION_ENABLED` (défaut `true`)
+- `SWAGGER_DEV_AUTH_ENABLED`, `SWAGGER_TESTER_EMAIL`, `SWAGGER_TESTER_PASSWORD`
 
 ## Démarrage
 

@@ -76,8 +76,11 @@ La gestion des utilisateurs est connectée au microservice commun via l'API Gate
 
 | Action | Endpoint | Méthode |
 |---|---|---|
-| Connexion | `/skillmatch/auth/login` | `POST` |
-| Inscription | `/skillmatch/auth/register` | `POST` |
+| Connexion (JWT RS256) | `http://localhost:8091/realms/skillmatch/protocol/openid-connect/token` (ou PKCE `/auth`) | `POST` |
+| Inscription (Keycloak + MySQL) | `/api/auth/register` (via Gateway `:8090`) | `POST` |
+| Utilisateur courant | `/api/users/me` (via Gateway `:8090`) | `GET` |
+
+Dans Docker Compose, le frontend est compilé en build de production et servi par `nginx:1.27-alpine` sur `http://localhost:4200` (healthcheck sur `http://127.0.0.1/`). La variable d'environnement `KEYCLOAK_URL` permet de pointer vers l'instance Keycloak (défaut `http://localhost:8091`).
 
 Inscription publique : `CANDIDAT` ou `RECRUTEUR`. Les comptes `ADMIN` existants
 se connectent normalement ; l'inscription ADMIN est refusée côté backend (403).

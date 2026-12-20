@@ -105,6 +105,8 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - Guide professeur : `Documentation/OFFRES_COMMUNICATION_VALIDATION.md`. Une candidature réelle a confirmé le parcours synchrone Profils puis asynchrone ApplicationSubmitted jusqu'à la notification du recruteur. Les consommateurs doivent être activés au lancement d'Alertes (`MESSAGING_ENABLED=true`).
 
 ## Progress
+- 68d25bc fix(auth,docker): provision Keycloak users, fix gateway JWT headers and add cross-platform startup scripts
+- ed7300b docs: update French READMEs and add Keycloak/architecture Mermaid diagrams
 - f95eee4 feat(frontend): add Keycloak login, Dockerfile and nginx config
 - 01554a8 chore(compose): wire Keycloak issuer, gateway JWKS and service env vars
 - d51111e docker(messagerie): validate Keycloak JWT and containerize messagerie-service

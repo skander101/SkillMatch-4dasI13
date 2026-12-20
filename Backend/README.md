@@ -32,7 +32,7 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 | `tests-service` | 8084 | `tests_db` (MongoDB) | `TestTechnique`, `ResultatTest` | Commun (`/api/users/me`) | `TestPassed` | — |
 | `alertes-service` | 8085 | `alertes_db` (PostgreSQL) + `commun_notifications` (MongoDB) | `AlerteEmploi`, `OffreSauvegardee`, `Notification`, `ProcessedEvent` | Commun, Offres | `AlertMatched` | `OfferPublished`, `ApplicationSubmitted`, `StatusChanged`, `AlertMatched`, `TestPassed`, `MessageSent` |
 | `messagerie-service` | 8086 | `messagerie_db` (MongoDB) | `Conversation`, `Message` | Commun | `MessageSent` | — |
-| `commun-service` | 8087 | `commun_db` (MySQL) | `Utilisateur` | Keycloak JWKS | — | — |
+| `commun-service` | 8087 | `commun_db` (MySQL) | `Utilisateur` | Keycloak JWKS + Admin API (provisioning inscription) | — | — |
 | `api-gateway` | 8090 | — | — | Routage `lb://` `/api/**`, validation JWT Keycloak | — | — |
 | `discovery-service` | 8761 | — | — | Serveur Eureka | — | — |
 
@@ -98,31 +98,33 @@ Intégration frontend : le back office `ADMIN` gère les utilisateurs, le CRUD d
 
 ### Service commun
 
-- Entité actuellement implémentée : `Utilisateur`.
-- Rôle de l'utilisateur : `CANDIDAT`, `RECRUTEUR` ou `ADMIN`.
-- Authentification avec mot de passe haché BCrypt et émission de JWT signés.
-- Les notifications font partie de la conception globale mais ne sont pas encore développées.
+- Entité implémentée : `Utilisateur` (MySQL `commun_db`).
+- Rôles : `CANDIDAT`, `RECRUTEUR`, `ADMIN` (plus `SUPERUSER` de développement).
+- Authentification **Keycloak 26.4** (realm `skillmatch`) : validation RS256 via JWKS et synchronisation automatique de l'utilisateur local à partir des claims (`sub`, `email`, `realm_access.roles`).
+- Inscription publique (`CANDIDAT` / `RECRUTEUR` uniquement) : `KeycloakUserProvisioningService` crée le compte dans Keycloak via l'API Admin REST (`admin-cli`) et assigne son rôle de realm, avec rollback automatique si la sauvegarde MySQL échoue.
+- Les notifications temps réel (SSE) et le flux d'événements admin RabbitMQ sont gérés par `alertes-service` (`/api/notifications/**`, `/api/admin/events/**`).
 
-Endpoints implémentés :
+Endpoints canoniques (via `api-gateway` sur `http://localhost:8090`) :
 
 | Méthode | Route | Description |
 |---|---|---|
-| `POST` | `/skillmatch/auth/register` | Créer un compte et retourner un JWT |
-| `POST` | `/skillmatch/auth/login` | Se connecter et retourner un JWT |
-| `GET` | `/skillmatch/auth/me` | Récupérer l'utilisateur à partir du JWT |
-| `GET` | `/skillmatch/utilisateurs` | Lister les utilisateurs (ADMIN) |
-| `GET` | `/skillmatch/utilisateurs/{id}` | Récupérer un utilisateur (ADMIN) |
-| `POST` | `/skillmatch/utilisateurs` | Créer un utilisateur (ADMIN) |
-| `PUT` | `/skillmatch/utilisateurs/{id}` | Modifier un utilisateur (ADMIN) |
-| `DELETE` | `/skillmatch/utilisateurs/{id}` | Supprimer un utilisateur (ADMIN) |
+| `POST` | `/api/auth/register` | Créer un compte `CANDIDAT` ou `RECRUTEUR` dans Keycloak + MySQL (`201`, `409` doublon, `403` rôle non public) |
+| `GET` | `/api/users/me` | Récupérer / synchroniser l'utilisateur courant à partir du JWT Keycloak |
+| `GET` | `/api/users` | Lister les utilisateurs (`ADMIN`) |
+| `GET` | `/api/users/{id}` | Récupérer un utilisateur (`ADMIN`) |
+| `POST` | `/api/users` | Créer un utilisateur (`ADMIN`) |
+| `PUT` | `/api/users/{id}` | Modifier un utilisateur (`ADMIN`) |
+| `DELETE` | `/api/users/{id}` | Supprimer un utilisateur (`ADMIN`) |
+| `GET` | `/api/annuaire/**` | Annuaire public/interne des utilisateurs |
+| `POST` | `/api/dev/superuser/reset` | Purge des données de test `SUPERUSER` (dev uniquement) |
 
 ### API Gateway
 
 - Point d'entrée public du frontend : `http://localhost:8090`.
-- Routes `/skillmatch/auth/**` et `/skillmatch/utilisateurs/**` vers `commun-service` sur `http://localhost:8087`.
-- Routes `/skillmatch/entreprises/**` et `/skillmatch/avis/**` vers `entreprises-service` sur `http://localhost:8083`.
-- La gateway transmet l'en-tête `Authorization` ; les microservices valident le JWT et les rôles.
-- CORS autorisé en développement ; à restreindre en production.
+- Valide les JWT Keycloak RS256 via `KeycloakJwtFilter` (`KEYCLOAK_JWK_SET_URI` / `KEYCLOAK_ISSUER_URI`), propage `X-Auth-Roles` via une copie mutable des en-têtes (`ServerHttpRequestDecorator`) et retourne `401 application/problem+json` uniquement sur `JwtException`/`IllegalArgumentException`.
+- Bloque `/internal/**` via `InternalPathBlockingFilter` et expose Swagger UI unifié sur `/swagger-ui.html`.
+- Route toutes les routes canoniques `/api/**` via Eureka (`lb://`).
+- CORS autorisé pour `http://localhost:4200` avec l'en-tête `Authorization`.
 
 ### Eureka
 

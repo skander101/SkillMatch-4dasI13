@@ -1,90 +1,88 @@
 # commun-service
 
-Microservice Spring Boot commun de SkillMatch. Cette version contient uniquement **l'utilisateur et l'authentification JWT**, sans notifications.
+Microservice Spring Boot commun de SkillMatch : annuaire des utilisateurs, synchronisation avec **Keycloak 26.4**, provisionnement des comptes à l'inscription publique et outils `SUPERUSER` de développement.
+
+> Les notifications temps réel (SSE) et le flux d'événements admin RabbitMQ sont gérés par `alertes-service` (`/api/notifications/**`, `/api/admin/events/**`).
 
 ## Responsabilités
 
 - Table `utilisateurs` dans la base MySQL `commun_db`.
-- Inscription d'un utilisateur avec rôle `CANDIDAT`, `RECRUTEUR` ou `ADMIN`.
-- Connexion avec mot de passe haché BCrypt.
-- Génération d'un JWT signé avec `jjwt`.
+- Inscription publique (`POST /api/auth/register`) réservée aux rôles `CANDIDAT` et `RECRUTEUR` :
+  - `KeycloakUserProvisioningService` crée le compte dans Keycloak via l'API Admin REST (`admin-cli`) et assigne le rôle de realm correspondant ;
+  - en cas d'échec lors de la sauvegarde MySQL, l'utilisateur Keycloak nouvellement créé est supprimé (rollback) ;
+  - en cas d'email déjà présent : `409 Conflict` ; en cas d'indisponibilité Keycloak : `503 Service Unavailable`.
+- Validation des JWT Keycloak RS256 via JWKS et synchronisation automatique de l'utilisateur local (`sub`, `email`, `given_name`, `realm_access.roles`).
+- CRUD `/api/users/**` réservé au rôle `ADMIN` et annuaire `/api/annuaire/**`.
+- Outil dev `POST /api/dev/superuser/reset` pour purger les données de test du compte `SUPERUSER` (désactivé en production).
 
 ## Port et configuration
 
 - Port : `8087`
-- Base : `commun_db`
+- Base : `commun_db` (MySQL 8.0)
 - Nom Spring : `commun-service`
 - Configuration : `src/main/resources/application.yml`
 
-Variables d'environnement possibles :
+Variables d'environnement principales :
 
 - `SERVER_PORT`
 - `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`
-- `JWT_SECRET`, `JWT_EXPIRATION_MS`
+- `KEYCLOAK_JWK_SET_URI` (défaut `http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs`)
+- `KEYCLOAK_ISSUER_URI` (défaut `http://localhost:8091/realms/skillmatch`)
+- `KEYCLOAK_ADMIN_ENABLED` (défaut `true`)
+- `KEYCLOAK_ADMIN_SERVER_URL` (défaut `http://localhost:8091`, `http://keycloak:8080` dans Docker Compose)
+- `KEYCLOAK_REALM` (défaut `skillmatch`)
+- `KEYCLOAK_ADMIN_USER` (défaut `admin`)
+- `KEYCLOAK_ADMIN_PASSWORD` (défaut `dev-only`)
+- `KEYCLOAK_ADMIN_CLIENT_ID` (défaut `admin-cli`)
+- `INTERNAL_TOKEN`
 - `EUREKA_URL`, `EUREKA_REGISTER`, `EUREKA_FETCH`
+- `SWAGGER_TESTER_ENABLED`, `SWAGGER_TESTER_ID`, `SWAGGER_TESTER_EMAIL`, `SWAGGER_TESTER_NOM`, `SWAGGER_TESTER_PASSWORD`
 
-La base `commun_db` est créée automatiquement si l'utilisateur MySQL a le droit `CREATE`, puis Hibernate crée la table `utilisateurs` avec `ddl-auto: update`.
+La base `commun_db` est créée automatiquement si l'utilisateur MySQL a le droit `CREATE`, puis Hibernate crée/met à jour la table `utilisateurs` avec `ddl-auto: update`.
 
-Les erreurs JSON ont la forme `{"status":409,"message":"Cet email est déjà utilisé"}`.
-
-## Endpoints
+## Endpoints canoniques (via API Gateway `http://localhost:8090`)
 
 | Méthode | Route | Description |
 |---|---|---|
-| `POST` | `/skillmatch/auth/register` | Créer un compte et retourner un JWT |
-| `POST` | `/skillmatch/auth/login` | Se connecter et retourner un JWT |
-| `GET` | `/skillmatch/auth/me` | Récupérer l'utilisateur à partir du JWT |
-| `GET` | `/skillmatch/utilisateurs` | Lister les utilisateurs |
-| `GET` | `/skillmatch/utilisateurs/{id}` | Récupérer un utilisateur |
-| `POST` | `/skillmatch/utilisateurs` | Créer un utilisateur |
-| `PUT` | `/skillmatch/utilisateurs/{id}` | Modifier un utilisateur |
-| `DELETE` | `/skillmatch/utilisateurs/{id}` | Supprimer un utilisateur |
+| `POST` | `/api/auth/register` | Créer un compte `CANDIDAT` ou `RECRUTEUR` (Keycloak + MySQL) |
+| `GET` | `/api/users/me` | Récupérer et synchroniser l'utilisateur courant depuis le JWT Keycloak |
+| `GET` | `/api/users` | Lister les utilisateurs (`ADMIN`) |
+| `GET` | `/api/users/{id}` | Récupérer un utilisateur (`ADMIN`) |
+| `POST` | `/api/users` | Créer un utilisateur (`ADMIN`) |
+| `PUT` | `/api/users/{id}` | Modifier un utilisateur (`ADMIN`) |
+| `DELETE` | `/api/users/{id}` | Supprimer un utilisateur (`ADMIN`) |
+| `GET` | `/api/annuaire/**` | Consulter l'annuaire utilisateurs |
+| `POST` | `/api/dev/superuser/reset` | Purger les données du compte `SUPERUSER` (dev uniquement) |
 
-Les endpoints `/skillmatch/utilisateurs/**` exigent un JWT de rôle `ADMIN` : sans jeton la réponse est `401`, avec un jeton non administrateur elle est `403`. Lors d'une mise à jour, un mot de passe vide conserve le mot de passe actuel.
-
-Le endpoint `/skillmatch/auth/me` exige un en-tête `Authorization: Bearer <jwt>` : un en-tête absent, mal formé ou un JWT invalide/expiré répond `401` avec un corps `ApiError`. Il retourne `id`, `nom`, `email` et `role` de l'utilisateur courant.
-
-Exemple d'inscription :
+La connexion (obtention du JWT) passe directement par Keycloak :
 
 ```bash
-curl -i -X POST http://localhost:8087/skillmatch/auth/register \
+curl -s -X POST http://localhost:8091/realms/skillmatch/protocol/openid-connect/token \
+  -d "grant_type=password" \
+  -d "client_id=skillmatch-frontend" \
+  -d "username=candidat" \
+  -d "password=dev-only" \
+  -d "scope=openid profile email"
+```
+
+Exemple d'inscription (crée l'utilisateur dans Keycloak et MySQL) :
+
+```bash
+curl -i -X POST http://localhost:8090/api/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"nom":"Compte de test","email":"test@example.invalid","password":"mot-de-passe-local","role":"CANDIDAT"}'
 ```
 
-Exemple de connexion :
+## Démarrage et tests
 
 ```bash
-curl -i -X POST http://localhost:8087/skillmatch/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"test@example.invalid","password":"mot-de-passe-local"}'
-```
+# Depuis la racine (recommandé : stack Docker complète)
+./scripts/linux/docker-up.sh
+# ou sous Windows :
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\docker-up.ps1
 
-Réponse attendue :
-
-```json
-{
-  "token": "...",
-  "user": {
-    "id": 1,
-    "nom": "Compte de test",
-    "email": "test@example.invalid",
-    "role": "CANDIDAT"
-  }
-}
-```
-
-## Démarrage
-
-L'inscription publique accepte seulement CANDIDAT et RECRUTEUR. Une tentative
-avec ADMIN est refusée avec 403, avant toute création ou génération de token.
-Les comptes ADMIN existants continuent à se connecter. Le premier compte ADMIN
-doit être provisionné dans la base avec un mot de passe BCrypt, jamais en clair.
-Le CRUD utilisateurs protégé ADMIN est conservé.
-
-```bash
-cd Backend/commun-service
-mvn spring-boot:run
+# Tests unitaires
+mvn -q -f Backend/commun-service/pom.xml test
 ```
 
 Le service doit être appelé par le frontend via l'API Gateway sur `http://localhost:8090`, pas directement sur `8087`.
