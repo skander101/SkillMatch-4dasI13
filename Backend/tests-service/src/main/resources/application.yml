@@ -21,7 +21,9 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka}
+      defaultZone: ${EUREKA_URL:${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}}
+    register-with-eureka: ${EUREKA_REGISTER:false}
+    fetch-registry: ${EUREKA_FETCH:false}
   instance:
     prefer-ip-address: true
 
@@ -35,13 +37,15 @@ app:
   commun:
     url: ${COMMUN_SERVICE_URL:http://localhost:8087}
 
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
+
 skillmatch:
   rabbit:
     exchange: ${SKILLMATCH_RABBIT_EXCHANGE:skillmatch.events}
     routing:
       test-passed: ${SKILLMATCH_RABBIT_ROUTING_TEST_PASSED:TestPassed}
-  jwt:
-    secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
   internal:
     client-key: ${INTERNAL_CLIENT_KEY:skillmatch-internal}
 
