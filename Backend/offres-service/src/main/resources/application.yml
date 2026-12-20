@@ -55,9 +55,9 @@ eureka:
   instance:
     prefer-ip-address: true # Annonce une adresse IP utilisable par la Gateway.
 
-# Clé locale obligatoire, identique à celle de commun-service ; aucun secret dans Git.
-jwt:
-  secret: ${JWT_SECRET:dev-only-skillmatch-jwt-secret-2026-change-me-0123456789abcdef-0123456789}
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
 
 # Adresse du service existant qui retourne l'utilisateur réel.
 commun-service:

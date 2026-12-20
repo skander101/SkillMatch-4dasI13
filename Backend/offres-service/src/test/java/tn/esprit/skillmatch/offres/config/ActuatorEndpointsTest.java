@@ -6,6 +6,8 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Import;
+import tn.esprit.skillmatch.offres.security.KeycloakSecurityConfig;
 import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 
 import java.net.URI;
@@ -18,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ActuatorEndpointsTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAutoConfiguration
+    @Import(KeycloakSecurityConfig.class)
     static class Sonde {}
 
     @Test

@@ -1,126 +1,138 @@
-package tn.esprit.skillmatch.offres.security; // Tests du contrat HTTP avec le service commun.
+package tn.esprit.skillmatch.offres.security;
 
-import io.jsonwebtoken.Jwts; // Crée de vrais JWT de test, comme commun-service.
-import io.jsonwebtoken.security.Keys; // Signature HMAC.
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Date;
-import java.util.UUID;
-import com.sun.net.httpserver.HttpServer; // Petit serveur local réservé au test.
-import org.junit.jupiter.api.AfterEach; // Ferme le serveur après chaque test.
-import org.junit.jupiter.api.BeforeEach; // Prépare le serveur.
-import org.junit.jupiter.api.Test; // Tests JUnit.
-import org.springframework.web.client.RestClient; // Vrai client HTTP.
-import org.springframework.web.server.ResponseStatusException; // Erreurs attendues.
-import java.net.InetSocketAddress; // Adresse locale avec port libre.
-import java.nio.charset.StandardCharsets; // Encodage UTF-8.
-import java.util.concurrent.atomic.AtomicInteger; // Compte les appels.
-import static org.junit.jupiter.api.Assertions.*; // Vérifications JUnit.
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
-class IdentiteServiceTest { // JWT réellement signé ; le serveur commun est simulé.
-    private HttpServer serveur; // Serveur de test temporaire.
-    private IdentiteService service; // Vrai service d'identité.
-    private final AtomicInteger appels = new AtomicInteger(); // Nombre d'appels distants.
-    private int code; // Statut HTTP simulé.
-    private String reponse; // Corps JSON simulé.
-    private String authorization; // JWT signé pour chaque test.
-    private String authorizationRecue; // En-tête réellement transmis.
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-    @BeforeEach // Prépare un port différent pour chaque test.
-    void preparer() throws Exception { // Aucun compte réel n'est créé.
-        code = 200; // Succès par défaut.
-        reponse = "{\"id\":7,\"nom\":\"Test\",\"email\":\"test@example.invalid\",\"role\":\"RECRUTEUR\"}"; // Identité serveur.
-        serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0); // Le système choisit un port libre.
-        serveur.createContext("/api", echange -> { // Répond aux routes /api/users.
-            appels.incrementAndGet(); // Compte les demandes.
-            authorizationRecue = echange.getRequestHeaders().getFirst("Authorization"); // Vérifie la transmission du JWT.
-            byte[] contenu = reponse.getBytes(StandardCharsets.UTF_8); // Encode le JSON.
-            echange.getResponseHeaders().set("Content-Type", "application/json"); // Annonce le format JSON.
-            echange.sendResponseHeaders(code, contenu.length); // Envoie le code choisi.
-            echange.getResponseBody().write(contenu); // Envoie les données.
-            echange.close(); // Termine la réponse.
-        }); // Fin du faux serveur.
-        serveur.start(); // Démarre uniquement pour ce test.
-        String secret = UUID.randomUUID().toString(); // Clé éphémère, jamais un vrai secret.
-        authorization = "Bearer " + Jwts.builder().subject("test@example.invalid").claim("role", "RECRUTEUR")
-                .claim("userId", 999).expiration(Date.from(Instant.now().plusSeconds(120))) // Cet id fictif doit être ignoré.
-                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
-        service = new IdentiteService(RestClient.builder(), "http://127.0.0.1:" + serveur.getAddress().getPort(), new JwtVerifier(secret));
-    } // Fin de la préparation.
+class IdentiteServiceTest {
+    private HttpServer serveur;
+    private IdentiteService service;
+    private final AtomicInteger appels = new AtomicInteger();
+    private int code;
+    private String reponse;
+    private String authorization;
+    private String authorizationRecue;
 
-    @AfterEach // Libère le port après le test.
-    void fermer() { // Aucun serveur de test ne reste actif.
-        serveur.stop(0); // Arrête le serveur temporaire.
-    } // Fin du nettoyage.
+    @BeforeEach
+    void preparer() throws Exception {
+        code = 200;
+        reponse = "{\"id\":7,\"nom\":\"Test\",\"email\":\"test@example.invalid\",\"role\":\"RECRUTEUR\"}";
+        serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        serveur.createContext("/api", echange -> {
+            appels.incrementAndGet();
+            authorizationRecue = echange.getRequestHeaders().getFirst("Authorization");
+            byte[] contenu = reponse.getBytes(StandardCharsets.UTF_8);
+            echange.getResponseHeaders().set("Content-Type", "application/json");
+            echange.sendResponseHeaders(code, contenu.length);
+            echange.getResponseBody().write(contenu);
+            echange.close();
+        });
+        serveur.start();
+        authorization = "Bearer keycloak-token";
+        JwtDecoder decoder = mock(JwtDecoder.class);
+        Jwt jwt = new Jwt("keycloak-token", Instant.now().minusSeconds(10), Instant.now().plusSeconds(120),
+                Map.of("alg", "RS256"),
+                Map.of("sub", "kc-sub", "email", "test@example.invalid",
+                        "realm_access", Map.of("roles", List.of("RECRUTEUR")), "userId", 999));
+        when(decoder.decode("keycloak-token")).thenReturn(jwt);
+        when(decoder.decode("faux")).thenThrow(new BadJwtException("invalid"));
+        service = new IdentiteService(RestClient.builder(),
+                "http://127.0.0.1:" + serveur.getAddress().getPort(),
+                new JwtVerifier(decoder));
+    }
 
-    @Test // JWT transmis tel quel.
-    void litLidentiteDuServeurEtTransmetLeBearer() { // Ne fait pas confiance à un rôle du formulaire.
-        assertEquals(7L, service.courante(authorization).id()); // Lit l'identifiant distant.
-        assertEquals(authorization, authorizationRecue); // Vérifie l'en-tête transmis.
-    } // Fin du test.
+    @AfterEach
+    void fermer() {
+        serveur.stop(0);
+    }
 
-    @Test // Demande anonyme.
-    void refuseUnBearerAbsentSansAppelerLeServeur() { // Contrôle local minimum.
-        erreur(401, () -> service.courante(null)); // En-tête absent.
-        erreur(401, () -> service.courante("Bearer ")); // Jeton vide.
-        erreur(401, () -> service.courante("Basic test")); // Mauvais type.
-        assertEquals(0, appels.get()); // Aucun appel distant.
-    } // Fin du test.
+    @Test
+    void litLidentiteDuServeurEtTransmetLeBearer() {
+        assertEquals(7L, service.courante(authorization).id());
+        assertEquals(authorization, authorizationRecue);
+    }
 
-    @Test // Refus du service commun.
-    void reponseAuthEnErreurNeDonneJamaisAcces() { // Le JWT est valide localement, mais le serveur peut refuser ou tomber en panne.
-        code = 401; // Session refusée.
-        reponse = "{}"; // Pas d'identité valide.
-        erreur(401, () -> service.courante(authorization)); // Notre API refuse l'accès.
-        code = 500; // Panne interne du service commun.
-        erreur(503, () -> service.courante(authorization)); // Aucun accès accordé en cas de panne.
-    } // Fin du test.
+    @Test
+    void refuseUnBearerAbsentSansAppelerLeServeur() {
+        erreur(401, () -> service.courante(null));
+        erreur(401, () -> service.courante("Bearer "));
+        erreur(401, () -> service.courante("Basic test"));
+        assertEquals(0, appels.get());
+    }
 
-    @Test // Réponse incohérente.
-    void roleInconnuOuIdentiteVideSontRefuses() { // Refuse de fabriquer un utilisateur.
-        reponse = "{\"id\":7,\"role\":\"INCONNU\"}"; // Rôle non autorisé.
-        erreur(401, () -> service.courante(authorization)); // Refus.
-        reponse = "{}"; // Identifiant et rôle absents.
-        erreur(401, () -> service.courante(authorization)); // Refus.
-    } // Fin du test.
+    @Test
+    void reponseAuthEnErreurNeDonneJamaisAcces() {
+        code = 401;
+        reponse = "{}";
+        erreur(401, () -> service.courante(authorization));
+        code = 500;
+        erreur(503, () -> service.courante(authorization));
+    }
 
-    @Test // Propriétaire ADMIN.
-    void verifieUnVraiRecruteurEtRefuseUnCandidat() { // Vérifie la réponse du serveur utilisateurs.
-        service.verifierRecruteur(7L, "Bearer admin"); // Rôle RECRUTEUR par défaut.
-        reponse = reponse.replace("RECRUTEUR", "CANDIDAT"); // Change le rôle retourné.
-        erreur(400, () -> service.verifierRecruteur(7L, "Bearer admin")); // Mauvais rôle refusé.
-    } // Fin du test.
+    @Test
+    void roleInconnuOuIdentiteVideSontRefuses() {
+        reponse = "{\"id\":7,\"role\":\"INCONNU\"}";
+        erreur(401, () -> service.courante(authorization));
+        reponse = "{}";
+        erreur(401, () -> service.courante(authorization));
+    }
 
-    @Test // Utilisateur inconnu.
-    void recruteurInexistantEstRefuse() { // Évite les identifiants inventés.
-        code = 404; // Simule un utilisateur absent.
-        reponse = "{}"; // Aucun utilisateur.
-        erreur(400, () -> service.verifierRecruteur(99L, "Bearer admin")); // Refus métier.
-        erreur(400, () -> service.verifierRecruteur(null, "Bearer admin")); // Propriétaire obligatoire.
-    } // Fin du test.
+    @Test
+    void verifieUnVraiRecruteurEtRefuseUnCandidat() {
+        service.verifierRecruteur(7L, "Bearer admin");
+        reponse = reponse.replace("RECRUTEUR", "CANDIDAT");
+        erreur(400, () -> service.verifierRecruteur(7L, "Bearer admin"));
+    }
 
-    @Test // Création administrative d'une candidature.
+    @Test
+    void recruteurInexistantEstRefuse() {
+        code = 404;
+        reponse = "{}";
+        erreur(400, () -> service.verifierRecruteur(99L, "Bearer admin"));
+        erreur(400, () -> service.verifierRecruteur(null, "Bearer admin"));
+    }
+
+    @Test
     void verifieUnCandidatExistant() {
-        erreur(400, () -> service.verifierCandidat(7L, "Bearer admin")); // Le faux serveur retourne d'abord RECRUTEUR.
-        reponse = reponse.replace("RECRUTEUR", "CANDIDAT"); // Retourne maintenant un vrai candidat.
-        service.verifierCandidat(7L, "Bearer admin"); // Vérification acceptée.
+        erreur(400, () -> service.verifierCandidat(7L, "Bearer admin"));
+        reponse = reponse.replace("RECRUTEUR", "CANDIDAT");
+        service.verifierCandidat(7L, "Bearer admin");
     }
 
     @Test
     void jwtMalformeEstRefuseAvantLappelDistant() {
         erreur(401, () -> service.courante("Bearer faux"));
-        assertEquals(0, appels.get()); // Aucun appel au serveur commun.
+        assertEquals(0, appels.get());
     }
 
     @Test
     void emailOuRoleDifferentDuJwtEstRefuse() {
         reponse = reponse.replace("test@example.invalid", "autre@example.invalid");
-        erreur(401, () -> service.courante(authorization)); // Autre identité.
+        erreur(401, () -> service.courante(authorization));
         reponse = reponse.replace("autre@example.invalid", "test@example.invalid").replace("RECRUTEUR", "CANDIDAT");
-        erreur(401, () -> service.courante(authorization)); // Rôle changé après le login.
+        erreur(401, () -> service.courante(authorization));
     }
 
-    private void erreur(int codeAttendu, Runnable operation) { // Vérification commune.
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, operation::run); // Capture l'erreur.
-        assertEquals(codeAttendu, exception.getStatusCode().value()); // Vérifie le statut.
-    } // Fin du helper.
-} // Fin des tests d'identité.
+    private void erreur(int status, Runnable action) {
+        assertEquals(status, assertThrows(ResponseStatusException.class, action::run).getStatusCode().value());
+    }
+}

@@ -11,6 +11,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import tn.esprit.skillmatch.offres.config.OpenApiConfig;
+import tn.esprit.skillmatch.offres.security.KeycloakSecurityConfig;
 import tn.esprit.skillmatch.offres.service.OffreService;
 import tn.esprit.skillmatch.offres.service.CandidatureService;
 
@@ -23,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OpenApiTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
-    @Import({OffreController.class, CandidatureController.class, OpenApiConfig.class})
+    @Import({OffreController.class, CandidatureController.class, OpenApiConfig.class, KeycloakSecurityConfig.class})
     static class Application { }
 
     @Autowired MockMvc mvc;

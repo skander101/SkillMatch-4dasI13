@@ -108,7 +108,7 @@ public class IdentiteService {
         // ========== VÉRIFICATION DU JWT ==========
 
         // Compare l'identité et le rôle du JWT avec commun-service.
-        if (!claims.getSubject().equals(identite.email()) || !claims.get("role", String.class).equals(identite.role()))
+        if (!claims.email().equals(identite.email()) || !claims.role().equals(identite.role()))
 
             // Refuse la session si les informations ne correspondent pas.
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identité ou rôle modifié : reconnectez-vous");

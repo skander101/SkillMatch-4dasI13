@@ -1,101 +1,89 @@
-
 package tn.esprit.skillmatch.offres.security;
 
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
-
-// ========== VÉRIFICATION DU JWT ==========
-
-// Déclare cette classe comme un composant géré par Spring.
 @Component
-
-// Classe qui vérifie la validité des tokens JWT.
 public class JwtVerifier {
 
+    private static final List<String> ALLOWED_ROLES = List.of("ADMIN", "RECRUTEUR", "CANDIDAT");
 
-    // ========== CLÉ DE SIGNATURE ==========
+    private final JwtDecoder jwtDecoder;
 
-    // Stocke la clé secrète utilisée pour vérifier les JWT.
-    private final SecretKey key;
-
-
-    // ========== CONSTRUCTEUR ==========
-
-    // Récupère la clé secrète depuis la configuration du projet.
-    public JwtVerifier(@Value("${jwt.secret}") String secret) {
-
-        // Transforme la clé secrète en clé de signature HMAC.
-        key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    public JwtVerifier(JwtDecoder jwtDecoder) {
+        this.jwtDecoder = jwtDecoder;
     }
 
-
-    // ========== 1. VÉRIFIER LE TOKEN JWT ==========
-
-    // Méthode qui vérifie le token envoyé par l'utilisateur.
-    public Claims verifier(String authorization) {
-
-        // Vérifie que le token existe et commence par "Bearer ".
-        if (authorization == null || !authorization.startsWith("Bearer ") || authorization.substring(7).isBlank())
-
-            // Retourne une erreur 401 si le token est absent ou mal présenté.
+    public VerifiedToken verifier(String authorization) {
+        if (authorization == null || !authorization.startsWith("Bearer ") || authorization.substring(7).isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise");
-
-
-        // ========== VÉRIFICATION DE LA SIGNATURE ==========
-
-        // Essaie de vérifier le JWT.
+        }
         try {
-
-            // Vérifie la signature du token avec la clé secrète.
-            Claims claims = Jwts.parser().clockSkewSeconds(60).verifyWith(key).build()
-
-                // Lit les informations du token et vérifie son expiration.
-                .parseSignedClaims(authorization.substring(7)).getPayload();
-
-
-            // ========== RÉCUPÉRATION DU RÔLE ==========
-
-            // Récupère le rôle de l'utilisateur depuis le JWT.
-            String role = claims.get("role", String.class);
-
-
-            // ========== VALIDATION DES INFORMATIONS ==========
-
-            // Vérifie que l'identité, l'expiration et le rôle sont valides.
-            if (claims.getSubject() == null || claims.getSubject().isBlank() || claims.getExpiration() == null
-
-                // Accepte uniquement ADMIN, RECRUTEUR ou CANDIDAT.
-                || role == null || !Set.of("ADMIN", "RECRUTEUR", "CANDIDAT").contains(role))
-
-                // Retourne une erreur 401 si les informations sont invalides.
+            Jwt jwt = jwtDecoder.decode(authorization.substring(7));
+            Instant expiresAt = jwt.getExpiresAt();
+            if (expiresAt == null) {
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
-
-
-            // ========== RETOUR DU JWT VÉRIFIÉ ==========
-
-            // Retourne les informations vérifiées du token.
-            return claims;
-
-
-            // ========== GESTION DES ERREURS ==========
-
-            // Intercepte les erreurs de JWT ou de données invalides.
-        } catch (ExpiredJwtException exception) {
-
-            // Retourne une erreur 401 si le JWT a expiré.
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
+            }
+            if (expiresAt.isBefore(Instant.now().minusSeconds(60))) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
+            }
+            String email = extractEmail(jwt);
+            String role = extractRole(jwt);
+            if (email == null || email.isBlank() || role == null || !Set.copyOf(ALLOWED_ROLES).contains(role)) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
+            }
+            return new VerifiedToken(email, role);
+        } catch (ResponseStatusException exception) {
+            throw exception;
         } catch (JwtException | IllegalArgumentException exception) {
-
-            // Retourne une erreur 401 si le JWT est invalide.
+            if (exception.getMessage() != null && exception.getMessage().toLowerCase(Locale.ROOT).contains("expired")) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expirée");
+            }
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token invalide");
         }
+    }
+
+    private String extractEmail(Jwt jwt) {
+        String email = jwt.getClaimAsString("email");
+        if (email != null && !email.isBlank()) {
+            return email;
+        }
+        String preferred = jwt.getClaimAsString("preferred_username");
+        if (preferred != null && !preferred.isBlank() && preferred.contains("@")) {
+            return preferred;
+        }
+        String subject = jwt.getSubject();
+        return subject != null && subject.contains("@") ? subject : null;
+    }
+
+    private String extractRole(Jwt jwt) {
+        Map<String, Object> access = jwt.getClaimAsMap("realm_access");
+        if (access != null && access.get("roles") instanceof Collection<?> rawRoles) {
+            List<String> roles = rawRoles.stream().map(Object::toString).toList();
+            if (roles.contains("SUPERUSER")) {
+                return "SUPERUSER";
+            }
+            for (String allowed : ALLOWED_ROLES) {
+                if (roles.contains(allowed)) {
+                    return allowed;
+                }
+            }
+        }
+        String flat = jwt.getClaimAsString("role");
+        return flat == null ? null : flat.toUpperCase(Locale.ROOT);
+    }
+
+    public record VerifiedToken(String email, String role) {
     }
 }
