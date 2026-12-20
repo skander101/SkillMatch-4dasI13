@@ -105,6 +105,8 @@ Source branches: `chahd_Offre_Candidature`, `sarra_profil+cv`, `Koussay_Test+Com
 - Guide professeur : `Documentation/OFFRES_COMMUNICATION_VALIDATION.md`. Une candidature réelle a confirmé le parcours synchrone Profils puis asynchrone ApplicationSubmitted jusqu'à la notification du recruteur. Les consommateurs doivent être activés au lancement d'Alertes (`MESSAGING_ENABLED=true`).
 
 ## Progress
+- f5d575c infra: add Keycloak and full Docker Compose stack
+- 492ec0b refactor(alertes): move notifications out of commun-service
 - 9d2a791 fix(offres): require manual JWT authentication without SUPERUSER
 - dea006d docs: touch readme
 - 651bebe docs: log live notifications progress
