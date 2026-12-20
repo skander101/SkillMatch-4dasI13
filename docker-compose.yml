@@ -1,0 +1,404 @@
+name: skillmatch
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-skillmatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillmatch}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skillmatch} -d ${POSTGRES_DB:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-skillmatch}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-skillmatch}
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE:-commun_notifications}
+    volumes:
+      - mongo_data:/data/db
+      - ./docker/mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5673}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-skillmatch}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-skillmatch-local}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm", "--http-port=8080", "--hostname-url=http://localhost:8091", "--hostname-strict=false"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8091}:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: ${POSTGRES_USER:-skillmatch}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-skillmatch}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./docker/keycloak/skillmatch-realm.json:/opt/keycloak/data/import/skillmatch-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+  discovery-service:
+    build:
+      context: .
+      dockerfile: Backend/discovery-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${EUREKA_PORT:-8761}:8761"
+    environment:
+      SERVER_PORT: 8761
+    healthcheck: &java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  commun-service:
+    build:
+      context: .
+      dockerfile: Backend/commun-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8087:8087"
+    environment: &backend-env
+      SERVER_PORT: 8087
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: commun_db
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ""
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_REGISTER: "true"
+      EUREKA_FETCH: "true"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-skillmatch}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-skillmatch-local}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/skillmatch/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: http://localhost:8091/realms/skillmatch
+      SWAGGER_DEV_AUTH_ENABLED: "true"
+      SWAGGER_TESTER_ENABLED: "true"
+      MESSAGING_ENABLED: "true"
+      GATEWAY_PORT: 8090
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8087/actuator/health || exit 1"]
+
+  offres-service:
+    build:
+      context: .
+      dockerfile: Backend/offres-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      <<: *backend-env
+      SERVER_PORT: 8081
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: offres_db
+      COMMUN_SERVICE_URL: http://commun-service:8087
+      PROFILS_SERVICE_URL: http://profils-service:8082
+      TESTS_SERVICE_URL: http://tests-service:8084
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
+
+  profils-service:
+    build:
+      context: .
+      dockerfile: Backend/profils-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      <<: *backend-env
+      SERVER_PORT: 8082
+      MYSQL_DATABASE: profils_db
+      COMMUN_SERVICE_URL: http://commun-service:8087
+      MONGODB_URI: mongodb://${MONGO_USER:-skillmatch}:${MONGO_PASSWORD:-skillmatch}@mongo:27017/commun_notifications?authSource=admin
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
+
+  entreprises-service:
+    build:
+      context: .
+      dockerfile: Backend/entreprises-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      <<: *backend-env
+      SERVER_PORT: 8083
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: entreprises_db
+      COMMUN_SERVICE_URL: http://commun-service:8087
+      RABBITMQ_LISTENER_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health || exit 1"]
+
+  tests-service:
+    build:
+      context: .
+      dockerfile: Backend/tests-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8084:8084"
+    environment:
+      <<: *backend-env
+      SERVER_PORT: 8084
+      TESTS_MONGODB_URI: mongodb://${MONGO_USER:-skillmatch}:${MONGO_PASSWORD:-skillmatch}@mongo:27017/tests_db?authSource=admin
+      COMMUN_SERVICE_URL: http://commun-service:8087
+      MONGO_HOST: mongo
+      MONGO_USER: ${MONGO_USER:-skillmatch}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:-skillmatch}
+      MONGO_AUTH_DATABASE: admin
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health || exit 1"]
+
+  alertes-service:
+    build:
+      context: .
+      dockerfile: Backend/alertes-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8085:8085"
+    environment:
+      <<: *backend-env
+      SERVER_PORT: 8085
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: alertes_db
+      MONGODB_URI: mongodb://${MONGO_USER:-skillmatch}:${MONGO_PASSWORD:-skillmatch}@mongo:27017/commun_notifications?authSource=admin
+      COMMUN_SERVICE_URL: http://commun-service:8087
+      OFFRES_SERVICE_URL: http://offres-service:8081
+      OFFRES_VERIFICATION_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health || exit 1"]
+
+  messagerie-service:
+    build:
+      context: .
+      dockerfile: Backend/messagerie-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8086:8086"
+    environment:
+      <<: *backend-env
+      SERVER_PORT: 8086
+      MESSAGERIE_MONGODB_URI: mongodb://${MONGO_USER:-skillmatch}:${MONGO_PASSWORD:-skillmatch}@mongo:27017/messagerie_db?authSource=admin
+      COMMUN_SERVICE_URL: http://commun-service:8087
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8086/actuator/health || exit 1"]
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Backend/api-gateway/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8090}:8090"
+    environment:
+      GATEWAY_PORT: 8090
+      SERVER_PORT: 8090
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_REGISTER: "true"
+      EUREKA_FETCH: "true"
+      SWAGGER_DEV_AUTH_ENABLED: "true"
+      KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/skillmatch/protocol/openid-connect/token
+      KEYCLOAK_CLIENT_ID: skillmatch-frontend
+      SWAGGER_TESTER_EMAIL: ${KEYCLOAK_TESTER_USER:-tester}
+      SWAGGER_TESTER_PASSWORD: ${KEYCLOAK_TESTER_PASSWORD:-dev-only}
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      commun-service:
+        condition: service_healthy
+      offres-service:
+        condition: service_healthy
+      profils-service:
+        condition: service_healthy
+      entreprises-service:
+        condition: service_healthy
+      tests-service:
+        condition: service_healthy
+      alertes-service:
+        condition: service_healthy
+      messagerie-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8090/actuator/health || exit 1"]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    environment:
+      KEYCLOAK_URL: http://localhost:8091
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres_data:
+  mongo_data:
+  mysql_data:
+  rabbitmq_data:
