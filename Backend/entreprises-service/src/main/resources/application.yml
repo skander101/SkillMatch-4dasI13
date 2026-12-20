@@ -43,6 +43,10 @@ spring:
 commun-service:
   url: ${COMMUN_SERVICE_URL:http://localhost:8087}
 
+keycloak:
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/skillmatch/protocol/openid-connect/certs}
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/skillmatch}
+
 skillmatch:
   events:
     exchange: ${RABBITMQ_EXCHANGE:skillmatch.events}
