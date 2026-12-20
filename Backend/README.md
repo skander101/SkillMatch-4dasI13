@@ -9,14 +9,16 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 ## Conventions
 
 - Package racine : `tn.esprit.skillmatch.<service>`
-- Java 17 et Spring Boot 3.3.x
-- Spring Data JPA avec MySQL
-- Une base de données MySQL distincte par service, sous XAMPP
+- Java 17 et Spring Boot 3.3.5 (Spring Cloud 2023.0.3)
+- Sécurité OAuth2 Resource Server : validation des JWT RS256 émis par **Keycloak 26.4** (realm `skillmatch`) via JWKS (`KEYCLOAK_JWK_SET_URI` / `KEYCLOAK_ISSUER_URI`), mapping `realm_access.roles` vers `ROLE_*`
+- Persistance polyglotte (1 conteneur Docker par moteur) : PostgreSQL (`offres_db`, `entreprises_db`, `alertes_db`, `keycloak_db`), MySQL (`commun_db`, `profils_db`), MongoDB (`commun_notifications`, `tests_db`, `messagerie_db`)
+- Un `Dockerfile` multi-stage (Maven 3.9 + Temurin 17 → JRE 17) par microservice
+- Erreurs HTTP au format `application/problem+json` (503 en cas d'indisponibilité d'un service aval)
+- Routes publiques canoniques `/api/**` exposées exclusivement via `api-gateway` (`:8090`) ; `/internal/**` n'est jamais exposé publiquement
 - Aucune clé étrangère, jointure ou requête entre deux bases
 - Les services s'échangent uniquement des identifiants
-- Les listes sans champs propres sont stockées en colonne JSON ou TEXT
 - Les appels synchrones utilisent REST
-- Les événements asynchrones utilisent RabbitMQ
+- Les événements asynchrones utilisent RabbitMQ (`skillmatch.events`)
 - La documentation des API est exposée avec springdoc-openapi et Swagger UI
 - Les ports et les noms de bases sont fixés dans le tableau ci-dessous
 
@@ -24,15 +26,15 @@ Chaque microservice est un projet Maven indépendant. Il n'y a pas de `pom.xml` 
 
 | Microservice | Port | Base | Entités | Appels synchrones | Événements publiés | Événements consommés |
 |---|---:|---|---|---|---|---|
-| `offres-service` | 8081 | `offres_db` | `Offre`, `Candidature` | Profils, Tests | `OfferPublished`, `StatusChanged`, `ApplicationSubmitted` | — |
-| `profils-service` | 8082 | `profils_db` | `Profil`, `CV` | — | `ProfileUpdated` | `TestPassed` |
-| `entreprises-service` | 8083 | `entreprises_db` | `Entreprise`, `AvisEntreprise` | Utilisateurs (`/skillmatch/auth/me`) | `AvisModere` | `ProfileUpdated` |
-| `tests-service` | 8084 | `tests_db` | `TestTechnique`, `ResultatTest` | — | `TestPassed` | — |
-| `alertes-service` | 8085 | `alertes_db` | `AlerteEmploi`, `OffreSauvegardee` | — | `AlertMatched` | `OfferPublished` |
-| `messagerie-service` | 8086 | `messagerie_db` | `Conversation`, `Message` | — | `MessageSent` | — |
-| `commun-service` | 8087 | `commun_db` | `Utilisateur` | Auth JWT | — | — |
-| `api-gateway` | 8090 | — | — | Routes auth/utilisateurs vers `commun-service` et entreprises/avis vers `entreprises-service` | — | — |
-| `discovery-service` | 8761 | — | — | — | — | — |
+| `offres-service` | 8081 | `offres_db` (PostgreSQL) | `Offre`, `Candidature` | Profils, Tests, Commun | `OfferPublished`, `StatusChanged`, `ApplicationSubmitted` | — |
+| `profils-service` | 8082 | `profils_db` (MySQL) | `Profil`, `CV` | Commun | `ProfileUpdated` | `TestPassed` |
+| `entreprises-service` | 8083 | `entreprises_db` (PostgreSQL) | `Entreprise`, `AvisEntreprise` | Commun (`/api/users/me`) | `AvisModere` | `ProfileUpdated` |
+| `tests-service` | 8084 | `tests_db` (MongoDB) | `TestTechnique`, `ResultatTest` | Commun (`/api/users/me`) | `TestPassed` | — |
+| `alertes-service` | 8085 | `alertes_db` (PostgreSQL) + `commun_notifications` (MongoDB) | `AlerteEmploi`, `OffreSauvegardee`, `Notification`, `ProcessedEvent` | Commun, Offres | `AlertMatched` | `OfferPublished`, `ApplicationSubmitted`, `StatusChanged`, `AlertMatched`, `TestPassed`, `MessageSent` |
+| `messagerie-service` | 8086 | `messagerie_db` (MongoDB) | `Conversation`, `Message` | Commun | `MessageSent` | — |
+| `commun-service` | 8087 | `commun_db` (MySQL) | `Utilisateur` | Keycloak JWKS | — | — |
+| `api-gateway` | 8090 | — | — | Routage `lb://` `/api/**`, validation JWT Keycloak | — | — |
+| `discovery-service` | 8761 | — | — | Serveur Eureka | — | — |
 
 > Le tableau décrit le contrat cible. État courant sur `skander_entreprise+avis` : `entreprises-service` implémente le CRUD `Entreprise`, la publication d'avis avec unicité, la modération avec recalcul de moyenne, la sécurité JWT par rôle et les événements RabbitMQ `AvisModere` / `ProfileUpdated`.
 

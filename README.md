@@ -33,15 +33,34 @@ Les candidats ont du mal à identifier les offres réellement adaptées à leur 
 
 L'application suit une architecture microservices :
 
-- un **API Gateway** expose l'API publique (`/api/**`) et transmet les JWT aux services qui les valident ;
-- **Eureka** assure la découverte des services (`discovery-service`) et chaque service charge sa configuration locale (`application.yml` + variables d'environnement) ;
-- six **microservices métier** indépendants ;
-- un **service commun** pour l'authentification, l'annuaire et les notifications ;
-- **RabbitMQ dans Docker** pour les événements asynchrones, configuré dans [`compose.yaml`](compose.yaml). Démarrage depuis la racine : `docker compose up -d --wait rabbitmq`. Le profil `mysql` peut aussi fournir MySQL et phpMyAdmin. Voir le [guide RabbitMQ](Backend/offres-service/RABBITMQ.md).
-- persistance polyglotte : **PostgreSQL** (`offres_db`, `entreprises_db`, `alertes_db`), **MongoDB** (`commun_notifications`, `messagerie_db`, `tests_db`), **MySQL** (`commun_db` auth/utilisateurs, `profils_db`) ; une base par responsabilité ;
-- un **frontend** unique qui consomme l'API via la gateway.
+- **Keycloak 26.4** (`:8091`, realm `skillmatch`, client public `skillmatch-frontend`) émet les JWT RS256 ; les microservices valident les jetons via JWKS (`OAuth2 Resource Server`) en mappant `realm_access.roles` vers `ROLE_*` ;
+- un **API Gateway** (`:8090`) expose l'API publique (`/api/**`), valide les JWT Keycloak et route via Eureka (`lb://`) ; les routes `/internal/**` ne sont jamais exposées publiquement ;
+- **Eureka** assure la découverte des services (`discovery-service`, `:8761`) et chaque service charge sa configuration locale (`application.yml` + variables d'environnement) ;
+- six **microservices métier** indépendants (`offres`, `profils`, `entreprises`, `tests`, `alertes`, `messagerie`) et un **service commun** (`commun-service` : annuaire, synchronisation des utilisateurs et purge SUPERUSER) ;
+- les **notifications temps réel (SSE)** et le **flux d'événements admin** sont gérés par `alertes-service` (`/api/notifications/**`, `/api/admin/events/**`) à partir des événements RabbitMQ ;
+- **RabbitMQ 4** (`skillmatch.events`) assure la communication asynchrone entre services ;
+- **persistance polyglotte** avec exactement un conteneur par moteur dans [`docker-compose.yml`](docker-compose.yml) : **PostgreSQL 16** (`offres_db`, `entreprises_db`, `alertes_db`, `keycloak_db`), **MongoDB 7** (`commun_notifications`, `messagerie_db`, `tests_db`), **MySQL 8.0** (`commun_db`, `profils_db`) ;
+- un **frontend Angular 21** servi par nginx (`:4200`) qui consomme l'API uniquement via la gateway (`http://localhost:8090`).
 
-Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Documentation/Diagrams/`](Documentation/Diagrams/).
+Les schémas d'architecture et de séquence JWT sont disponibles dans [`Documentation/Diagrams/`](Documentation/Diagrams/) (`architecture-globale.md` et `sequence-jwt-keycloak.md`).
+
+## Démarrage complet avec Docker Compose
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+Ordre de démarrage automatique (healthchecks + `depends_on: condition: service_healthy`) :
+1. Infrastructure : `postgres`, `mongo`, `mysql`, `rabbitmq`, puis `keycloak` (realm `skillmatch` importé automatiquement) ;
+2. Découverte : `discovery-service` (`http://localhost:8761`) ;
+3. Microservices : `commun-service`, `offres-service`, `profils-service`, `entreprises-service`, `tests-service`, `alertes-service`, `messagerie-service` ;
+4. Passerelle : `api-gateway` (`http://localhost:8090`, Swagger unifié `http://localhost:8090/swagger-ui.html`) ;
+5. Interface web : `frontend` (`http://localhost:4200`).
+
+Comptes de développement Keycloak importés (`docker/keycloak/skillmatch-realm.json`, mot de passe de dev défini dans le fichier d'import) : `admin`, `candidat`, `recruteur`, `tester` (`SUPERUSER`). L'inscription publique est réservée aux rôles `CANDIDAT` et `RECRUTEUR`.
+
+Pour le mode développement **hors Docker**, les scripts [`scripts/start-all.sh`](scripts/start-all.sh) et [`scripts/stop-all.sh`](scripts/stop-all.sh) restent disponibles (avec `JWT_SECRET` de 64 octets dans `.env.example`).
 
 ## Microservices
 
@@ -51,12 +70,13 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 | `profils-service` | 8082 | `profils_db` (MySQL) | Profils, CV, compétences, expériences et badges |
 | `entreprises-service` | 8083 | `entreprises_db` (PostgreSQL) | Entreprises et avis modérés |
 | `tests-service` | 8084 | `tests_db` (MongoDB) | Tests techniques, résultats et tentatives |
-| `alertes-service` | 8085 | `alertes_db` (PostgreSQL) | Alertes emploi et offres sauvegardées |
+| `alertes-service` | 8085 | `alertes_db` (PostgreSQL) + `commun_notifications` (MongoDB) | Alertes emploi, offres sauvegardées, notifications SSE et événements admin |
 | `messagerie-service` | 8086 | `messagerie_db` (MongoDB) | Conversations et messages |
-| `commun-service` | 8087 | `commun_db` (MySQL, identité) + `commun_notifications` (MongoDB) | Utilisateur, authentification JWT, annuaire et notifications |
-| `api-gateway` | 8090 | — | Routage auth/utilisateurs, offres, profils/CV, tests et entreprises/avis ; validation JWT dans les services |
+| `commun-service` | 8087 | `commun_db` (MySQL) | Utilisateurs synchronisés depuis Keycloak, annuaire et outils SUPERUSER dev |
+| `keycloak` | 8091 | `keycloak_db` (PostgreSQL) | Serveur d'identité OIDC / JWT RS256 (realm `skillmatch`) |
+| `api-gateway` | 8090 | — | Routage `/api/**`, validation JWT Keycloak, Swagger unifié |
 | `discovery-service` | 8761 | — | Serveur Eureka |
-| `Frontend` | 4200 | — | Interface candidat, recruteur et administrateur |
+| `Frontend` | 4200 | — | Interface Angular 21 (nginx) |
 
 > **Gateway dev port is 8090. Do not use 10080: browsers block it (restricted port list), requests fail with status 0 even though curl works.**
 
@@ -68,20 +88,16 @@ Le schéma d'architecture complet et les autres diagrammes se trouvent dans [`Do
 
 | Base | Moteur | Port hôte | Conteneur Compose | Utilisée par |
 |---|---|---:|---|---|
-| `offres_db`, `entreprises_db`, `alertes_db` | PostgreSQL 16 | 5432 | `postgres` | Offres, entreprises, alertes |
-| `commun_notifications`, `messagerie_db`, `tests_db` | MongoDB 7 | 27017 | `mongo` | Notifications, conversations/messages, tests/résultats |
-| `commun_db`, `profils_db` | MySQL 8.0 | 3306 | XAMPP ou `mysql` (profil `mysql`) | Auth/utilisateurs et profils |
-| Événements | RabbitMQ 4 | 5673 (UI 15673) | `rabbitmq` | Tous les services |
-
-`commun-service` conserve les utilisateurs/auth sur MySQL (`commun_db`) ; notifications + idempotence `processed_events` sur MongoDB. `messagerie-service` et `tests-service` sont sur MongoDB. Anciennes données MySQL non migrées / non supprimées (nouvelles bases démarrent vides).
+| `offres_db`, `entreprises_db`, `alertes_db`, `keycloak_db` | PostgreSQL 16 | 5432 | `postgres` | Offres, entreprises, alertes, Keycloak |
+| `commun_notifications`, `messagerie_db`, `tests_db` | MongoDB 7 | 27017 | `mongo` | Notifications (`alertes-service`), messagerie, tests/résultats |
+| `commun_db`, `profils_db` | MySQL 8.0 | 3306 | `mysql` | Utilisateurs synchronisés (`commun-service`) et profils/CV |
+| Événements | RabbitMQ 4 | 5673 (UI 15673) | `rabbitmq` | Tous les services (`skillmatch.events`) |
 
 ```bash
-docker compose up -d --wait postgres mongo rabbitmq
-# Variante sans XAMPP : ajouter MySQL et phpMyAdmin
-docker compose --profile mysql up -d --wait
+docker compose up -d --wait postgres mongo mysql rabbitmq keycloak
 ```
 
-PostgreSQL et MongoDB sont initialisés automatiquement par Compose. Les services doivent démarrer après que les bases sont `healthy`.
+Les bases sont initialisées automatiquement via `docker/postgres/init.sql`, `docker/mongo/init.js` et `docker/mysql/init.sql`. Le realm Keycloak est importé via `docker/keycloak/skillmatch-realm.json`. Tous les conteneurs utilisent des volumes nommés (`postgres_data`, `mongo_data`, `mysql_data`, `rabbitmq_data`).
 
 Le détail des contrats, des entités, des appels synchrones et des événements est dans [`Backend/README.md`](Backend/README.md).
 
