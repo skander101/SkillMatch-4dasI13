@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tn.esprit.skillmatch.messagerie.config.AuthInterceptor;
 import tn.esprit.skillmatch.messagerie.config.AuthenticatedUser;
 import tn.esprit.skillmatch.messagerie.config.CurrentUserArgumentResolver;
+import tn.esprit.skillmatch.messagerie.config.KeycloakSecurityConfig;
 import tn.esprit.skillmatch.messagerie.config.WebConfig;
 import tn.esprit.skillmatch.messagerie.dto.AdminConversationDetailResponse;
 import tn.esprit.skillmatch.messagerie.dto.AdminConversationSummaryResponse;
@@ -40,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ConversationAdminController.class)
-@Import({WebConfig.class, CurrentUserArgumentResolver.class})
+@Import({WebConfig.class, CurrentUserArgumentResolver.class, KeycloakSecurityConfig.class})
 class ConversationAdminControllerTest {
 
     @Autowired

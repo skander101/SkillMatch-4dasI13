@@ -1,50 +1,42 @@
 package tn.esprit.skillmatch.messagerie.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import tn.esprit.skillmatch.messagerie.exception.ServiceUnavailableException;
 
-import javax.crypto.SecretKey;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-/**
- * Intercepteur d'authentification JWT — calqué sur AdminInterceptor de commun-service.
- * Vérifie la signature et l'expiration du JWT, puis résout l'utilisateur via /auth/me si nécessaire (cache 10 min),
- * et place AuthenticatedUser dans request.setAttribute("authenticatedUser", user).
- */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(AuthInterceptor.class);
+    private static final List<String> ROLE_PRIORITY = List.of("SUPERUSER", "ADMIN", "RECRUTEUR", "CANDIDAT");
     public static final String AUTHENTICATED_USER_ATTR = "authenticatedUser";
 
-    private final SecretKey key;
+    private final JwtDecoder jwtDecoder;
     private final CommunClient communClient;
     private final ObjectMapper objectMapper;
 
-    public AuthInterceptor(
-            @Value("${jwt.secret}") String secret,
-            CommunClient communClient,
-            ObjectMapper objectMapper
-    ) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    public AuthInterceptor(JwtDecoder jwtDecoder, CommunClient communClient, ObjectMapper objectMapper) {
+        this.jwtDecoder = jwtDecoder;
         this.communClient = communClient;
         this.objectMapper = objectMapper;
     }
@@ -62,51 +54,46 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
 
         String token = authorization.substring(7);
-
         String email;
-        Claims claims;
+        Jwt jwt;
         try {
-            claims = Jwts.parser()
-                    .clockSkewSeconds(60)
-                    .verifyWith(key)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-
-            // Un JWT sans exp n'est pas accepté : l'expiration doit être explicitement vérifiable.
-            if (claims.getExpiration() == null || !claims.getExpiration().after(new java.util.Date())) {
+            jwt = jwtDecoder.decode(token);
+            Instant expiresAt = jwt.getExpiresAt();
+            if (expiresAt == null) {
                 writeError(request, response, 401, "Token invalide");
                 return false;
             }
-
-            email = claims.getSubject();
+            if (expiresAt.isBefore(Instant.now())) {
+                writeError(request, response, 401, "Session expirée");
+                return false;
+            }
+            email = extractEmail(jwt);
             if (email == null || email.isBlank()) {
                 writeError(request, response, 401, "Token invalide");
                 return false;
             }
-        } catch (ExpiredJwtException e) {
-            writeError(request, response, 401, "Session expirée");
-            return false;
         } catch (JwtException | IllegalArgumentException e) {
             log.warn("Token JWT invalide : {}", e.getMessage());
-            writeError(request, response, 401, "Token invalide");
+            String message = e.getMessage() != null
+                    && e.getMessage().toLowerCase(Locale.ROOT).contains("expired")
+                    ? "Session expirée"
+                    : "Token invalide";
+            writeError(request, response, 401, message);
             return false;
         }
 
-        // 1. Si le token contient déjà un claim userId ou id (ex: token de test autonome pour Swagger),
-        // on l'utilise directement sans appel réseau vers commun-service
-        Object userIdClaim = claims.get("userId") != null ? claims.get("userId") : claims.get("id");
+        Object userIdClaim = jwt.getClaims().get("userId") != null ? jwt.getClaims().get("userId") : jwt.getClaims().get("id");
         if (userIdClaim != null) {
             try {
                 Long userId = Long.valueOf(userIdClaim.toString());
-                String role = claims.get("role", String.class);
+                String role = extractRole(jwt);
                 AuthenticatedUser user = new AuthenticatedUser(userId, email, role != null ? role : "CANDIDAT", token);
                 request.setAttribute(AUTHENTICATED_USER_ATTR, user);
                 return true;
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
 
-        // 2. Sinon, résolution de l'id numérique via commun-service /auth/me (cache 10 min).\n        // Retirer ce fallback lorsque commun-service ajoutera id/userId dans le JWT.
         try {
             AuthenticatedUser user = communClient.resolveUser(email, token);
             request.setAttribute(AUTHENTICATED_USER_ATTR, user);
@@ -120,6 +107,33 @@ public class AuthInterceptor implements HandlerInterceptor {
             writeError(request, response, 503, "commun-service est injoignable : " + e.getMessage());
             return false;
         }
+    }
+
+    private String extractEmail(Jwt jwt) {
+        String email = jwt.getClaimAsString("email");
+        if (email != null && !email.isBlank()) {
+            return email;
+        }
+        String preferred = jwt.getClaimAsString("preferred_username");
+        if (preferred != null && !preferred.isBlank() && preferred.contains("@")) {
+            return preferred;
+        }
+        String subject = jwt.getSubject();
+        return subject != null && subject.contains("@") ? subject : null;
+    }
+
+    private String extractRole(Jwt jwt) {
+        Map<String, Object> access = jwt.getClaimAsMap("realm_access");
+        if (access != null && access.get("roles") instanceof Collection<?> rawRoles) {
+            List<String> roles = rawRoles.stream().map(Object::toString).toList();
+            for (String candidate : ROLE_PRIORITY) {
+                if (roles.contains(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        String flat = jwt.getClaimAsString("role");
+        return flat == null ? null : flat.toUpperCase(Locale.ROOT);
     }
 
     private void writeError(HttpServletRequest request, HttpServletResponse response, int status, String message) throws IOException {
