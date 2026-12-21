@@ -33,7 +33,6 @@ public class MessageService {
     private final UserClient userClient;
     private final SuspensionEnvoiRepository suspensionEnvoiRepository;
     private final MessageStreamService messageStreamService;
-
     public MessageService(MessageRepository messageRepository,
                           ConversationService conversationService,
                           MessageEventPublisher eventPublisher,
@@ -65,10 +64,10 @@ public class MessageService {
     }
 
     /**
-     * Envoie un message dans une conversation.
-     * - L'utilisateur doit être participant de la conversation.
-     * - Un Candidat ou Recruteur ne peut pas envoyer dans une conversation contenant un Admin (403).
-     * - Les messages système sont générés côté serveur uniquement.
+     * Envoie un message dans une conversation après vérification
+     * des autorisations de l'utilisateur.
+     * Le message est sauvegardé puis diffusé aux participants
+     * à travers RabbitMQ et SSE.
      */
         public MessageResponse send(String conversationId, SendMessageRequest request, AuthenticatedUser user) {
         Conversation conversation = conversationService.getEntityById(conversationId);
@@ -128,7 +127,7 @@ public class MessageService {
         safePublish(saved.getId(), conversationId, user.id(), senderName, recipientIds,
                 saved.getContenu(), conversation.estGroupe(), conversation.getNomGroupe(), now);
         if (messageStreamService != null) {
-            try {
+            try {// Diffuse le nouveau message en temps réel aux participants connectés.
                 messageStreamService.broadcast(conversation.getParticipantIds(), response);
             } catch (Exception ignored) {
                 // ne bloque pas l'envoi

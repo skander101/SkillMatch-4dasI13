@@ -31,6 +31,7 @@ public class MessageEventPublisher {
     /**
      * Publie un événement unique contenant tous les destinataires (tous les participants sauf l'expéditeur).
      */
+
     @Async
     public void publish(String messageId, String conversationId, Long senderId, String senderName,
                         List<Long> recipientIds, String contenu, boolean isGroup,
@@ -73,7 +74,7 @@ public class MessageEventPublisher {
             log.error("Échec de publication de l'événement MessageSent : {}", e.getMessage(), e);
             // Ne jamais faire échouer l'envoi du message à cause de RabbitMQ
         }
-    }
+    }// Publie les événements de messagerie dans RabbitMQ pour le traitement asynchrone.
 
     private String buildPreview(String contenu) {
         if (contenu == null) {

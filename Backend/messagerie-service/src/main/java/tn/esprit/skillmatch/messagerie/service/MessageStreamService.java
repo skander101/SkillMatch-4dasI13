@@ -101,7 +101,7 @@ public class MessageStreamService {
             }
         }
     }
-
+    // Transmet le nouveau message aux utilisateurs abonnés au flux SSE.
     private void sendHeartbeat() {
         emitters.forEach((userId, userEmitters) -> {
             for (SseEmitter emitter : userEmitters) {
