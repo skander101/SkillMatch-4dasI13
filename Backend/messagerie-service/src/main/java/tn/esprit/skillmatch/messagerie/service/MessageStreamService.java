@@ -96,6 +96,14 @@ public class MessageStreamService {
      * @param userIds liste des utilisateurs destinataires
      * @param message message à diffuser
      */
+    /**
+     * Diffuse un événement SSE contenant le nouveau message
+     * aux connexions actives des utilisateurs destinataires.
+     *
+     * @param userIds liste des utilisateurs destinataires
+     * @param message message à transmettre
+     */
+    public void broadcast(Collection<Long> userIds, MessageResponse message) {
 
     public void broadcast(Collection<Long> userIds, MessageResponse message) {
         if (userIds == null || message == null) {

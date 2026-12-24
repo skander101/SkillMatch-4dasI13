@@ -126,11 +126,12 @@ public class MessageService {
         MessageResponse response = toResponse(saved, usersMap);
         safePublish(saved.getId(), conversationId, user.id(), senderName, recipientIds,
                 saved.getContenu(), conversation.estGroupe(), conversation.getNomGroupe(), now);
+            // Diffuse la notification SSE uniquement après la validation de la transaction.
         if (messageStreamService != null) {
             try {// Diffuse le nouveau message en temps réel aux participants connectés.
                 messageStreamService.broadcast(conversation.getParticipantIds(), response);
             } catch (Exception ignored) {
-                // ne bloque pas l'envoi
+                // Une erreur de notification ne doit pas empêcher l'envoi du message.
             }
         }
         return response;

@@ -74,8 +74,14 @@ public class MessageEventPublisher {
             log.error("Échec de publication de l'événement MessageSent : {}", e.getMessage(), e);
             // Ne jamais faire échouer l'envoi du message à cause de RabbitMQ
         }
-    }// Publie les événements de messagerie dans RabbitMQ pour le traitement asynchrone.
-
+    }/**
+     * Publie un événement de notification sur RabbitMQ.
+     * L'envoi est asynchrone afin de ne pas ralentir
+     * l'enregistrement et l'envoi du message.
+     *
+     * Les notifications sont destinées aux participants
+     * autres que l'expéditeur.
+     */
     private String buildPreview(String contenu) {
         if (contenu == null) {
             return "";
