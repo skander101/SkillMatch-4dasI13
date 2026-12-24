@@ -19,7 +19,8 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10s
-
+  # Base de données MongoDB utilisée par les microservices
+  # La persistance des données est assurée par un volume Docker.
   mongo:
     image: mongo:7
     restart: unless-stopped
@@ -321,6 +322,11 @@ services:
     healthcheck:
       <<: *java-healthcheck
       test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health || exit 1"]
+  # =====================================================
+  # MICROservice MESSAGERIE - Configuration Docker
+  # Utilise MongoDB pour stocker les conversations et messages
+  # Intègre RabbitMQ pour la communication asynchrone
+  # =====================================================
 
   messagerie-service:
     build:
@@ -332,6 +338,7 @@ services:
     environment:
       <<: *backend-env
       SERVER_PORT: 8086
+      # Connexion à la base MongoDB dédiée au microservice Messagerie
       MESSAGERIE_MONGODB_URI: mongodb://${MONGO_USER:-skillmatch}:${MONGO_PASSWORD:-skillmatch}@mongo:27017/messagerie_db?authSource=admin
       COMMUN_SERVICE_URL: http://commun-service:8087
     depends_on:

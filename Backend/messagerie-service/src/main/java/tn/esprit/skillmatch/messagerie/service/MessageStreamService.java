@@ -37,10 +37,7 @@ public class MessageStreamService {
         thread.setDaemon(true);
         return thread;
     });
-    /**
-     * Initialise le service et démarre l'envoi périodique
-     * des signaux de maintien de connexion (heartbeat).
-     */
+
     public MessageStreamService() {
         heartbeat.scheduleAtFixedRate(this::sendHeartbeat, HEARTBEAT_SECONDS, HEARTBEAT_SECONDS, TimeUnit.SECONDS);
     }
@@ -61,16 +58,6 @@ public class MessageStreamService {
         }
         return emitter;
     }
-    /**
-     * Crée une connexion SSE pour un utilisateur et l'ajoute
-     * à la liste des connexions actives.
-     * Configure également le nettoyage en cas de fermeture,
-     * d'expiration ou d'erreur de connexion.
-     *
-     * @param
-     * userIds identifiant de l'utilisateur
-     * @return connexion SSE créée
-     */
 
     public void broadcastAfterCommit(Collection<Long> userIds, MessageResponse message) {
         if (userIds == null || message == null) {
@@ -88,22 +75,6 @@ public class MessageStreamService {
             broadcast(recipients, message);
         }
     }
-    /**
-     * Programme la diffusion du message après la validation
-     * de la transaction en base de données.
-     * Cela évite d'envoyer une notification avant la sauvegarde définitive.
-     *
-     * @param userIds liste des utilisateurs destinataires
-     * @param message message à diffuser
-     */
-    /**
-     * Diffuse un événement SSE contenant le nouveau message
-     * aux connexions actives des utilisateurs destinataires.
-     *
-     * @param userIds liste des utilisateurs destinataires
-     * @param message message à transmettre
-     */
-    public void broadcast(Collection<Long> userIds, MessageResponse message) {
 
     public void broadcast(Collection<Long> userIds, MessageResponse message) {
         if (userIds == null || message == null) {
@@ -129,15 +100,8 @@ public class MessageStreamService {
                 }
             }
         }
-    }/**
-     * Diffuse un événement SSE contenant le nouveau message
-     * à toutes les connexions actives des utilisateurs destinataires.
-     * Les connexions défaillantes sont supprimées automatiquement.
-     *
-     * @param userIds liste des utilisateurs destinataires
-     * @param message message à transmettre
-     */
-    // Transmet le nouveau message aux utilisateurs abonnés au flux SSE.
+    }
+
     private void sendHeartbeat() {
         emitters.forEach((userId, userEmitters) -> {
             for (SseEmitter emitter : userEmitters) {
@@ -148,10 +112,7 @@ public class MessageStreamService {
                 }
             }
         });
-    }/**
-     * Envoie périodiquement un signal de maintien de connexion
-     * aux clients SSE afin de détecter les connexions interrompues.
-     */
+    }
 
     private void remove(Long userId, SseEmitter emitter) {
         Set<SseEmitter> userEmitters = emitters.get(userId);
@@ -162,13 +123,7 @@ public class MessageStreamService {
         if (userEmitters.isEmpty()) {
             emitters.remove(userId, userEmitters);
         }
-    }/**
-     * Supprime une connexion SSE et retire l'utilisateur du registre
-     * lorsqu'il ne possède plus aucune connexion active.
-     *
-     * @param userId identifiant de l'utilisateur
-     * @param emitter connexion à supprimer
-     */
+    }
 
     @PreDestroy
     void shutdown() {
@@ -181,16 +136,5 @@ public class MessageStreamService {
             }
         }));
         emitters.clear();
-    }/**
-     * Arrête le service lors de sa destruction :
-     * interrompt le heartbeat, ferme les connexions SSE
-     * et libère les ressources utilisées.
-     */
+    }
 }
-/**
- * Service responsable de la gestion des connexions SSE (Server-Sent Events).
- * Il permet aux utilisateurs connectés de recevoir les nouveaux messages
- * en temps réel, sans actualiser la page.
- * Les connexions sont conservées en mémoire et les connexions interrompues
- * sont automatiquement supprimées.
- */
